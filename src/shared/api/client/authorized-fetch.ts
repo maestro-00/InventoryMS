@@ -16,13 +16,20 @@ export function withAuthHeaders(init?: RequestInit): Headers {
 }
 
 /**
- * True when a response is worth refreshing for: an unauthenticated answer to a request
- * that carried a token and has not already been retried.
+ * Retry an unauthenticated response once. An expired bearer token may also produce
+ * 403 when the API accepts an Identity cookie without the bearer token's app role.
+ * Only refresh that 403 when the access token has actually expired, so a real role
+ * denial remains visible.
  */
 export function shouldRefreshAndRetry(status: number, headers: Headers): boolean {
-  if (status !== 401) return false;
   if (headers.get(RETRY_AFTER_REFRESH_HEADER) === "1") return false;
-  return sessionManager.getAccessToken() !== null;
+  if (!sessionManager.getAccessToken()) return false;
+  if (status === 401) return true;
+  if (status !== 403) return false;
+  const expiresAt = sessionManager.getSnapshot()?.expiresAt;
+  if (!expiresAt) return false;
+  const expiry = Date.parse(expiresAt);
+  return Number.isFinite(expiry) && Date.now() >= expiry;
 }
 
 /**

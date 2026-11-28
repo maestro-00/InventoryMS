@@ -244,6 +244,26 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Server Error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -514,6 +534,26 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Server Error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -756,22 +796,62 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Success",
+          "202": {
+            "description": "Accepted",
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"
+                  "$ref": "#/components/schemas/InventoryX.Application.Commands.Requests.Billing.CreatePaymentIntentDto"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"
+                  "$ref": "#/components/schemas/InventoryX.Application.Commands.Requests.Billing.CreatePaymentIntentDto"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"
+                  "$ref": "#/components/schemas/InventoryX.Application.Commands.Requests.Billing.CreatePaymentIntentDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Server Error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
                 }
               }
             }
@@ -1193,6 +1273,46 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Server Error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1283,6 +1403,35 @@
           "pollAfterSeconds": {
             "type": "integer",
             "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "billingAnchor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextRenewalAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -1290,7 +1439,7 @@
       "InventoryX.Application.Commands.Requests.Billing.DowngradeSubscriptionCommand": {
         "type": "object",
         "properties": {
-          "planDefinitionId": {
+          "quoteId": {
             "type": "string",
             "format": "uuid"
           },
@@ -1429,16 +1578,9 @@
       "InventoryX.Application.Commands.Requests.Billing.UpgradeSubscriptionCommand": {
         "type": "object",
         "properties": {
-          "planDefinitionId": {
+          "quoteId": {
             "type": "string",
             "format": "uuid"
-          },
-          "billingCycle": {
-            "$ref": "#/components/schemas/InventoryX.Domain.Models.Tenancy.BillingCycle"
-          },
-          "email": {
-            "type": "string",
-            "nullable": true
           },
           "auditAction": {
             "type": "string",
@@ -1815,6 +1957,14 @@
           "pollAfterSeconds": {
             "type": "integer",
             "format": "int32"
+          },
+          "authorizationUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "approvalMessage": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -1923,6 +2073,15 @@
             "nullable": true
           },
           "phoneNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "expectedTotalAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "expectedCurrency": {
             "type": "string",
             "nullable": true
           }

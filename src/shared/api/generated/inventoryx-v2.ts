@@ -154,6 +154,17 @@ export interface paths {
                         "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
                 };
+                /** @description Server Error */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -357,6 +368,17 @@ export interface paths {
                 };
                 /** @description Conflict */
                 409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Server Error */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -584,15 +606,37 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Accepted */
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
-                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
-                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
+                        "text/plain": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.CreatePaymentIntentDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.CreatePaymentIntentDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.CreatePaymentIntentDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Server Error */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
                 };
             };
@@ -936,6 +980,28 @@ export interface paths {
                         "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Server Error */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -979,10 +1045,21 @@ export interface components {
             approvalMessage?: string | null;
             /** Format: int32 */
             pollAfterSeconds?: number;
+            /** Format: double */
+            amount?: number | null;
+            currency?: string | null;
+            /** Format: date-time */
+            periodStart?: string | null;
+            /** Format: date-time */
+            periodEnd?: string | null;
+            /** Format: date-time */
+            billingAnchor?: string | null;
+            /** Format: date-time */
+            nextRenewalAt?: string | null;
         };
         "InventoryX.Application.Commands.Requests.Billing.DowngradeSubscriptionCommand": {
             /** Format: uuid */
-            planDefinitionId?: string;
+            quoteId?: string;
             acknowledgeOverLimit?: boolean;
             readonly auditAction?: string | null;
             readonly auditEntityType?: string | null;
@@ -1023,9 +1100,7 @@ export interface components {
         };
         "InventoryX.Application.Commands.Requests.Billing.UpgradeSubscriptionCommand": {
             /** Format: uuid */
-            planDefinitionId?: string;
-            billingCycle?: components["schemas"]["InventoryX.Domain.Models.Tenancy.BillingCycle"];
-            email?: string | null;
+            quoteId?: string;
             readonly auditAction?: string | null;
             readonly auditEntityType?: string | null;
             readonly auditEntityId?: string | null;
@@ -1159,6 +1234,8 @@ export interface components {
             status?: string | null;
             /** Format: int32 */
             pollAfterSeconds?: number;
+            authorizationUrl?: string | null;
+            approvalMessage?: string | null;
         };
         "InventoryX.Application.Queries.Requests.Billing.UsageVsLimitDto": {
             metric?: string | null;
@@ -1205,6 +1282,9 @@ export interface components {
             methodKind?: string | null;
             provider?: string | null;
             phoneNumber?: string | null;
+            /** Format: double */
+            expectedTotalAmount?: number | null;
+            expectedCurrency?: string | null;
         };
         "InventoryX.Presentation.Controllers.v2.ReplacePaymentMethodRequest": {
             channel?: string | null;

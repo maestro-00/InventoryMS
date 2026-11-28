@@ -48,6 +48,7 @@ const rfc7807Schema = z.looseObject({
 });
 
 const ALLOWED_EXTENSIONS = new Set([
+  "code",
   "upgradeHint",
   "pendingEntityId",
   "readOnly",
