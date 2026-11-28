@@ -1,5 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const testPort = Number(process.env.INVENTORYMS_E2E_PORT ?? 5173);
+if (!Number.isInteger(testPort) || testPort < 1024 || testPort > 65535)
+  throw new Error("INVENTORYMS_E2E_PORT must be a port from 1024 to 65535.");
+const testOrigin = `http://127.0.0.1:${String(testPort)}`;
+
 const viewports = {
   mobile: { width: 320, height: 800 },
   tablet: { width: 768, height: 1024 },
@@ -21,7 +26,7 @@ export default defineConfig({
     },
   },
   use: {
-    baseURL: "http://127.0.0.1:5173",
+    baseURL: testOrigin,
     trace: "on-first-retry",
     video: "retain-on-failure",
     screenshot: "only-on-failure",
@@ -30,10 +35,9 @@ export default defineConfig({
     // No live InventoryX is assumed in CI, so the journey runs against the in-browser
     // mock provider. Provider verification is a separate, explicit gate.
     // Offline bridge enables IndexedDB Scenario D harnesses for US4 browser/quality specs.
-    command:
-      "VITE_API_MOCKING=true VITE_E2E_OFFLINE_BRIDGE=true pnpm dev --host 127.0.0.1 --port 5173",
-    url: "http://127.0.0.1:5173",
-    reuseExistingServer: !process.env.CI,
+    command: `VITE_API_MOCKING=true VITE_INVENTORYX_ORIGIN=${testOrigin} VITE_E2E_OFFLINE_BRIDGE=true pnpm dev --host 127.0.0.1 --port ${String(testPort)}`,
+    url: testOrigin,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
   projects: [

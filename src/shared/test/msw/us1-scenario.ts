@@ -439,13 +439,20 @@ export const us1ScenarioHandlers = [
     const billingState = request.headers.get("x-e2e-billing-state");
     return HttpResponse.json({
       id: "11111111-1111-4111-8111-111111111111",
-      plan: "Free",
+      plan:
+        billingState === "trial"
+          ? "Professional"
+          : billingState === "grace" || billingState === "readonly"
+            ? "Standard"
+            : "Free",
       status:
-        billingState === "grace"
-          ? "PastDue"
-          : billingState === "readonly"
-            ? "ReadOnly"
-            : "Active",
+        billingState === "trial"
+          ? "Trialing"
+          : billingState === "grace"
+            ? "PastDue"
+            : billingState === "readonly"
+              ? "ReadOnly"
+              : "Active",
       billingCycle: "Monthly",
       currentPeriodStart: "2026-11-01T00:00:00Z",
       currentPeriodEnd: "2026-12-01T00:00:00Z",

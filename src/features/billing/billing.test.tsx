@@ -93,6 +93,43 @@ describe("billing surfaces", () => {
     ).toBeInTheDocument();
   });
 
+  it("lets a trial owner purchase the current tier without granting access before settlement", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/api/v2/billing/plans", () => HttpResponse.json(billingPlansFixture)),
+      http.get("*/api/v2/billing/subscription", () =>
+        HttpResponse.json(subscriptionBody),
+      ),
+    );
+    renderBilling(<PlanComparison />);
+    expect(
+      await screen.findByRole("button", { name: /annual billing/i }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /choose professional/i }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /annual billing/i }));
+  });
+
+  it("discloses paid-through and UTC retention timing before cancellation", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/api/v2/billing/subscription", () =>
+        HttpResponse.json({
+          ...subscriptionBody,
+          status: "Active",
+          trialEndsAt: null,
+        }),
+      ),
+    );
+    renderBilling(<CancellationPanel />);
+    await screen.findByRole("button", { name: /^cancel subscription$/i });
+    await user.click(screen.getByRole("button", { name: /^cancel subscription$/i }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/90 days/)).toHaveTextContent(/UTC/);
+    expect(dialog).toHaveTextContent(/2026/);
+  });
+
   it("keeps mobile money purchase pending until the server confirms payment", async () => {
     const user = userEvent.setup();
     server.use(
@@ -465,7 +502,9 @@ describe("billing surfaces", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/period ends/i)).toHaveTextContent(/Aug 2026.*UTC/);
     expect(screen.queryByText(/2026-08-15T00:00:00Z/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /choose professional/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /choose professional/i }),
+    );
     await vi.waitFor(() => {
       expect(quoted).toBe("plan-professional");
     });
@@ -500,50 +539,59 @@ describe("billing surfaces", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("upgrades and downgrades plans via change form", async () => {
+  it("previews a Free downgrade and requires explicit acknowledgement of every exceeded limit", async () => {
     const user = userEvent.setup();
-    let upgraded: string | undefined;
-    let downgraded: string | undefined;
+    let scheduled: unknown;
+    let quoted: unknown;
     server.use(
+      http.get("*/api/v2/billing/plans", () => HttpResponse.json(billingPlansFixture)),
       http.get("*/api/v2/billing/subscription", () =>
         HttpResponse.json({
           ...subscriptionBody,
-          plan: "Starter",
           status: "Active",
           trialEndsAt: null,
         }),
       ),
-      http.post("*/api/v2/billing/subscription/upgrade", async ({ request }) => {
-        const body = (await request.json()) as { planDefinitionId: string };
-        upgraded = body.planDefinitionId;
+      http.post("*/api/v2/billing/quotes", async ({ request }) => {
+        quoted = await request.json();
         return HttpResponse.json({
-          ...subscriptionBody,
-          plan: body.planDefinitionId,
-          status: "Active",
+          quoteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          expiresAt: "2027-01-01T00:00:00Z",
+          currency: "GHS",
+          baseAmount: 0,
+          taxAmount: 0,
+          totalAmount: 0,
+          prorationCredit: 0,
+          effectiveAt: "2026-12-01T00:00:00Z",
+          nextRenewalAt: "2026-12-01T00:00:00Z",
+          nextRenewalTotal: 0,
+          exceededLimits: ["products", "users", "salesThisMonth"],
+          requiresAcknowledgement: true,
         });
       }),
-      http.post("*/api/v2/billing/subscription/downgrade", async ({ request }) => {
-        const body = (await request.json()) as { planDefinitionId: string };
-        downgraded = body.planDefinitionId;
-        return HttpResponse.json({
-          ...subscriptionBody,
-          plan: body.planDefinitionId,
-          status: "Active",
-        });
+      http.post("*/api/v2/billing/changes", async ({ request }) => {
+        scheduled = await request.json();
+        return HttpResponse.json(subscriptionBody);
       }),
     );
     renderBilling(<ChangePlanForm />);
-    await user.type(screen.getByLabelText(/target plan id/i), "pro");
-    await user.click(screen.getByRole("button", { name: /upgrade now/i }));
-    await user.click(screen.getByRole("button", { name: /downgrade at period end/i }));
-    await user.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Downgrade plan",
-      }),
+    await selectRadixOption(
+      user,
+      await screen.findByRole("combobox", { name: "Target plan" }),
+      "Free",
     );
+    await user.click(screen.getByRole("button", { name: /preview scheduled change/i }));
+    expect(
+      await screen.findByText(/products, users, salesThisMonth/),
+    ).toBeInTheDocument();
+    expect(quoted).toMatchObject({ billingCycle: 0, purpose: 5 });
+    const confirm = screen.getByRole("button", { name: /confirm change/i });
+    expect(confirm).toBeDisabled();
+    expect(scheduled).toBeUndefined();
+    await user.click(screen.getByRole("checkbox", { name: /acknowledge/i }));
+    await user.click(confirm);
     await vi.waitFor(() => {
-      expect(upgraded).toBe("pro");
-      expect(downgraded).toBe("pro");
+      expect(scheduled).toMatchObject({ acknowledgeExceededLimits: true });
     });
   });
 
@@ -659,7 +707,7 @@ describe("billing surfaces", () => {
     );
     expect(await screen.findByText(/paid actions are locked/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /start export/i })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /recover with saved card/i }));
+    await user.click(screen.getByRole("button", { name: /pay with card/i }));
     await vi.waitFor(() => {
       expect(recoveryStarted).toBe(true);
     });

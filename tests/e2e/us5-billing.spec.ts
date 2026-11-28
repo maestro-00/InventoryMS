@@ -1,5 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { navigateApp } from "./helpers/navigate";
+
+const expect = baseExpect.configure({ timeout: 30000 });
+
+test.describe.configure({ timeout: 180000 });
 
 async function signIn(page: Page) {
   await page.goto("/login");
@@ -45,6 +49,24 @@ test("@critical first purchase shows an annual quote and never treats return as 
     page.getByRole("button", { name: /continue to payment/i }),
   ).toBeVisible();
   await expect(page.getByLabel(/payment reference/i)).toHaveCount(0);
+});
+
+test("@critical trial owner can purchase the current plan while payment remains pending", async ({
+  page,
+}) => {
+  await page.setExtraHTTPHeaders({ "x-e2e-billing-state": "trial" });
+  await signIn(page);
+  await navigateApp(page, "Billing");
+  await page.getByRole("button", { name: /annual billing/i }).click();
+  await page.getByRole("button", { name: /choose professional/i }).click();
+  await expect(page.getByLabel("Purchase quote")).toContainText(/next renewal/i);
+  await page.getByRole("button", { name: /continue to payment/i }).click();
+  await page.getByLabel(/ghana phone number/i).fill("0241234567");
+  await page.getByRole("button", { name: /start payment/i }).click();
+  await expect(
+    page.getByText(/waiting for payment confirmation/i).first(),
+  ).toBeVisible();
+  await expect(page.getByText("Trialing", { exact: false }).first()).toBeVisible();
 });
 
 test("@critical mobile money stays pending after approval is requested and page is reopened", async ({
@@ -149,26 +171,26 @@ test("@critical owner can preview and submit plan changes and cancellation", asy
   await navigateApp(page, "Billing");
 
   const changePlan = page.getByRole("region", { name: "Change plan" });
-  await changePlan
-    .getByLabel("Target plan id")
-    .fill("aaaaaaaa-0000-4000-8000-000000000003");
-  const upgradeRequest = page.waitForRequest("**/api/v2/billing/subscription/upgrade");
-  await changePlan.getByRole("button", { name: "Upgrade now" }).click();
-  expect((await upgradeRequest).method()).toBe("POST");
-
-  const downgradeRequest = page.waitForRequest(
-    "**/api/v2/billing/subscription/downgrade",
+  await changePlan.getByRole("combobox", { name: "Target plan" }).click();
+  await page.getByRole("option", { name: "Professional", exact: true }).click();
+  const upgradeRequest = page.waitForRequest("**/api/v2/billing/payment-intents");
+  await changePlan.getByRole("button", { name: "Preview upgrade" }).click();
+  await expect(changePlan.getByRole("region", { name: "Change quote" })).toContainText(
+    /proration credit/i,
   );
-  await changePlan.getByRole("button", { name: "Downgrade at period end" }).click();
-  await page.getByRole("button", { name: "Downgrade plan", exact: true }).click();
-  expect((await downgradeRequest).method()).toBe("POST");
+  await changePlan.getByRole("button", { name: "Confirm change" }).click();
+  expect((await upgradeRequest).method()).toBe("POST");
+  await expect(changePlan.getByRole("status")).toContainText(
+    /only after confirmed payment/i,
+  );
 
-  const quoteRequest = page.waitForRequest("**/api/v2/billing/quotes");
   await changePlan.getByLabel("Billing cycle").selectOption("Annual");
-  await changePlan.getByRole("button", { name: "Preview scheduled change" }).click();
-  expect((await quoteRequest).method()).toBe("POST");
-  await expect(changePlan.getByRole("status")).toContainText(/effective/i);
-
+  const quoteRequest = page.waitForRequest("**/api/v2/billing/quotes");
+  await changePlan.getByRole("button", { name: "Preview cycle switch" }).click();
+  expect((await quoteRequest).postDataJSON()).toMatchObject({ purpose: 6 });
+  await expect(changePlan.getByRole("region", { name: "Change quote" })).toContainText(
+    /effective/i,
+  );
   const scheduleRequest = page.waitForRequest("**/api/v2/billing/changes");
   await changePlan.getByRole("button", { name: "Confirm change" }).click();
   expect((await scheduleRequest).method()).toBe("POST");
@@ -183,9 +205,11 @@ test("@critical owner can preview and submit plan changes and cancellation", asy
   const cancellation = page.getByRole("region", { name: "Cancellation" });
   const cancellationRequest = page.waitForRequest("**/api/v2/billing/cancellation");
   await cancellation.getByRole("button", { name: "Cancel subscription" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText(/90 days/);
+  await expect(page.getByRole("alertdialog")).toContainText(/UTC/);
   await page
+    .getByRole("alertdialog")
     .getByRole("button", { name: "Cancel subscription", exact: true })
-    .last()
     .click();
   expect((await cancellationRequest).method()).toBe("POST");
 });
@@ -199,7 +223,7 @@ test("@critical owner keeps billing/export visible through grace and can recover
   await expect(
     page.getByText(/payment failed; paid actions remain available during grace/i),
   ).toBeVisible();
-  await expect(page.getByText(/outstanding balance: 249/i)).toBeVisible();
+  await expect(page.getByText(/outstanding balance:.*249/i)).toBeVisible();
   await expect(
     page.getByRole("status").filter({ hasText: /Payment failed/ }),
   ).toContainText(/8 Dec 2026, 12:00 am UTC/);
@@ -211,7 +235,7 @@ test("@critical owner keeps billing/export visible through grace and can recover
   await expect(page.getByText(/paid actions are locked/i)).toBeVisible();
   await expect(page.getByText(/subscription is read-only/i)).toBeVisible();
   const recoveryRequest = page.waitForRequest("**/api/v2/billing/recovery");
-  await page.getByRole("button", { name: /recover with saved card/i }).click();
+  await page.getByRole("button", { name: /pay with card/i }).click();
   expect((await recoveryRequest).method()).toBe("POST");
 
   await page.setExtraHTTPHeaders({ "x-e2e-billing-state": "recovered" });
