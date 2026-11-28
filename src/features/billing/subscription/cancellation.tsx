@@ -1,3 +1,4 @@
+import { formatUtcDateTime } from "../../../shared/utils/date-time";
 import { useMutation } from "@tanstack/react-query";
 import {
   cancelSubscription,
@@ -37,9 +38,13 @@ export function CancellationPanel() {
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
+          disabled={!subscription.data || cancel.isPending}
           onClick={() => {
             confirm({
               title: "Cancel subscription at period end?",
+              description: subscription.data
+                ? `Paid access ends ${formatUtcDateTime(subscription.data.currentPeriodEnd)}. Your data remains available for export and paid reactivation for at least 90 days. Expected deletion: ${formatUtcDateTime(new Date(new Date(subscription.data.currentPeriodEnd).getTime() + 90 * 86400000).toISOString())}. A final warning must be accepted for delivery at least seven days before deletion; a late warning postpones it.`
+                : "Loading the paid-through date. Wait for billing details before cancelling.",
               actionLabel: "Cancel subscription",
               onConfirm: () => {
                 cancel.mutate();

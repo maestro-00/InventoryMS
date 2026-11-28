@@ -4,14 +4,11 @@ import {
   downloadInvoicePdf,
   fetchInvoicePage,
   startDataExport,
-  startRecovery,
-  useBillingSubscription,
 } from "../api/billing-queries";
 import { Button } from "../../../shared/ui/button";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
 import { useState } from "react";
 import { formatGhanaMoney } from "../../../shared/money/decimal";
-import { formatUtcDateTime } from "../../../shared/utils/date-time";
 import { useSession } from "../../../shared/auth/session-context";
 import {
   permissionRevisionFor,
@@ -144,44 +141,4 @@ export function DataExportPanel() {
   );
 }
 
-export function RecoveryPanel() {
-  const subscription = useBillingSubscription();
-  const recovery = useMutation({ mutationFn: startRecovery });
-  const problem = toProblem(subscription.error ?? recovery.error);
-  if (
-    subscription.data?.status !== "PastDue" &&
-    subscription.data?.status !== "ReadOnly"
-  )
-    return null;
-  return (
-    <section
-      aria-label="Billing recovery"
-      className="flex flex-col gap-3 rounded-lg border border-amber-700 bg-amber-50 p-4"
-    >
-      <h2>Recover billing</h2>
-      <p>
-        Outstanding balance:{" "}
-        {subscription.data.outstandingAmount ??
-          subscription.data.nextRenewalAmount ??
-          "the current period"}
-        .
-        {subscription.data.status === "PastDue" && subscription.data.graceExpiresAt
-          ? `Paid actions remain available until ${formatUtcDateTime(subscription.data.graceExpiresAt)}.`
-          : "Paid actions are locked until the current period is recovered."}
-      </p>
-      {problem ? <ProblemSummary problem={problem} /> : null}
-      <Button
-        type="button"
-        disabled={recovery.isPending}
-        onClick={() => {
-          recovery.mutate({ methodKind: "card" });
-        }}
-      >
-        {recovery.isPending ? "Starting recovery…" : "Recover with saved card"}
-      </Button>
-      {recovery.data?.approvalMessage ? (
-        <p role="status">{recovery.data.approvalMessage}</p>
-      ) : null}
-    </section>
-  );
-}
+export { RecoveryPanel } from "../subscription/recovery-panel";

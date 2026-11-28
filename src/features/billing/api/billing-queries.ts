@@ -44,6 +44,9 @@ const quoteSchema = z.object({
   effectiveAt: z.string(),
   nextRenewalAt: z.string(),
   nextRenewalTotal: z.number(),
+  upgradeEndsAt: z.string().datetime({ offset: true }).nullish(),
+  prepaidRenewalPlan: z.string().nullish(),
+  prepaidRenewalCycle: z.string().nullish(),
   exceededLimits: z.array(z.string()),
   requiresAcknowledgement: z.boolean(),
 });
@@ -58,6 +61,8 @@ const paymentIntentStatusSchema = paymentIntentSchema.pick({
   intentId: true,
   status: true,
   pollAfterSeconds: true,
+  authorizationUrl: true,
+  approvalMessage: true,
 });
 export type BillingQuote = z.infer<typeof quoteSchema>;
 export type BillingPaymentIntent = z.infer<typeof paymentIntentSchema>;
@@ -168,12 +173,16 @@ export async function createSubscriptionQuote(input: {
   billingCycle: string;
   purpose: string;
 }): Promise<BillingQuote> {
-  const response = await authedFetch("/api/v2/billing/quotes", {
-    method: "POST",
-    body: JSON.stringify(input),
-    headers: { "Idempotency-Key": crypto.randomUUID() },
-  });
-  return readBillingResponse(response, quoteSchema, "Subscription change quote");
+  const billingCycle = z.enum(["Monthly", "Annual"]).parse(input.billingCycle);
+  const purpose = z.enum(["Upgrade", "Downgrade", "CycleSwitch"]).parse(input.purpose);
+  return createBillingQuote(
+    {
+      targetPlanId: input.targetPlanId,
+      billingCycle: billingCycle === "Annual" ? 1 : 0,
+      purpose: purpose === "Upgrade" ? 2 : purpose === "Downgrade" ? 5 : 6,
+    },
+    crypto.randomUUID(),
+  );
 }
 
 export async function scheduleSubscriptionChange(input: {
@@ -203,15 +212,20 @@ export async function reverseSubscriptionChange(changeId: string): Promise<void>
     );
 }
 
-export async function startRecovery(input: {
-  methodKind: string;
-  provider?: string;
-  phoneNumber?: string;
-}): Promise<BillingPaymentIntent> {
+export async function startRecovery(
+  input: {
+    methodKind: string;
+    provider?: string;
+    phoneNumber?: string;
+    expectedTotalAmount?: number;
+    expectedCurrency?: string;
+  },
+  idempotencyKey: string = crypto.randomUUID(),
+): Promise<BillingPaymentIntent> {
   const response = await authedFetch("/api/v2/billing/recovery", {
     method: "POST",
     body: JSON.stringify(input),
-    headers: { "Idempotency-Key": crypto.randomUUID() },
+    headers: { "Idempotency-Key": idempotencyKey },
   });
   return readBillingResponse(response, paymentIntentSchema, "Recovery payment");
 }
@@ -352,43 +366,17 @@ export async function fetchInvoicePage(
   return readBillingResponse(response, invoicePageSchema, "Billing invoices");
 }
 
-export async function upgradePlan(planId: string): Promise<BillingSubscription> {
-  const response = await authedFetch("/api/v2/billing/subscription/upgrade", {
-    method: "POST",
-    body: JSON.stringify({ planDefinitionId: planId }),
-    headers: { "Idempotency-Key": crypto.randomUUID() },
-  });
-  const body: unknown = await response.json();
-  if (!response.ok) {
-    throw new ProblemError(
-      parseAppProblem({ status: response.status, body, headers: response.headers }),
-    );
-  }
-  return subscriptionSchema.parse(body);
-}
-
-export async function downgradePlan(planId: string): Promise<BillingSubscription> {
-  const response = await authedFetch("/api/v2/billing/subscription/downgrade", {
-    method: "POST",
-    body: JSON.stringify({ planDefinitionId: planId, acknowledgeOverLimit: true }),
-    headers: { "Idempotency-Key": crypto.randomUUID() },
-  });
-  const body: unknown = await response.json();
-  if (!response.ok) {
-    throw new ProblemError(
-      parseAppProblem({ status: response.status, body, headers: response.headers }),
-    );
-  }
-  return subscriptionSchema.parse(body);
-}
-
 export async function cancelSubscription(): Promise<BillingSubscription> {
   const response = await authedFetch("/api/v2/billing/cancellation", {
     method: "POST",
     headers: { "Idempotency-Key": crypto.randomUUID() },
   });
   const body: unknown = await response.json();
-  return subscriptionSchema.parse(body);
+  return parseValue(
+    { response, data: body, error: body },
+    subscriptionSchema,
+    "Cancellation",
+  );
 }
 
 export async function reactivateSubscription(): Promise<BillingSubscription> {
@@ -397,7 +385,11 @@ export async function reactivateSubscription(): Promise<BillingSubscription> {
     headers: { "Idempotency-Key": crypto.randomUUID() },
   });
   const body: unknown = await response.json();
-  return subscriptionSchema.parse(body);
+  return parseValue(
+    { response, data: body, error: body },
+    subscriptionSchema,
+    "Reactivation",
+  );
 }
 
 export async function updateBillingContact(input: {
