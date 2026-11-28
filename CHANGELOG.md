@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Billing safety fixes
+
+- Select published plan names with current-cycle terms and added features. Restore pending recovery per business, validate checkout destinations, and distinguish uncertain retry, definitive failure, and current-price review.
+- Preview upgrade, downgrade, and cycle-switch quotes before confirmation; require explicit limit acknowledgement, support trial purchases, and disclose paid-through and UTC retention timing before cancellation.
+
 ### Planned
 
 - Multi-language support
