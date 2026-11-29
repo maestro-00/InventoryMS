@@ -99,8 +99,17 @@ authorization. Regenerate the OpenAPI snapshot only from a running instance:
 ```bash
 curl --fail "$VITE_INVENTORYX_ORIGIN/swagger/v1/swagger.json" -o openapi/inventoryx-v1.json
 pnpm api:generate && pnpm api:check
+
+Billing mutations use the owner-only `/api/v2/billing` contract. The v2 snapshot and
+generated client are checked in together; run `pnpm api:check` before release. During
+rollout, keep the API collection flags disabled until provider smoke and recovery
+journeys are signed off.
 ```
 
 ## License
 
 MIT — see `LICENSE.md`.
+
+### Billing recovery and plan changes
+
+Plan changes select published self-service catalogue entries and start from the current billing cycle. Review the selected terms and server quote before confirmation; exceeded limits require explicit acknowledgement. Recovery retains its owner action key and pending intent per business, resumes validated Paystack checkout, and refreshes confirmed subscription/method/invoice data. Uncertain requests reuse their key; a confirmed failure or explicit current-price review starts a new action. Browser text-scaling automation does not replace real 200% browser zoom or supported-device review.

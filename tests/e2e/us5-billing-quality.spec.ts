@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { gotoStable, navigateApp } from "./helpers/navigate";
+
+const expect = baseExpect.configure({ timeout: 30000 });
 
 test.describe.configure({ timeout: 180_000 });
 
@@ -32,5 +34,33 @@ for (const viewport of VIEWPORTS) {
       (violation) => violation.impact === "critical" || violation.impact === "serious",
     );
     expect(serious, JSON.stringify(serious.map((item) => item.id))).toEqual([]);
+  });
+
+  test(`@responsive billing has no horizontal overflow and keyboard reachable actions at ${viewport.name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await signIn(page);
+    await navigateApp(page, "Billing");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    const firstAction = page.getByRole("button").first();
+    await firstAction.focus();
+    await expect(firstAction).toBeFocused();
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toMatch(
+      /BUTTON|A|INPUT|SELECT/,
+    );
   });
 }

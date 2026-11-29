@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Billing safety fixes
+
+- Select published plan names with current-cycle terms and added features. Restore pending recovery per business, validate checkout destinations, and distinguish uncertain retry, definitive failure, and current-price review.
+- Preview upgrade, downgrade, and cycle-switch quotes before confirmation; require explicit limit acknowledgement, support trial purchases, and disclose paid-through and UTC retention timing before cancellation.
+
 ### Planned
 
 - Multi-language support
@@ -21,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2025-10-09
 
 ### Added
+
+- Add v2 billing plan, payment, renewal, recovery, cancellation, invoice, and export
+  journeys with generated OpenAPI contract coverage.
 
 - Initial release of InventoryMS
 - Cookie-based authentication system with secure HTTP-only cookies

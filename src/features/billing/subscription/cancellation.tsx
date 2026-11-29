@@ -1,8 +1,10 @@
+import { formatUtcDateTime } from "../../../shared/utils/date-time";
 import { useMutation } from "@tanstack/react-query";
 import {
   cancelSubscription,
   reactivateSubscription,
   useBillingSubscription,
+  reverseSubscriptionChange,
 } from "../api/billing-queries";
 import { Button } from "../../../shared/ui/button";
 import { useConfirmDialog } from "../../../shared/ui/use-confirm-dialog";
@@ -13,25 +15,36 @@ export function CancellationPanel() {
   const subscription = useBillingSubscription();
   const cancel = useMutation({ mutationFn: cancelSubscription });
   const reactivate = useMutation({ mutationFn: reactivateSubscription });
+  const reverse = useMutation({ mutationFn: reverseSubscriptionChange });
   const problem = toProblem(subscription.error ?? cancel.error ?? reactivate.error);
 
   return (
     <section aria-label="Cancellation" className="space-y-3">
       <h2>Cancel or reactivate</h2>
-      <p>
-        Cancellation keeps read-only access until the retention purge date. Export your
-        data before purge.
-      </p>
       {subscription.data?.purgeAt ? (
-        <p>Retention purge at {subscription.data.purgeAt}</p>
+        <p>
+          Retention purge at {subscription.data.purgeAt}. Retained data can be exported
+          or reactivated; final deletion is never earlier than 90 days after paid access
+          ends.
+        </p>
+      ) : null}
+      {subscription.data?.scheduledChangeKind ? (
+        <p role="status">
+          Scheduled {subscription.data.scheduledChangeKind} effective{" "}
+          {subscription.data.scheduledChangeEffectiveAt}.
+        </p>
       ) : null}
       {problem ? <ProblemSummary problem={problem} /> : null}
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
+          disabled={!subscription.data || cancel.isPending}
           onClick={() => {
             confirm({
               title: "Cancel subscription at period end?",
+              description: subscription.data
+                ? `Paid access ends ${formatUtcDateTime(subscription.data.currentPeriodEnd)}. Your data remains available for export and paid reactivation for at least 90 days. Expected deletion: ${formatUtcDateTime(new Date(new Date(subscription.data.currentPeriodEnd).getTime() + 90 * 86400000).toISOString())}. A final warning must be accepted for delivery at least seven days before deletion; a late warning postpones it.`
+                : "Loading the paid-through date. Wait for billing details before cancelling.",
               actionLabel: "Cancel subscription",
               onConfirm: () => {
                 cancel.mutate();
@@ -49,6 +62,17 @@ export function CancellationPanel() {
         >
           Reactivate
         </Button>
+        {subscription.data?.scheduledChangeId ? (
+          <Button
+            type="button"
+            onClick={() => {
+              const changeId = subscription.data.scheduledChangeId;
+              if (changeId) reverse.mutate(changeId);
+            }}
+          >
+            Reverse scheduled change
+          </Button>
+        ) : null}
       </div>
       {dialog}
     </section>

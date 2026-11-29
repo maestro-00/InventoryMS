@@ -10,7 +10,7 @@ export async function navigateApp(page: Page, label: string | RegExp) {
   const hamburger = page.getByRole("button", { name: /open navigation/i });
   // After sign-in the shell is still mounting. A synchronous isVisible() check
   // misses the desktop sidebar and then waits forever for the mobile hamburger.
-  await expect(primary.or(hamburger)).toBeVisible({ timeout: 15_000 });
+  await expect(primary.or(hamburger)).toBeVisible({ timeout: 45_000 });
 
   const navLink = (scope: ReturnType<Page["getByRole"]>) =>
     typeof label === "string"

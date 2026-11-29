@@ -1,18 +1,20 @@
-import { useMutation } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import {
-  downgradePlan,
-  upgradePlan,
+  createBillingQuote,
   useBillingPlans,
   useBillingSubscription,
   type BillingPlan,
+  type BillingQuote,
 } from "../api/billing-queries";
 import { Button } from "../../../shared/ui/button";
-import { useConfirmDialog } from "../../../shared/ui/use-confirm-dialog";
+import { ChangeQuote } from "../subscription/change-quote";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
 import { UsageMeter } from "../../marketing/plans/usage-meter";
 import { cn } from "@/shared/utils/cn";
+import { formatUtcDateTime } from "../../../shared/utils/date-time";
 import { PlanComparisonTable } from "./plan-comparison-table";
+import { PaymentMethodForm } from "../payment-method/payment-method-form";
 import {
   buildPlanFeatureBullets,
   formatPlanPrice,
@@ -22,19 +24,77 @@ import {
   sortPlansByRank,
 } from "./plan-presentation";
 
+const usageLabels: Record<string, string> = {
+  salesThisMonth: "Sales this month",
+  locations: "Locations",
+  users: "Staff users",
+  products: "Products",
+  registers: "Registers",
+};
+
 export function PlanComparison() {
-  const { confirm, dialog } = useConfirmDialog();
+  const [cycle, setCycle] = useState<"monthly" | "annual">("monthly");
+  const [quote, setQuote] = useState<BillingQuote | null>(null);
+  const [showPayment, setShowPayment] = useState(false);
+  const [quoteError, setQuoteError] = useState<unknown>(null);
+  const [quotePending, setQuotePending] = useState(false);
+  const quoteController = useRef<AbortController | null>(null);
+  useEffect(() => () => quoteController.current?.abort(), []);
   const plans = useBillingPlans();
   const subscription = useBillingSubscription();
-  const upgrade = useMutation({ mutationFn: upgradePlan });
-  const downgrade = useMutation({ mutationFn: downgradePlan });
-  const problem = toProblem(
-    plans.error ?? subscription.error ?? upgrade.error ?? downgrade.error,
-  );
-
+  const problem = toProblem(plans.error ?? subscription.error ?? quoteError);
+  const [purpose, setPurpose] = useState("Initial");
   const currentPlanName = subscription.data?.plan ?? "";
   const planList = sortPlansByRank(plans.data ?? []);
   const highlightIndex = recommendedHighlightIndex(planList);
+  const initialPurchase =
+    subscription.data?.plan === "Free" ||
+    subscription.data?.status === "Trialing" ||
+    subscription.data?.status === "Cancelled" ||
+    subscription.data?.status === "PurgePending";
+
+  function changeCycle(next: "monthly" | "annual") {
+    quoteController.current?.abort();
+    setCycle(next);
+    setQuote(null);
+    setShowPayment(false);
+    setQuoteError(null);
+    setQuotePending(false);
+  }
+
+  async function chooseInitialPlan(plan: BillingPlan, nextPurpose = "Initial") {
+    setPurpose(nextPurpose);
+    quoteController.current?.abort();
+    const controller = new AbortController();
+    quoteController.current = controller;
+    setQuote(null);
+    setShowPayment(false);
+    setQuoteError(null);
+    setQuotePending(true);
+    try {
+      const result = await createBillingQuote(
+        {
+          targetPlanId: plan.id,
+          billingCycle: cycle === "annual" ? 1 : 0,
+          purpose:
+            nextPurpose === "Upgrade"
+              ? 2
+              : nextPurpose === "Downgrade"
+                ? 5
+                : nextPurpose === "CycleSwitch"
+                  ? 6
+                  : 0,
+        },
+        crypto.randomUUID(),
+        controller.signal,
+      );
+      if (!controller.signal.aborted) setQuote(result);
+    } catch (error) {
+      if (!controller.signal.aborted) setQuoteError(error);
+    } finally {
+      if (!controller.signal.aborted) setQuotePending(false);
+    }
+  }
 
   function planRank(plan: BillingPlan): number {
     return plan.monthlyPrice ?? plan.annualPrice ?? 0;
@@ -49,18 +109,14 @@ export function PlanComparison() {
     );
     const currentRank = current ? planRank(current) : 0;
     const targetRank = planRank(plan);
-    if (targetRank < currentRank) {
-      confirm({
-        title: `Downgrade to ${plan.name}?`,
-        description: "The downgrade takes effect at period end.",
-        actionLabel: "Downgrade plan",
-        onConfirm: () => {
-          downgrade.mutate(plan.id);
-        },
-      });
-      return;
-    }
-    upgrade.mutate(plan.id);
+    void chooseInitialPlan(
+      plan,
+      current?.id === plan.id
+        ? "CycleSwitch"
+        : targetRank < currentRank
+          ? "Downgrade"
+          : "Upgrade",
+    );
   }
 
   return (
@@ -76,7 +132,7 @@ export function PlanComparison() {
 
       {subscription.data ? (
         <div className="rounded-lg bg-navy p-5 sm:p-6 md:p-7">
-          <p className="text-xs font-bold uppercase tracking-widest text-primary">
+          <p className="text-xs font-bold uppercase tracking-widest text-sky-300">
             Current plan
           </p>
           <div className="mt-1 flex flex-wrap items-end gap-2">
@@ -89,11 +145,11 @@ export function PlanComparison() {
           </div>
           {subscription.data.trialEndsAt ? (
             <p className="mt-1 text-xs text-navy-foreground/70">
-              Trial ends {subscription.data.trialEndsAt}
+              Trial ends {formatUtcDateTime(subscription.data.trialEndsAt)}
             </p>
           ) : (
             <p className="mt-1 text-xs text-navy-foreground/70">
-              Period ends {subscription.data.currentPeriodEnd}
+              Period ends {formatUtcDateTime(subscription.data.currentPeriodEnd)}
             </p>
           )}
         </div>
@@ -101,14 +157,12 @@ export function PlanComparison() {
 
       {subscription.data?.usage.length ? (
         <div className="rounded-lg border border-border bg-card p-4 sm:p-6">
-          <h2 className="mb-5 text-base font-semibold text-foreground">
-            Usage this billing period
-          </h2>
+          <h2 className="mb-5 text-base font-semibold text-foreground">Plan usage</h2>
           <div className="flex flex-col gap-6 md:flex-row md:gap-8">
             {subscription.data.usage.map((row) => (
               <UsageMeter
                 key={row.metric}
-                label={row.metric}
+                label={usageLabels[row.metric] ?? row.metric}
                 used={row.used}
                 unlimited={row.limit == null}
                 {...(row.limit != null ? { total: row.limit } : {})}
@@ -122,7 +176,31 @@ export function PlanComparison() {
 
       <div>
         <h2 className="mb-5 text-base font-semibold text-foreground">Change plan</h2>
-        <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+        {
+          <div role="group" aria-label="Billing cycle" className="mb-5 flex gap-2">
+            <Button
+              type="button"
+              variant={cycle === "monthly" ? "default" : "outline"}
+              aria-pressed={cycle === "monthly"}
+              onClick={() => {
+                changeCycle("monthly");
+              }}
+            >
+              Monthly billing
+            </Button>
+            <Button
+              type="button"
+              variant={cycle === "annual" ? "default" : "outline"}
+              aria-pressed={cycle === "annual"}
+              onClick={() => {
+                changeCycle("annual");
+              }}
+            >
+              Annual billing
+            </Button>
+          </div>
+        }
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
           {planList.map((plan) => {
             const isCurrent =
               plan.name === currentPlanName ||
@@ -160,10 +238,12 @@ export function PlanComparison() {
                       isCurrent ? "text-secondary-foreground" : "text-foreground",
                     )}
                   >
-                    {contactSales ? "Custom" : formatPlanPrice(plan, "monthly")}
+                    {contactSales ? "Custom" : formatPlanPrice(plan, cycle)}
                   </span>
                   {contactSales ? null : (
-                    <span className="mb-1 text-xs text-muted-foreground">/ month</span>
+                    <span className="mb-1 text-xs text-muted-foreground">
+                      / {cycle === "annual" ? "year" : "month"}
+                    </span>
                   )}
                 </div>
                 <ul className="mb-6 flex flex-1 flex-col gap-2.5">
@@ -187,7 +267,9 @@ export function PlanComparison() {
                     </li>
                   ))}
                 </ul>
-                {isCurrent ? (
+                {isCurrent &&
+                !initialPurchase &&
+                subscription.data?.billingCycle.toLowerCase() === cycle ? (
                   <div className="rounded-md border border-primary py-2.5 text-center text-sm font-medium text-secondary-foreground">
                     Active plan
                   </div>
@@ -203,20 +285,60 @@ export function PlanComparison() {
                     type="button"
                     variant="outline"
                     className="w-full"
-                    disabled={upgrade.isPending || downgrade.isPending}
+                    disabled={quotePending}
                     onClick={() => {
-                      handlePlanAction(plan);
+                      if (initialPurchase) void chooseInitialPlan(plan);
+                      else handlePlanAction(plan);
                     }}
                   >
-                    {upgrade.isPending || downgrade.isPending
+                    {quotePending
                       ? "Updating…"
-                      : `Switch to ${plan.name}`}
+                      : `${initialPurchase ? "Choose" : "Switch to"} ${plan.name}`}
                   </Button>
                 )}
               </article>
             );
           })}
         </div>
+        {quote ? (
+          <div
+            className="mt-5 rounded-lg border border-border bg-card p-5"
+            aria-label="Purchase quote"
+          >
+            <h3 className="font-semibold">Your quote</h3>
+            <p>
+              Plan price: {quote.currency} {quote.baseAmount.toLocaleString("en-GH")}
+            </p>
+            <p>
+              Tax: {quote.currency} {quote.taxAmount.toLocaleString("en-GH")}
+            </p>
+            <p className="font-semibold">
+              Total: {quote.currency} {quote.totalAmount.toLocaleString("en-GH")}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Payment activates the plan only after confirmation.
+            </p>
+            <p>
+              Effective {formatUtcDateTime(quote.effectiveAt)}; next renewal{" "}
+              {formatUtcDateTime(quote.nextRenewalAt)} at {quote.nextRenewalTotal}{" "}
+              {quote.currency}.
+            </p>
+            {purpose !== "Initial" ? (
+              <ChangeQuote key={quote.quoteId} quote={quote} purpose={purpose} />
+            ) : showPayment ? (
+              <PaymentMethodForm quote={quote} />
+            ) : (
+              <Button
+                type="button"
+                onClick={() => {
+                  setShowPayment(true);
+                }}
+              >
+                Continue to payment
+              </Button>
+            )}
+          </div>
+        ) : null}
       </div>
 
       {planList.length > 0 ? (
@@ -230,7 +352,6 @@ export function PlanComparison() {
           />
         </div>
       ) : null}
-      {dialog}
     </section>
   );
 }
