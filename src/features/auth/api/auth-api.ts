@@ -13,7 +13,13 @@ const origin = import.meta.env.VITE_INVENTORYX_ORIGIN || "http://localhost:5088"
 
 export const registerTenantInputSchema = z.object({
   email: z.email("Enter a valid email address"),
-  password: z.string().min(12, "Use at least 12 characters"),
+  password: z
+    .string()
+    .min(8, "Use at least 8 characters")
+    .regex(/\p{Uppercase}/u, "Include at least one uppercase letter")
+    .regex(/\p{Lowercase}/u, "Include at least one lowercase letter")
+    .regex(/\p{Nd}/u, "Include at least one digit")
+    .regex(/[^\p{L}\p{Nd}]/u, "Include at least one non-letter or digit character"),
   businessName: z.string().min(2, "Enter the business name"),
   country: z.string().length(2, "Select a country"),
   currency: z.string().length(3, "Select a currency"),

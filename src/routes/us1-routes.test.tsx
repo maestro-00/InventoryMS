@@ -107,7 +107,7 @@ describe("US1 routes", () => {
     open("/register");
 
     await user.type(await screen.findByLabelText(/email/i), "owner@kwame.gh");
-    await user.type(screen.getByLabelText(/password/i), "correct-horse-battery");
+    await user.type(screen.getByLabelText(/password/i), "Abcd123!");
     await user.type(screen.getByLabelText(/business name/i), "Kwame Provisions");
     await user.click(screen.getByRole("button", { name: /create business/i }));
 

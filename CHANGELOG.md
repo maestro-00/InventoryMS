@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Select published plan names with current-cycle terms and added features. Restore pending recovery per business, validate checkout destinations, and distinguish uncertain retry, definitive failure, and current-price review.
 - Preview upgrade, downgrade, and cycle-switch quotes before confirmation; require explicit limit acknowledgement, support trial purchases, and disclose paid-through and UTC retention timing before cancellation.
+- Separate an upgrade's current-period proration/end date from already-paid renewal coverage, and show the actual prepaid plan, cycle, and next charge in the quote.
 
 ### Planned
 

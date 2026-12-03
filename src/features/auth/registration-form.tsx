@@ -103,7 +103,7 @@ export function RegistrationForm({
         type="password"
         autoComplete="new-password"
         required
-        hint="Use at least 12 characters."
+        hint="Use at least 8 characters, including uppercase, lowercase, a digit, and a non-letter or digit character."
         value={values.password}
         error={problem?.fieldErrors["password"]?.join(" ")}
         onChange={(event) => {

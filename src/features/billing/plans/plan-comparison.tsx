@@ -45,13 +45,16 @@ export function PlanComparison() {
   const problem = toProblem(plans.error ?? subscription.error ?? quoteError);
   const [purpose, setPurpose] = useState("Initial");
   const currentPlanName = subscription.data?.plan ?? "";
+  const subscriptionStatus = subscription.data?.status;
   const planList = sortPlansByRank(plans.data ?? []);
   const highlightIndex = recommendedHighlightIndex(planList);
+  const billingLocked =
+    subscriptionStatus === "PastDue" || subscriptionStatus === "ReadOnly";
   const initialPurchase =
-    subscription.data?.plan === "Free" ||
-    subscription.data?.status === "Trialing" ||
-    subscription.data?.status === "Cancelled" ||
-    subscription.data?.status === "PurgePending";
+    subscriptionStatus === "Trialing" ||
+    subscriptionStatus === "Cancelled" ||
+    subscriptionStatus === "PurgePending" ||
+    (subscription.data?.plan === "Free" && subscriptionStatus === "Active");
 
   function changeCycle(next: "monthly" | "annual") {
     quoteController.current?.abort();
@@ -129,6 +132,15 @@ export function PlanComparison() {
           Manage your subscription, usage, and billing details.
         </p>
       </div>
+      {billingLocked ? (
+        <p role="status">
+          Recover billing before changing plans.{" "}
+          <a className="underline" href="#billing-recovery">
+            Go to billing recovery
+          </a>
+          .
+        </p>
+      ) : null}
 
       {subscription.data ? (
         <div className="rounded-lg bg-navy p-5 sm:p-6 md:p-7">
@@ -267,9 +279,13 @@ export function PlanComparison() {
                     </li>
                   ))}
                 </ul>
-                {isCurrent &&
-                !initialPurchase &&
-                subscription.data?.billingCycle.toLowerCase() === cycle ? (
+                {billingLocked ? (
+                  <div className="rounded-md border border-border py-2.5 text-center text-sm text-muted-foreground">
+                    Recover billing first
+                  </div>
+                ) : isCurrent &&
+                  !initialPurchase &&
+                  subscription.data?.billingCycle.toLowerCase() === cycle ? (
                   <div className="rounded-md border border-primary py-2.5 text-center text-sm font-medium text-secondary-foreground">
                     Active plan
                   </div>

@@ -44,7 +44,7 @@ const quoteSchema = z.object({
   effectiveAt: z.string(),
   nextRenewalAt: z.string(),
   nextRenewalTotal: z.number(),
-  upgradeEndsAt: z.string().datetime({ offset: true }).nullish(),
+  upgradeEndsAt: z.iso.datetime({ offset: true }).nullish(),
   prepaidRenewalPlan: z.string().nullish(),
   prepaidRenewalCycle: z.string().nullish(),
   exceededLimits: z.array(z.string()),
