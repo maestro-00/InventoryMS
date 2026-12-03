@@ -111,6 +111,48 @@ describe("billing surfaces", () => {
     await user.click(screen.getByRole("button", { name: /annual billing/i }));
   });
 
+  it("directs a read-only Free subscription to recovery instead of requesting a plan quote", async () => {
+    const user = userEvent.setup();
+    let quoteRequested = false;
+    server.use(
+      http.get("*/api/v2/billing/plans", () => HttpResponse.json(billingPlansFixture)),
+      http.get("*/api/v2/billing/subscription", () =>
+        HttpResponse.json({
+          ...subscriptionBody,
+          plan: "Free",
+          status: "ReadOnly",
+          trialEndsAt: null,
+          canPerformPaidMutations: false,
+          outstandingAmount: 199,
+        }),
+      ),
+      http.post("*/api/v2/billing/quotes", () => {
+        quoteRequested = true;
+        return HttpResponse.json({}, { status: 409 });
+      }),
+    );
+
+    renderBilling(
+      <>
+        <PlanComparison />
+        <RecoveryPanel />
+      </>,
+    );
+
+    const recoveryLink = await screen.findByRole("link", {
+      name: /go to billing recovery/i,
+    });
+    expect(recoveryLink).toHaveAttribute("href", "#billing-recovery");
+    expect(document.getElementById("billing-recovery")).toBeInTheDocument();
+    expect(screen.getAllByText(/recover billing first/i).length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: /choose standard/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(recoveryLink);
+    expect(quoteRequested).toBe(false);
+  });
+
   it("discloses paid-through and UTC retention timing before cancellation", async () => {
     const user = userEvent.setup();
     server.use(

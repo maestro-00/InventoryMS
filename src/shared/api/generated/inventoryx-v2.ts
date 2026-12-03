@@ -1036,6 +1036,10 @@ export interface components {
             nextRenewalTotal?: number;
             exceededLimits?: string[] | null;
             requiresAcknowledgement?: boolean;
+            /** Format: date-time */
+            upgradeEndsAt?: string | null;
+            prepaidRenewalPlan?: string | null;
+            prepaidRenewalCycle?: string | null;
         };
         "InventoryX.Application.Commands.Requests.Billing.CreatePaymentIntentDto": {
             /** Format: uuid */

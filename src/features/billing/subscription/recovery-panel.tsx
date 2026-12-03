@@ -180,6 +180,7 @@ function ScopedRecoveryPanel({ storageKey }: { storageKey: string }) {
   }
   return (
     <section
+      id="billing-recovery"
       aria-label="Billing recovery"
       className="flex flex-col gap-3 rounded-lg border border-amber-700 bg-amber-50 p-4"
     >

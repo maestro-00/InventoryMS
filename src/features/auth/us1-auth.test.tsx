@@ -15,8 +15,27 @@ import {
   twoFactorRequiredProblem,
   validationProblem,
 } from "../../../tests/fixtures/provider/us1";
+import { registerTenantInputSchema } from "./api/auth-api";
 
 describe("registration form", () => {
+  it("matches the backend registration password requirements", () => {
+    const registration = {
+      email: "owner@kwame.gh",
+      password: "Abcd123!",
+      businessName: "Kwame Provisions",
+      country: "GH",
+      currency: "GHS",
+      businessType: "Retail",
+    };
+    expect(registerTenantInputSchema.safeParse(registration).success).toBe(true);
+
+    for (const password of ["Ab1!", "abcd123!", "ABCD123!", "Abcdefg!", "Abcd1234"]) {
+      expect(
+        registerTenantInputSchema.safeParse({ ...registration, password }).success,
+      ).toBe(false);
+    }
+  });
+
   it("creates the business and reports the trial subscription", async () => {
     const user = userEvent.setup();
     const onRegistered = vi.fn();
