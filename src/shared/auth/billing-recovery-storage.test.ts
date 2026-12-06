@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 describe("billing recovery storage migration", () => {
-  it("copies a legacy pending handle into the current user and tenant scope without deleting its source", () => {
+  it("migrates only a validated intent ID and keeps legacy details until reconciliation", () => {
     const legacy = {
       key,
       methodKind: "card",
@@ -34,23 +34,12 @@ describe("billing recovery storage migration", () => {
 
     expect(migrateLegacyBillingRecovery(scope)).toEqual({
       intentId,
-      recoveryMigrated: true,
       unresolvedLegacy: false,
     });
     expect(sessionStorage.getItem(billingPaymentIntentStorageKey(scope))).toBe(
       intentId,
     );
-    const migrated: unknown = JSON.parse(
-      sessionStorage.getItem(billingRecoveryStorageKey(scope)) ?? "null",
-    ) as unknown;
-    expect(migrated).toEqual({
-      key,
-      methodKind: "card",
-      expectedTotalAmount: 249,
-      expectedCurrency: "GHS",
-      intentId,
-      status: "pending",
-    });
+    expect(sessionStorage.getItem(billingRecoveryStorageKey(scope))).toBeNull();
     expect(sessionStorage.getItem(`billing-recovery:${scope.tenantId}`)).toBe(
       JSON.stringify(legacy),
     );
@@ -69,7 +58,6 @@ describe("billing recovery storage migration", () => {
     );
     expect(migrateLegacyBillingRecovery(scope)).toEqual({
       intentId: null,
-      recoveryMigrated: false,
       unresolvedLegacy: true,
     });
   });

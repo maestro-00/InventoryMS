@@ -34,7 +34,7 @@ const businessDraftSchema = z
         name: z.string(),
         address: z.string(),
         phone: z.string(),
-        billingEmail: z.string(),
+        billingEmail: z.string().optional(),
       })
       .optional(),
     valuationMethod: z.enum(VALUATION_METHODS).optional(),
@@ -92,15 +92,15 @@ function BusinessSettingsForm({
   }>(() => {
     try {
       const draft = sessionStorage.getItem(draftKey);
-      if (draft)
-        return (
-          readBusinessDraft(draftKey)?.profile ?? {
-            name: saved.name,
-            address: saved.address ?? "",
-            phone: saved.phone ?? "",
-            billingEmail: saved.billingEmail ?? "",
-          }
-        );
+      if (draft) {
+        const draftProfile = readBusinessDraft(draftKey)?.profile;
+        return {
+          name: draftProfile?.name ?? saved.name,
+          address: draftProfile?.address ?? saved.address ?? "",
+          phone: draftProfile?.phone ?? saved.phone ?? "",
+          billingEmail: saved.billingEmail ?? "",
+        };
+      }
     } catch {
       /* use server values */
     }
@@ -157,7 +157,15 @@ function BusinessSettingsForm({
     if (profileDirty || valuationDirty || thresholdsDirty)
       sessionStorage.setItem(
         draftKey,
-        JSON.stringify({ profile, valuationMethod, thresholds }),
+        JSON.stringify({
+          profile: {
+            name: profile.name,
+            address: profile.address,
+            phone: profile.phone,
+          },
+          valuationMethod,
+          thresholds,
+        }),
       );
     else sessionStorage.removeItem(draftKey);
   }, [

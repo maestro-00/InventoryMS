@@ -218,9 +218,7 @@ describe("recovery payment handoff and replay", () => {
     expect(sessionStorage.getItem(billingPaymentIntentStorageKey(ownerSession))).toBe(
       intentId,
     );
-    expect(sessionStorage.getItem(billingRecoveryStorageKey(ownerSession))).toContain(
-      intentId,
-    );
+    expect(sessionStorage.getItem(billingRecoveryStorageKey(ownerSession))).toBeNull();
     expect(sessionStorage.getItem("billing-payment-intent")).toBe(intentId);
     expect(
       sessionStorage.getItem(`billing-recovery:${ownerSession.tenantId}`),

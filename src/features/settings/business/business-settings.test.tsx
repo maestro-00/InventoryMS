@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { server } from "../../../shared/test/msw/server";
 import { ownerSessionRecord } from "../../../shared/test/render";
@@ -52,6 +52,22 @@ describe("business settings", () => {
       "12 Oxford Street, Accra",
     );
     expect(screen.getByLabelText(/billing email/i)).toHaveValue("owner@kwame.gh");
+  });
+  it("does not persist billing email in a browser draft", async () => {
+    server.use(...tenantHandlers());
+    renderWithRouter(<BusinessSettings />);
+
+    const email = await screen.findByLabelText(/billing email/i);
+    fireEvent.change(email, { target: { value: "private@example.com" } });
+
+    await waitFor(() => {
+      const draft = sessionStorage.getItem(
+        `businessProfile:${ownerSessionRecord.tenantId}:${ownerSessionRecord.userId}`,
+      );
+      expect(draft).not.toContain("private@example.com");
+      expect(draft).not.toContain("billingEmail");
+    });
+    expect(email).toHaveValue("private@example.com");
   });
 
   it("saves the profile with the If-Match header from the loaded tenant", async () => {

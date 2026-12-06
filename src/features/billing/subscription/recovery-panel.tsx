@@ -90,7 +90,7 @@ function ScopedRecoveryPanel({
   const [legacyMigration] = useState(() =>
     scope
       ? migrateLegacyBillingRecovery(scope)
-      : { intentId: null, recoveryMigrated: false, unresolvedLegacy: false },
+      : { intentId: null, unresolvedLegacy: false },
   );
   const legacyIntentId = legacyMigration.intentId;
   const [stored, setStored] = useState(() => ({

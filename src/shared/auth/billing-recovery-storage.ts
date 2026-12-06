@@ -37,11 +37,11 @@ function legacyRecoveryKey(scope: BillingRecoveryScope): string {
   return `billing-recovery:${scope.tenantId}`;
 }
 
-/** Copies only safe, current-schema fields into actor-scoped storage; legacy entries remain until reconciliation. */
+/** Migrates only validated intent IDs; legacy recovery details remain until reconciliation. */
 export function migrateLegacyBillingRecovery(
   scope: BillingRecoveryScope,
   storage: BillingRecoveryStorage = window.sessionStorage,
-): { intentId: string | null; recoveryMigrated: boolean; unresolvedLegacy: boolean } {
+): { intentId: string | null; unresolvedLegacy: boolean } {
   let unresolvedLegacy = false;
   try {
     const intentKey = billingPaymentIntentStorageKey(scope);
@@ -63,21 +63,9 @@ export function migrateLegacyBillingRecovery(
       if (intentId) storage.setItem(intentKey, intentId);
     }
 
-    const recoveryKey = billingRecoveryStorageKey(scope);
-    let recoveryMigrated = false;
-    if (!storage.getItem(recoveryKey)) {
-      const legacy = JSON.parse(
-        storage.getItem(legacyRecoveryKey(scope)) ?? "null",
-      ) as unknown;
-      const parsed = legacyRecoverySchema.safeParse(legacy);
-      if (parsed.success && parsed.data.intentId && parsed.data.intentId === intentId) {
-        storage.setItem(recoveryKey, JSON.stringify(parsed.data));
-        recoveryMigrated = true;
-      }
-    }
-    return { intentId, recoveryMigrated, unresolvedLegacy };
+    return { intentId, unresolvedLegacy };
   } catch {
-    return { intentId: null, recoveryMigrated: false, unresolvedLegacy };
+    return { intentId: null, unresolvedLegacy };
   }
 }
 
