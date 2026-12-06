@@ -215,9 +215,9 @@ describe("recovery payment handoff and replay", () => {
     expect(
       screen.getByRole("button", { name: /recover with saved card/i }),
     ).toBeDisabled();
-    expect(sessionStorage.getItem(billingPaymentIntentStorageKey(ownerSession))).toBe(
-      intentId,
-    );
+    expect(
+      sessionStorage.getItem(billingPaymentIntentStorageKey(ownerSession)),
+    ).toBeNull();
     expect(sessionStorage.getItem(billingRecoveryStorageKey(ownerSession))).toBeNull();
     expect(sessionStorage.getItem("billing-payment-intent")).toBe(intentId);
     expect(

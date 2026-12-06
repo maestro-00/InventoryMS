@@ -37,7 +37,7 @@ function legacyRecoveryKey(scope: BillingRecoveryScope): string {
   return `billing-recovery:${scope.tenantId}`;
 }
 
-/** Migrates only validated intent IDs; legacy recovery details remain until reconciliation. */
+/** Returns validated intent IDs without copying legacy payment details into storage. */
 export function migrateLegacyBillingRecovery(
   scope: BillingRecoveryScope,
   storage: BillingRecoveryStorage = window.sessionStorage,
@@ -60,7 +60,6 @@ export function migrateLegacyBillingRecovery(
           unresolvedLegacy = !intentId;
         }
       }
-      if (intentId) storage.setItem(intentKey, intentId);
     }
 
     return { intentId, unresolvedLegacy };

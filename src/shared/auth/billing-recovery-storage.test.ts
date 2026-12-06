@@ -36,9 +36,7 @@ describe("billing recovery storage migration", () => {
       intentId,
       unresolvedLegacy: false,
     });
-    expect(sessionStorage.getItem(billingPaymentIntentStorageKey(scope))).toBe(
-      intentId,
-    );
+    expect(sessionStorage.getItem(billingPaymentIntentStorageKey(scope))).toBeNull();
     expect(sessionStorage.getItem(billingRecoveryStorageKey(scope))).toBeNull();
     expect(sessionStorage.getItem(`billing-recovery:${scope.tenantId}`)).toBe(
       JSON.stringify(legacy),
