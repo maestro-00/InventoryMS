@@ -20,12 +20,18 @@ import {
   Wrench,
 } from "lucide-react";
 import type { SessionSnapshot } from "../../shared/auth/access-policy";
+import type { AccessContext } from "../../shared/auth/access-context";
 import { isOnboardingComplete } from "../../features/onboarding/onboarding-steps";
+import { DESTINATIONS, evaluateDestinationAccess } from "./destination-registry";
 
 export interface NavItem {
   to: string;
   label: string;
   icon?: LucideIcon;
+  description?: string;
+  accessState?: "planLocked" | "readOnly";
+  requiredPlanLabel?: string;
+  nextAction?: "reviewUpgrade" | "contactOwner" | "resolveBilling";
 }
 
 export interface NavGroup {
@@ -77,7 +83,67 @@ function canReviewOffline(session: SessionSnapshot): boolean {
 export function buildNavigationGroups(
   session: SessionSnapshot,
   onboardingChecklist: Record<string, boolean> | undefined,
+  accessContext?: AccessContext | null,
 ): NavGroup[] {
+  if (accessContext !== undefined) {
+    const groupOrder = [
+      "Overview",
+      "Sales",
+      "Catalogue",
+      "Inventory",
+      "Purchasing",
+      "Reports",
+      "Team",
+      "Settings",
+    ] as const;
+    const groups: NavGroup[] = groupOrder.flatMap((label): NavGroup[] => {
+      const items: NavItem[] = DESTINATIONS.filter(
+        (destination) => destination.group === label && !destination.parent,
+      ).flatMap((destination) => {
+        const access = evaluateDestinationAccess(destination, {
+          session,
+          accessContext,
+        });
+        if (!access.visible) return [];
+        return [
+          {
+            to: destination.route,
+            label: destination.title,
+            ...(destination.icon ? { icon: destination.icon } : {}),
+            description: destination.description,
+            ...(access.state === "planLocked" || access.state === "readOnly"
+              ? { accessState: access.state }
+              : {}),
+            ...(access.requiredPlanLabel
+              ? { requiredPlanLabel: access.requiredPlanLabel }
+              : {}),
+            ...(access.nextAction ? { nextAction: access.nextAction } : {}),
+          } satisfies NavItem,
+        ];
+      });
+      return items.length > 0 ? [{ id: label.toLowerCase(), label, items }] : [];
+    });
+    if (
+      SETUP_ROLES.has(session.role) &&
+      onboardingChecklist &&
+      !isOnboardingComplete(onboardingChecklist)
+    ) {
+      groups.push({
+        id: "setup",
+        label: "Setup",
+        items: [
+          {
+            to: "/onboarding",
+            label: "Get started",
+            icon: Wrench,
+            description: "Finish setting up your business.",
+          },
+        ],
+      });
+    }
+    return groups;
+  }
+
   const groups: NavGroup[] = [];
 
   const today: NavItem[] = [

@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
+import { createUxProviderSession } from "../fixtures/provider/ux-session";
 
 /**
  * Live InventoryX shift contract — verifies cash-movement body uses `type`
@@ -40,21 +41,6 @@ async function apiJson<T>(
   return { status: response.status(), body: parsed };
 }
 
-async function loginApi(request: APIRequestContext): Promise<string> {
-  const response = await request.fetch(`${inventoryxOrigin}/api/v1/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    data: { email: liveEmail, password: livePassword },
-    ignoreHTTPSErrors: true,
-  });
-  expect(response.status(), await response.text()).toBe(200);
-  const body = (await response.json()) as { accessToken?: string };
-  const accessToken = body.accessToken;
-  expect(accessToken).toBeTruthy();
-  if (!accessToken) throw new Error("missing access token");
-  return accessToken;
-}
-
 test.describe("@critical live shift contract", () => {
   test.skip(
     !hasLiveCredentials,
@@ -65,7 +51,13 @@ test.describe("@critical live shift contract", () => {
     request,
   }) => {
     test.setTimeout(120_000);
-    const accessToken = await loginApi(request);
+    if (!liveEmail || !livePassword) return;
+    const session = await createUxProviderSession(request, {
+      origin: inventoryxOrigin,
+      email: liveEmail,
+      password: livePassword,
+    });
+    const accessToken = session.accessToken;
     const stamp = Date.now();
 
     const location = await apiJson<{ id: string }>(

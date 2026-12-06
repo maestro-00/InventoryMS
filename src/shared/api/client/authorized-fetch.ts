@@ -1,4 +1,17 @@
 import { sessionManager } from "../../auth/session-manager";
+import { inventoryxUrl } from "./inventoryx-origin";
+
+export class UncertainOutcomeError extends Error {
+  readonly kind = "uncertain" as const;
+
+  constructor(cause: unknown) {
+    super(
+      "The request may have reached the server; check its existing operation before retrying.",
+      { cause },
+    );
+    this.name = "UncertainOutcomeError";
+  }
+}
 
 /** Marks the single retry a request is allowed after a refresh, so a 401 cannot loop. */
 export const RETRY_AFTER_REFRESH_HEADER = "X-Retry-After-Refresh";
@@ -41,8 +54,23 @@ export async function authorizedFetch(
   url: string,
   init?: RequestInit,
 ): Promise<Response> {
+  const requestUrl = inventoryxUrl(url);
   const headers = withAuthHeaders(init);
-  const response = await fetch(url, { ...init, headers, credentials: "include" });
+  const method = (init?.method ?? "GET").toUpperCase();
+  let response: Response;
+  try {
+    response = await fetch(requestUrl, { ...init, headers, credentials: "include" });
+  } catch (error) {
+    if (
+      init?.signal?.aborted ||
+      (error instanceof DOMException && error.name === "AbortError")
+    )
+      throw error;
+    if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+      throw new UncertainOutcomeError(error);
+    }
+    throw error;
+  }
   if (!shouldRefreshAndRetry(response.status, headers)) return response;
 
   try {
@@ -53,5 +81,5 @@ export async function authorizedFetch(
 
   const retryHeaders = withAuthHeaders(init);
   retryHeaders.set(RETRY_AFTER_REFRESH_HEADER, "1");
-  return fetch(url, { ...init, headers: retryHeaders, credentials: "include" });
+  return fetch(requestUrl, { ...init, headers: retryHeaders, credentials: "include" });
 }

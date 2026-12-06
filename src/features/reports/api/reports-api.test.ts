@@ -14,6 +14,7 @@ import {
   markNotificationRead,
   createReportSchedule,
   deactivateReportSchedule,
+  updateReportSchedule,
   fetchNotificationPreferences,
   updateNotificationPreferences,
   type ReportFilter,
@@ -137,6 +138,20 @@ describe("reports api", () => {
         ),
       ),
       http.delete("*/api/v1/reports/schedules/:id", () => HttpResponse.json(true)),
+      http.patch("*/api/v1/reports/schedules/:id", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        expect(body.expectedVersion).toBe(1);
+        expect(body.timeZoneId).toBe("Africa/Accra");
+        return HttpResponse.json({
+          id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          ...body,
+          cadence: "Daily",
+          nextRunAt: "2026-08-14T00:00:00Z",
+          isActive: false,
+          isEnabled: false,
+          version: 2,
+        });
+      }),
       http.get("*/api/v1/notification-preferences", () =>
         HttpResponse.json([{ type: 0, channel: 0, isEnabled: true, threshold: 5 }]),
       ),
@@ -187,6 +202,22 @@ describe("reports api", () => {
     });
     await expect(pollExportJob("fail")).resolves.toEqual({ status: "Failed" });
     await expect(pollExportJob("ready")).resolves.toMatchObject({ status: "Ready" });
+    server.use(
+      http.get("*/api/v1/reports/export-jobs/expired", () =>
+        HttpResponse.json(
+          {
+            jobId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            status: "Expired",
+            expiresAt: "2026-08-01T00:00:00Z",
+          },
+          { status: 410 },
+        ),
+      ),
+    );
+    await expect(pollExportJob("expired")).resolves.toMatchObject({
+      status: "Expired",
+      expiresAt: "2026-08-01T00:00:00Z",
+    });
     await expect(fetchNotifications()).resolves.toMatchObject({ totalCount: 1 });
     await expect(markAllNotificationsRead()).resolves.toBe(2);
     await expect(
@@ -203,6 +234,21 @@ describe("reports api", () => {
     await expect(
       deactivateReportSchedule("dddddddd-dddd-4ddd-8ddd-dddddddddddd"),
     ).resolves.toBeUndefined();
+    await expect(
+      updateReportSchedule("dddddddd-dddd-4ddd-8ddd-dddddddddddd", {
+        expectedVersion: 1,
+        reportType: "sales",
+        cadence: "Daily",
+        format: "csv",
+        recipients: ["owner@kwame.gh"],
+        timeZoneId: "Africa/Accra",
+        isEnabled: false,
+      }),
+    ).resolves.toMatchObject({
+      version: 2,
+      timeZoneId: "Africa/Accra",
+      isEnabled: false,
+    });
     await expect(fetchNotificationPreferences()).resolves.toHaveLength(1);
     await expect(
       updateNotificationPreferences([{ type: 0, channel: 2, isEnabled: true }]),

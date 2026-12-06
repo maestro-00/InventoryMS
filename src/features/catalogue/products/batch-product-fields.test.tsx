@@ -8,10 +8,11 @@ describe("BatchProductFields", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("renders FEFO and expiry defaults when enabled", () => {
+  it("shows batch receipt guidance when enabled", () => {
     render(<BatchProductFields enabled />);
     expect(screen.getByText(/batch tracking/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/default fefo/i)).toBeChecked();
-    expect(screen.getByLabelText(/require expiry date/i)).toBeChecked();
+    expect(screen.getByText(/earliest expiry date first/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/manufacture date/i)).toBeDisabled();
+    expect(screen.getByLabelText(/expiry date/i)).toBeDisabled();
   });
 });

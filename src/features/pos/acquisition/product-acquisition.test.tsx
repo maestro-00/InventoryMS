@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { server } from "../../../shared/test/msw/server";
 import { ownerSessionRecord, renderWithProviders } from "../../../shared/test/render";
@@ -185,6 +185,26 @@ describe("camera scanner", () => {
     expect(screen.getByLabelText(/type the barcode/i)).toBeVisible();
   });
 
+  it("explains when no camera is connected and keeps typed entry available", async () => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: vi
+          .fn()
+          .mockRejectedValue(
+            Object.assign(new Error("No camera"), { name: "NotFoundError" }),
+          ),
+      },
+    });
+    renderWithProviders(<CameraScanner onScan={vi.fn()} />);
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: /scan with camera/i }));
+
+    expect(await screen.findByText(/no usable camera was found/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/type the barcode/i)).toBeVisible();
+  });
+
   it("submits a typed barcode after camera permission is denied", async () => {
     const denied = Object.assign(new Error("Permission denied"), {
       name: "NotAllowedError",
@@ -221,6 +241,122 @@ describe("typo-tolerant search and favourites", () => {
     expect(onAdd).toHaveBeenCalledWith(
       expect.objectContaining({ productId: us1.PRODUCT_ID, productName: "Sugar 1kg" }),
     );
+  });
+
+  it("offers named variants as separate choices and adds the selected variant id", async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    const variantId = "55555555-5555-4555-8555-555555555551";
+    const locationId = "33333333-3333-4333-8333-333333333333";
+    server.use(
+      http.get("*/api/v1/locations", () =>
+        HttpResponse.json([
+          {
+            id: locationId,
+            name: "Main Shop",
+            address: null,
+            kind: "Shop",
+            isActive: true,
+          },
+        ]),
+      ),
+      http.get("*/api/v1/stock", () =>
+        HttpResponse.json({
+          items: [
+            {
+              productId: us1.PRODUCT_ID,
+              productName: "Sugar 1kg",
+              variantId,
+              locationId,
+              batchId: null,
+              qtyOnHand: 4,
+              qtyInTransit: 0,
+              qtyQuarantine: 0,
+              avgUnitCost: 8,
+            },
+          ],
+          page: 1,
+          pageSize: 200,
+          totalCount: 1,
+        }),
+      ),
+      http.get("*/api/v1/products", () =>
+        HttpResponse.json({
+          items: [
+            {
+              ...us1.productRecord,
+              trackingMode: "Variant",
+              variantAttributes: ["Size"],
+              variants: [
+                {
+                  id: variantId,
+                  attributeValues: { Size: "Small" },
+                  sku: "SUG-S",
+                  barcode: "6001234567898",
+                  sellingPrice: 12,
+                  costPrice: 8,
+                },
+              ],
+            },
+          ],
+          page: 1,
+          pageSize: 20,
+          totalCount: 1,
+        }),
+      ),
+    );
+    renderWithProviders(<ProductSearch onAdd={onAdd} />);
+
+    await user.type(
+      screen.getByRole("combobox", { name: /search products/i }),
+      "sugar",
+    );
+    const option = await screen.findByRole("option", {
+      name: /sugar 1kg · size: small/i,
+    });
+    expect(await within(option).findByText("4 on hand")).toBeInTheDocument();
+    await user.click(option);
+
+    expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variantId,
+        variantLabel: "Size: Small",
+        catalogUnitPrice: "12",
+      }),
+    );
+  });
+
+  it("does not present unknown stock as zero when the stock query fails", async () => {
+    server.use(
+      http.get("*/api/v1/locations", () =>
+        HttpResponse.json([
+          {
+            id: "33333333-3333-4333-8333-333333333333",
+            name: "Main Shop",
+            address: null,
+            kind: "Shop",
+            isActive: true,
+          },
+        ]),
+      ),
+      http.get("*/api/v1/stock", () =>
+        HttpResponse.json({ title: "Unavailable" }, { status: 503 }),
+      ),
+      http.get("*/api/v1/products", () =>
+        HttpResponse.json({
+          items: [us1.productRecord],
+          page: 1,
+          pageSize: 20,
+          totalCount: 1,
+        }),
+      ),
+    );
+    renderWithProviders(<ProductSearch onAdd={vi.fn()} />);
+    await userEvent
+      .setup()
+      .type(screen.getByRole("combobox", { name: /search products/i }), "sugar");
+
+    expect(await screen.findByText("Stock could not be checked")).toBeInTheDocument();
   });
 
   it("renders the register favourites grid from the saved layout", async () => {

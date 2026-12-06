@@ -15,44 +15,74 @@ export function ZReport({ shiftId }: { shiftId: string }) {
   return (
     <article aria-label="Z report" className="space-y-3">
       <h2>Z report</h2>
-      <table>
+      <p>
+        InventoryX calculates the final expected cash and variance. A variance at or
+        above the business threshold is flagged for manager review.
+      </p>
+      <table className="w-full border-collapse text-sm">
         <caption>Shift totals</caption>
         <tbody>
           <tr>
-            <th scope="row">Sales</th>
-            <td>{formatGhanaMoney(report.data.sales)}</td>
+            <th scope="row" className="py-1 pr-6 text-left font-medium">
+              Sales
+            </th>
+            <td className="py-1 text-right tabular-nums">
+              {formatGhanaMoney(report.data.sales)}
+            </td>
           </tr>
           <tr>
-            <th scope="row">Cash tendered</th>
-            <td>{formatGhanaMoney(report.data.cashTendered)}</td>
+            <th scope="row" className="py-1 pr-6 text-left font-medium">
+              Cash tendered
+            </th>
+            <td className="py-1 text-right tabular-nums">
+              {formatGhanaMoney(report.data.cashTendered)}
+            </td>
           </tr>
           <tr>
-            <th scope="row">Refunds</th>
-            <td>{formatGhanaMoney(report.data.refunds)}</td>
+            <th scope="row" className="py-1 pr-6 text-left font-medium">
+              Refunds
+            </th>
+            <td className="py-1 text-right tabular-nums">
+              {formatGhanaMoney(report.data.refunds)}
+            </td>
           </tr>
           <tr>
-            <th scope="row">Discounts</th>
-            <td>{formatGhanaMoney(report.data.discounts)}</td>
+            <th scope="row" className="py-1 pr-6 text-left font-medium">
+              Discounts
+            </th>
+            <td className="py-1 text-right tabular-nums">
+              {formatGhanaMoney(report.data.discounts)}
+            </td>
           </tr>
           <tr>
-            <th scope="row">Voids</th>
-            <td>{report.data.voids}</td>
+            <th scope="row" className="py-1 pr-6 text-left font-medium">
+              Voids
+            </th>
+            <td className="py-1 text-right tabular-nums">{report.data.voids}</td>
           </tr>
           <tr>
-            <th scope="row">Expected cash</th>
-            <td>{formatGhanaMoney(report.data.expectedCash)}</td>
+            <th scope="row" className="py-1 pr-6 text-left font-medium">
+              Expected cash
+            </th>
+            <td className="py-1 text-right tabular-nums">
+              {formatGhanaMoney(report.data.expectedCash)}
+            </td>
           </tr>
           <tr>
-            <th scope="row">Counted cash</th>
-            <td>
+            <th scope="row" className="py-1 pr-6 text-left font-medium">
+              Counted cash
+            </th>
+            <td className="py-1 text-right tabular-nums">
               {report.data.countedCash === null
                 ? "Pending count"
                 : formatGhanaMoney(report.data.countedCash)}
             </td>
           </tr>
           <tr>
-            <th scope="row">Variance</th>
-            <td>
+            <th scope="row" className="py-1 pr-6 text-left font-medium">
+              Variance
+            </th>
+            <td className="py-1 text-right tabular-nums">
               {report.data.variance === null
                 ? "Pending count"
                 : formatGhanaMoney(report.data.variance)}

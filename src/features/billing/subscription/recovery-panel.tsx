@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   startRecovery,
   useBillingSubscription,
+  usePaymentIntentDiscovery,
   usePaymentIntentStatus,
 } from "../api/billing-queries";
 import { Button } from "../../../shared/ui/button";
@@ -13,6 +14,12 @@ import { uuidSchema } from "../../../shared/api/client/boundary-schema";
 import { useSession } from "../../../shared/auth/session-context";
 import { formatGhanaMoney } from "../../../shared/money/decimal";
 import { formatUtcDateTime } from "../../../shared/utils/date-time";
+import {
+  billingPaymentIntentStorageKey,
+  billingRecoveryStorageKey,
+  clearReconciledLegacyBillingRecovery,
+  migrateLegacyBillingRecovery,
+} from "../../../shared/auth/billing-recovery-storage";
 
 const actionSchema = z.object({
   key: uuidSchema,
@@ -22,7 +29,6 @@ const actionSchema = z.object({
   expectedCurrency: z.literal("GHS").optional(),
   intentId: uuidSchema.optional(),
   status: z.string().optional(),
-  authorizationUrl: z.string().optional(),
 });
 type RecoveryAction = z.infer<typeof actionSchema>;
 
@@ -55,11 +61,38 @@ function checkoutUrl(value: string | undefined): string | null {
 
 export function RecoveryPanel() {
   const { session } = useSession();
-  const storageKey = `billing-recovery:${session?.tenantId ?? "anonymous"}`;
-  return <ScopedRecoveryPanel key={storageKey} storageKey={storageKey} />;
+  const scope = session ? { tenantId: session.tenantId, userId: session.userId } : null;
+  const storageKey = scope
+    ? billingRecoveryStorageKey(scope)
+    : "billing-recovery:anonymous";
+  const intentKey = scope
+    ? billingPaymentIntentStorageKey(scope)
+    : "billing-payment-intent";
+  return (
+    <ScopedRecoveryPanel
+      key={storageKey}
+      scope={scope}
+      storageKey={storageKey}
+      intentKey={intentKey}
+    />
+  );
 }
 
-function ScopedRecoveryPanel({ storageKey }: { storageKey: string }) {
+function ScopedRecoveryPanel({
+  storageKey,
+  intentKey,
+  scope,
+}: {
+  storageKey: string;
+  intentKey: string;
+  scope: { tenantId: string; userId: string } | null;
+}) {
+  const [legacyMigration] = useState(() =>
+    scope
+      ? migrateLegacyBillingRecovery(scope)
+      : { intentId: null, recoveryMigrated: false, unresolvedLegacy: false },
+  );
+  const legacyIntentId = legacyMigration.intentId;
   const [stored, setStored] = useState(() => ({
     scope: storageKey,
     action: restore(storageKey),
@@ -81,20 +114,31 @@ function ScopedRecoveryPanel({ storageKey }: { storageKey: string }) {
       key: string;
     }) => startRecovery(input, key),
   });
-  const status = usePaymentIntentStatus(action?.intentId ?? null);
+  const localIntentId = action?.intentId ?? legacyIntentId;
+  const discovery = usePaymentIntentDiscovery({ enabled: !localIntentId });
+  const ledgerRecovery = discovery.data?.find(
+    (item) =>
+      item.purpose === "Recovery" &&
+      ["pending", "awaiting_approval", "unknown"].includes(item.status),
+  );
+  const statusIntentId = localIntentId ?? ledgerRecovery?.intentId ?? null;
+  const status = usePaymentIntentStatus(statusIntentId);
   const outcome = status.data?.status ?? action?.status;
   const failed = outcome === "failed";
   const ended = outcome === "cancelled" || outcome === "superseded";
   const succeeded = outcome === "succeeded";
-  const pending = Boolean(action?.intentId && !failed && !succeeded && !ended);
+  const pending =
+    legacyMigration.unresolvedLegacy ||
+    Boolean(statusIntentId && !failed && !succeeded && !ended);
   const confirmed = useRef<string | null>(null);
   useEffect(() => {
-    if (!action?.intentId || (!failed && !succeeded && !ended)) return;
+    if (!statusIntentId || (!failed && !succeeded && !ended)) return;
     sessionStorage.removeItem(storageKey);
-    if (sessionStorage.getItem("billing-payment-intent") === action.intentId)
-      sessionStorage.removeItem("billing-payment-intent");
-    if (succeeded && confirmed.current !== action.intentId) {
-      confirmed.current = action.intentId;
+    if (sessionStorage.getItem(intentKey) === statusIntentId)
+      sessionStorage.removeItem(intentKey);
+    if (scope) clearReconciledLegacyBillingRecovery(scope, statusIntentId);
+    if (succeeded && confirmed.current !== statusIntentId) {
+      confirmed.current = statusIntentId;
       void client.invalidateQueries({
         predicate: (q) =>
           ["billing-subscription", "billing-methods", "billing-invoices"].includes(
@@ -102,8 +146,10 @@ function ScopedRecoveryPanel({ storageKey }: { storageKey: string }) {
           ),
       });
     }
-  }, [action?.intentId, failed, succeeded, ended, storageKey, client]);
-  const problem = toProblem(subscription.error ?? recovery.error ?? status.error);
+  }, [statusIntentId, failed, succeeded, ended, storageKey, intentKey, client, scope]);
+  const problem = toProblem(
+    subscription.error ?? recovery.error ?? status.error ?? discovery.error,
+  );
   if (
     subscription.data &&
     subscription.data.status !== "PastDue" &&
@@ -123,7 +169,7 @@ function ScopedRecoveryPanel({ storageKey }: { storageKey: string }) {
   const provider = lockedAction ? (action.provider ?? network) : network;
   const priceChanged =
     problem?.extensions.code === "billing_recovery_quote_changed" && !action?.intentId;
-  const authorizationUrl = status.data?.authorizationUrl ?? action?.authorizationUrl;
+  const authorizationUrl = status.data?.authorizationUrl;
   const safeCheckout = checkoutUrl(authorizationUrl ?? undefined);
   const invalidCheckout = Boolean(authorizationUrl && !safeCheckout);
   function persist(scope: string, next: RecoveryAction) {
@@ -170,9 +216,6 @@ function ScopedRecoveryPanel({ storageKey }: { storageKey: string }) {
         ...next,
         intentId: result.intentId,
         status: result.status,
-        ...(result.authorizationUrl
-          ? { authorizationUrl: result.authorizationUrl }
-          : {}),
       });
     } catch {
       // Keep the same owner action identity until a definitive provider outcome is available.
@@ -301,7 +344,11 @@ function ScopedRecoveryPanel({ storageKey }: { storageKey: string }) {
       </form>
       {pending ? (
         <p role="status">
-          Waiting for payment confirmation. Reopening billing checks the same payment.
+          {ledgerRecovery
+            ? `An unfinished recovery payment was found (${formatGhanaMoney(String(ledgerRecovery.amount), ledgerRecovery.currency)}). Checking the same attempt; do not start another payment.`
+            : legacyMigration.unresolvedLegacy
+              ? "An older recovery request has no status reference yet. Do not start another payment until the existing attempt is reconciled."
+              : "Waiting for payment confirmation. Reopening billing checks the same payment."}
         </p>
       ) : null}
       {safeCheckout && pending ? (

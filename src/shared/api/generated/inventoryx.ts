@@ -22,9 +22,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Tenancy.RegisterTenantCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Tenancy.RegisterTenantCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Tenancy.RegisterTenantCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.AuthController.RegisterTenantRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.AuthController.RegisterTenantRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.AuthController.RegisterTenantRequest"];
                 };
             };
             responses: {
@@ -65,9 +65,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.LoginCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.LoginCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.LoginCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.AuthController.LoginRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.AuthController.LoginRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.AuthController.LoginRequest"];
                 };
             };
             responses: {
@@ -95,7 +95,6 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Rotate access/refresh tokens. Body `{ refreshToken }` is optional when the httpOnly `inventoryx_refresh` cookie is present. Sets/rotates cookies on success; clears `inventoryx_refresh` and `inventoryx_session` on 400/401/403. */
         post: {
             parameters: {
                 query?: never;
@@ -116,11 +115,40 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.LoginResult"];
-                        "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.LoginResult"];
-                        "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.LoginResult"];
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
                     };
+                    content?: never;
                 };
             };
         };
@@ -165,20 +193,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.RegisterPinExchangeResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -194,12 +208,39 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: {
+                    returnUrl?: string;
+                    businessName?: string;
+                    country?: string;
+                    currency?: string;
+                    businessType?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
                 query?: {
                     returnUrl?: string;
+                    businessName?: string;
+                    country?: string;
+                    currency?: string;
+                    businessType?: string;
                 };
                 header?: never;
                 path?: never;
@@ -251,20 +292,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.TwoFactorEnrollResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -291,9 +318,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.VerifyTwoFactorCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.VerifyTwoFactorCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Auth.VerifyTwoFactorCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.AuthController.VerifyTwoFactorRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.AuthController.VerifyTwoFactorRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.AuthController.VerifyTwoFactorRequest"];
                 };
             };
             responses: {
@@ -302,21 +329,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Users.TwoFactorVerifyResultDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Users.TwoFactorVerifyResultDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Users.TwoFactorVerifyResultDto"];
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -354,20 +371,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.BatchTraceDto"];
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.BatchTraceDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -443,20 +446,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -483,38 +472,18 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.UpgradeSubscriptionCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.UpgradeSubscriptionCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.UpgradeSubscriptionCommand"];
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Client Error */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
-                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
-                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -540,38 +509,18 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.DowngradeSubscriptionCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.DowngradeSubscriptionCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.DowngradeSubscriptionCommand"];
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Client Error */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
-                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
-                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -599,30 +548,16 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Client Error */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
-                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
-                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -650,30 +585,16 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Client Error */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
-                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
-                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto"];
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -699,38 +620,18 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.InitializePaymentMethodCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.InitializePaymentMethodCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.InitializePaymentMethodCommand"];
-                };
-            };
+            requestBody?: never;
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Client Error */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.Services.IServices.PaymentInitializationResult"];
-                        "application/json": components["schemas"]["InventoryX.Application.Services.IServices.PaymentInitializationResult"];
-                        "text/json": components["schemas"]["InventoryX.Application.Services.IServices.PaymentInitializationResult"];
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -749,7 +650,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -762,24 +666,10 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto"][];
-                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto"][];
-                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto"][];
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -811,20 +701,6 @@ export interface paths {
             responses: {
                 /** @description Success */
                 200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -868,22 +744,8 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -920,20 +782,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.CategoryDto"][];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -962,20 +810,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.CategoryDto"];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.CategoryDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -1013,20 +847,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         options?: never;
@@ -1059,20 +879,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.CategoryDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         trace?: never;
@@ -1103,20 +909,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.TaxTreatmentDto"][];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.TaxTreatmentDto"][];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -1151,21 +943,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Inventory.ProductBatchRemainingDto"][];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.ProductBatchRemainingDto"][];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.ProductBatchRemainingDto"][];
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -1198,21 +980,51 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Inventory.AlertDto"][];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.AlertDto"][];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.AlertDto"][];
+                    };
                 };
-                /** @description Unauthorized */
-                401: {
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    RegisterId?: string;
+                    Status?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
                     };
-                    content?: never;
                 };
             };
         };
@@ -1261,20 +1073,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.CashMovementDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -1320,20 +1118,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -1370,20 +1154,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Selling.ZReportDto"];
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Selling.ZReportDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -1430,20 +1200,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockCountResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -1480,20 +1236,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockCountResult"];
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockCountResult"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -1541,20 +1283,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockCountResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         post?: never;
@@ -1595,20 +1323,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockCountResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -1647,20 +1361,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockCountResult"];
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockCountResult"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -1701,20 +1401,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockCountResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -1752,20 +1438,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.DashboardDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -1796,20 +1468,6 @@ export interface paths {
             responses: {
                 /** @description Success */
                 200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1850,19 +1508,55 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goods-receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
                 };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
                 /** @description Forbidden */
                 403: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
             };
         };
@@ -1910,20 +1604,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Import.ImportJobDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -1967,20 +1647,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Import.ImportJobDto"];
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Import.ImportJobDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -2031,20 +1697,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Import.ImportJobDto"];
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Import.ImportJobDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -2097,20 +1749,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Import.ImportJobDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         post?: never;
@@ -2157,20 +1795,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Import.ImportJobDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -2216,20 +1840,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Import.ImportJobDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -2261,20 +1871,6 @@ export interface paths {
             responses: {
                 /** @description Success */
                 200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2315,20 +1911,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         options?: never;
@@ -2363,20 +1945,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.LocationDto"][];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -2389,14 +1957,14 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.CreateLocationCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.CreateLocationCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.CreateLocationCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.LocationsController.CreateLocationRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.LocationsController.CreateLocationRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.LocationsController.CreateLocationRequest"];
                 };
             };
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2406,19 +1974,27 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.LocationDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Client Error */
+                402: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
-                /** @description Forbidden */
-                403: {
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
             };
         };
@@ -2456,20 +2032,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         options?: never;
@@ -2485,9 +2047,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.UpdateLocationCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.UpdateLocationCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.UpdateLocationCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.LocationsController.UpdateLocationRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.LocationsController.UpdateLocationRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.LocationsController.UpdateLocationRequest"];
                 };
             };
             responses: {
@@ -2502,19 +2064,27 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.LocationDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
-                /** @description Forbidden */
-                403: {
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
             };
         };
@@ -2531,9 +2101,8 @@ export interface paths {
             parameters: {
                 query?: {
                     UnreadOnly?: boolean;
-                    Page?: number;
-                    PageSize?: number;
-                    Skip?: number;
+                    page?: number;
+                    pageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -2551,20 +2120,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Notifications.NotificationDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Notifications.NotificationDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -2607,20 +2162,6 @@ export interface paths {
                         "text/json": boolean;
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -2658,20 +2199,6 @@ export interface paths {
                         "text/json": number;
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -2707,20 +2234,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Notifications.NotificationPreferenceDto"][];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put: {
@@ -2748,20 +2261,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Notifications.NotificationPreferenceDto"][];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Notifications.NotificationPreferenceDto"][];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -2815,15 +2314,15 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Name/SKU/barcode search, typo-tolerant (US2 T055 hardens this). */
                     Search?: string;
                     CategoryId?: string;
                     Status?: string;
                     TrackingMode?: string;
                     BelowReorderPoint?: boolean;
-                    IncludeCost?: boolean;
-                    Page?: number;
-                    PageSize?: number;
-                    Skip?: number;
+                    sort?: components["schemas"]["InventoryX.Application.Queries.Requests.Catalog.ProductSort"];
+                    page?: number;
+                    pageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -2842,20 +2341,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Catalog.ProductDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -2868,14 +2353,14 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Catalog.CreateProductCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Catalog.CreateProductCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Catalog.CreateProductCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.ProductsController.CreateProductRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.ProductsController.CreateProductRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.ProductsController.CreateProductRequest"];
                 };
             };
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2885,19 +2370,27 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.ProductDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Client Error */
+                402: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
-                /** @description Forbidden */
-                403: {
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
             };
         };
@@ -2936,19 +2429,16 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.ProductDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                    content?: never;
                 };
             };
         };
@@ -2968,9 +2458,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Catalog.UpdateProductCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Catalog.UpdateProductCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Catalog.UpdateProductCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.ProductsController.UpdateProductRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.ProductsController.UpdateProductRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.ProductsController.UpdateProductRequest"];
                 };
             };
             responses: {
@@ -2985,19 +2475,27 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.ProductDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
-                /** @description Forbidden */
-                403: {
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
             };
         };
@@ -3031,20 +2529,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.ProductDto"];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.ProductDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -3087,20 +2571,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ProductAvailabilityDto"];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ProductAvailabilityDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -3149,73 +2619,8 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.ProductDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/products/tax-treatments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Catalog.TaxTreatmentDto"][];
-                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.TaxTreatmentDto"][];
-                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Catalog.TaxTreatmentDto"][];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3255,20 +2660,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -3281,9 +2672,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.CreatePurchaseOrderCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.CreatePurchaseOrderCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.CreatePurchaseOrderCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.PurchaseOrdersController.CreatePurchaseOrderRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.PurchaseOrdersController.CreatePurchaseOrderRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.PurchaseOrdersController.CreatePurchaseOrderRequest"];
                 };
             };
             responses: {
@@ -3298,13 +2689,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
                 /** @description Client Error */
                 402: {
                     headers: {
@@ -3315,13 +2699,6 @@ export interface paths {
                         "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                         "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -3338,7 +2715,41 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
         put?: never;
         post?: never;
         delete?: never;
@@ -3355,9 +2766,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.UpdatePurchaseOrderCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.UpdatePurchaseOrderCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.UpdatePurchaseOrderCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.PurchaseOrdersController.UpdatePurchaseOrderRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.PurchaseOrdersController.UpdatePurchaseOrderRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.PurchaseOrdersController.UpdatePurchaseOrderRequest"];
                 };
             };
             responses: {
@@ -3372,22 +2783,90 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
                 /** @description Forbidden */
                 403: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
             };
         };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.RecordGoodsReceiptCommand"];
+                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.RecordGoodsReceiptCommand"];
+                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.RecordGoodsReceiptCommand"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/purchase-orders/{id}/submit": {
@@ -3410,20 +2889,6 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
                 /** @description Client Error */
                 423: {
                     headers: {
@@ -3474,20 +2939,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -3526,20 +2977,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto"];
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -3586,20 +3023,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -3639,20 +3062,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Services.IServices.PurchaseOrderEmailResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -3686,83 +3095,10 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/purchase-orders/{id}/receipts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.RecordGoodsReceiptCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.RecordGoodsReceiptCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.RecordGoodsReceiptCommand"];
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto"];
-                        "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto"];
-                        "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -3806,20 +3142,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -3857,20 +3179,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.RegisterDto"][];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -3883,9 +3191,69 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Selling.CreateRegisterCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Selling.CreateRegisterCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Selling.CreateRegisterCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.CreateRegisterRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.CreateRegisterRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.CreateRegisterRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.RegisterDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.RegisterDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.RegisterDto"];
+                    };
+                };
+                /** @description Client Error */
+                402: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.UpdateRegisterRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.UpdateRegisterRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.UpdateRegisterRequest"];
                 };
             };
             responses: {
@@ -3900,26 +3268,30 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.RegisterDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
-                /** @description Forbidden */
-                403: {
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/registers/{registerId}/shifts": {
@@ -3929,7 +3301,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_api_v1_registers__registerId__shifts"];
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                };
+                header?: never;
+                path: {
+                    registerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -3959,193 +3356,8 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/registers/shifts/{shiftId}/cash-movements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    shiftId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.CashMovementRequest"];
-                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.CashMovementRequest"];
-                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.CashMovementRequest"];
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.CashMovementDto"];
-                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.CashMovementDto"];
-                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.CashMovementDto"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/registers/shifts/{shiftId}/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    shiftId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.CloseShiftRequest"];
-                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.CloseShiftRequest"];
-                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.CloseShiftRequest"];
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"];
-                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"];
-                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/registers/shifts/{shiftId}/z-report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    shiftId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Selling.ZReportDto"];
-                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Selling.ZReportDto"];
-                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Selling.ZReportDto"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4181,20 +3393,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.FavouritesLayoutDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put: {
@@ -4225,20 +3423,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.FavouritesLayoutDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         post?: never;
@@ -4255,6 +3439,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Items at/below reorder point grouped by supplier, with suggested qty. */
         get: {
             parameters: {
                 query?: {
@@ -4277,20 +3462,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Purchasing.ReorderSuggestionsDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -4310,6 +3481,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** Create draft POs from selected reorder suggestions. */
         post: {
             parameters: {
                 query?: never;
@@ -4347,13 +3519,6 @@ export interface paths {
                         "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
                 /** @description Client Error */
                 402: {
                     headers: {
@@ -4364,13 +3529,6 @@ export interface paths {
                         "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                         "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -4412,20 +3570,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.SalesReportDto"];
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.SalesReportDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -4470,20 +3614,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.ProfitReportDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -4526,20 +3656,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.StockReportDto"];
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.StockReportDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -4584,20 +3700,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.PurchasingReportDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -4640,20 +3742,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.StaffReportDto"];
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.StaffReportDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -4698,20 +3786,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.TaxReportDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -4752,20 +3826,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Commands.Requests.Reports.ReportScheduleDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -4794,20 +3854,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Reports.ReportScheduleDto"];
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Reports.ReportScheduleDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -4846,20 +3892,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Reports.ReportScheduleDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -4886,25 +3918,40 @@ export interface paths {
                         "text/json": boolean;
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         options?: never;
         head?: never;
-        patch?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Reports.UpdateReportScheduleCommand"];
+                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Reports.UpdateReportScheduleCommand"];
+                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Reports.UpdateReportScheduleCommand"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Commands.Requests.Reports.ReportScheduleDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Reports.ReportScheduleDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Reports.ReportScheduleDto"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/v1/reports/{reportType}/export": {
@@ -4939,20 +3986,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -4981,26 +4014,27 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Accepted */
+                202: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.ReportExportJobStatusDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.ReportExportJobStatusDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.ReportExportJobStatusDto"];
+                    };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Client Error */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.ReportExportJobStatusDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.ReportExportJobStatusDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Reports.ReportExportJobStatusDto"];
                     };
-                    content?: never;
                 };
             };
         };
@@ -5047,20 +4081,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReturnTransactionDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -5104,20 +4124,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReturnTransactionDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -5142,9 +4148,8 @@ export interface paths {
                     RegisterId?: string;
                     CashierId?: string;
                     Status?: string;
-                    Page?: number;
-                    PageSize?: number;
-                    Skip?: number;
+                    page?: number;
+                    pageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -5163,20 +4168,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Selling.SaleDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -5189,14 +4180,14 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Selling.CreateSaleCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Selling.CreateSaleCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Selling.CreateSaleCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.SalesController.CreateSaleRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.SalesController.CreateSaleRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.SalesController.CreateSaleRequest"];
                 };
             };
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5206,19 +4197,38 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Bad Request */
+                400: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
-                /** @description Forbidden */
-                403: {
+                /** @description Client Error */
+                402: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
             };
         };
@@ -5254,20 +4264,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"][];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"][];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -5307,20 +4303,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReceiptDto"];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReceiptDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -5369,20 +4351,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Selling.ReceiptDeliveryResultDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -5419,20 +4387,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -5481,20 +4435,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -5532,20 +4472,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"][];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"][];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -5594,20 +4520,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -5645,19 +4557,16 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                    content?: never;
                 };
             };
         };
@@ -5683,11 +4592,11 @@ export interface paths {
                     ProductId?: string;
                     CategoryId?: string;
                     BelowReorder?: boolean;
+                    /** @description "product" → business-wide rollup across locations (FR-022). */
                     GroupBy?: string;
                     IncludeCost?: boolean;
-                    Page?: number;
-                    PageSize?: number;
-                    Skip?: number;
+                    page?: number;
+                    pageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -5705,20 +4614,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockLevelDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockLevelDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -5746,9 +4641,8 @@ export interface paths {
                     From?: string;
                     To?: string;
                     UserId?: string;
-                    Page?: number;
-                    PageSize?: number;
-                    Skip?: number;
+                    page?: number;
+                    pageSize?: number;
                 };
                 header?: never;
                 path?: never;
@@ -5766,20 +4660,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockMovementDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockMovementDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -5828,20 +4708,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockMovementDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -5885,20 +4751,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -5937,20 +4789,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult"];
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -5991,20 +4829,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -6039,20 +4863,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.AdjustmentReasonDto"][];
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.AdjustmentReasonDto"][];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -6099,20 +4909,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -6128,8 +4924,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: {
+                    purchaseOrderId?: string;
+                    supplierId?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
         put?: never;
+        /** Record a supplier invoice against a PO; response flags line price variances vs ordered. */
         post: {
             parameters: {
                 query?: never;
@@ -6167,20 +4990,6 @@ export interface paths {
                         "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -6200,6 +5009,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier-invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/goods-receipts/{id}/landed-costs": {
         parameters: {
             query?: never;
@@ -6207,8 +5066,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
         put?: never;
+        /** Allocate freight/duty/clearing/insurance across receipt lines by value; recalculates item true cost. */
         post: {
             parameters: {
                 query?: never;
@@ -6248,20 +5134,6 @@ export interface paths {
                         "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -6290,7 +5162,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -6302,21 +5177,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Commands.Requests.Purchasing.SupplierDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Commands.Requests.Purchasing.SupplierDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Commands.Requests.Purchasing.SupplierDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -6330,9 +5195,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.CreateSupplierCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.CreateSupplierCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.CreateSupplierCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.SuppliersController.CreateSupplierRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.SuppliersController.CreateSupplierRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.SuppliersController.CreateSupplierRequest"];
                 };
             };
             responses: {
@@ -6347,26 +5212,79 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.SupplierDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.SuppliersController.UpdateSupplierRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.SuppliersController.UpdateSupplierRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.SuppliersController.UpdateSupplierRequest"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.SupplierDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.SupplierDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.SupplierDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/v1/suppliers/{id}/performance": {
@@ -6397,20 +5315,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Purchasing.SupplierPerformanceDto"];
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Purchasing.SupplierPerformanceDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
                 /** @description Not Found */
                 404: {
@@ -6458,20 +5362,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put: {
@@ -6493,20 +5383,6 @@ export interface paths {
             responses: {
                 /** @description Success */
                 200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6541,20 +5417,6 @@ export interface paths {
             responses: {
                 /** @description Success */
                 200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6605,20 +5467,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Sync.OfflineSaleIngestResult"][];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -6653,20 +5501,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"][];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"][];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -6715,20 +5549,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Sync.SyncConflictResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -6763,20 +5583,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Sync.RejectedOfflineSaleDto"][];
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Sync.RejectedOfflineSaleDto"][];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -6825,20 +5631,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Sync.ResolveRejectedOfflineSaleResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -6877,19 +5669,64 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Sync.SyncSnapshotDto"];
                     };
                 };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant/access-context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Tenancy.AccessContextDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Tenancy.AccessContextDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Tenancy.AccessContextDto"];
+                    };
+                };
                 /** @description Unauthorized */
                 401: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
-                /** @description Forbidden */
-                403: {
+                /** @description Server Error */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
                 };
             };
         };
@@ -6928,20 +5765,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Tenancy.TenantDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -6958,9 +5781,9 @@ export interface paths {
             };
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Tenancy.UpdateTenantCommand"];
-                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Tenancy.UpdateTenantCommand"];
-                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Tenancy.UpdateTenantCommand"];
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.TenantController.UpdateTenantRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.TenantController.UpdateTenantRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.TenantController.UpdateTenantRequest"];
                 };
             };
             responses: {
@@ -6975,19 +5798,16 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Tenancy.TenantDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                    content?: never;
                 };
             };
         };
@@ -7020,20 +5840,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReceiptTemplateDto"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put: {
@@ -7061,20 +5867,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReceiptTemplateDto"];
                         "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReceiptTemplateDto"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -7110,20 +5902,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete: {
@@ -7137,20 +5915,6 @@ export interface paths {
             responses: {
                 /** @description Success */
                 200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7183,20 +5947,6 @@ export interface paths {
             responses: {
                 /** @description Success */
                 200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7235,20 +5985,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         put?: never;
@@ -7266,7 +6002,32 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: {
+                    Status?: components["schemas"]["InventoryX.Domain.Models.Inventory.StockTransferStatus"];
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.StockTransferDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.StockTransferDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.StockTransferDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -7293,20 +6054,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockTransferResult"];
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockTransferResult"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -7346,20 +6093,6 @@ export interface paths {
                         "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockTransferResult"];
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockTransferResult"];
                     };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -7406,20 +6139,6 @@ export interface paths {
                         "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockTransferResult"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         delete?: never;
@@ -7437,7 +6156,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -7449,21 +6171,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Users.UserListItemDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Users.UserListItemDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Users.UserListItemDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -7499,26 +6211,16 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Success */
-                200: {
+                /** @description Created */
+                201: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Users.InviteUserResultDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Users.InviteUserResultDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Users.InviteUserResultDto"];
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -7554,8 +6256,8 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Success */
-                200: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7604,21 +6306,22 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Users.UserListItemDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Users.UserListItemDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Users.UserListItemDto"];
+                    };
                 };
-                /** @description Unauthorized */
-                401: {
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
                     };
-                    content?: never;
                 };
             };
         };
@@ -7645,21 +6348,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Users.RoleDto"][];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Users.RoleDto"][];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Users.RoleDto"][];
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -7695,21 +6388,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]"];
                     };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
                 };
             };
         };
@@ -7753,20 +6436,6 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
             };
         };
         post?: never;
@@ -7774,54 +6443,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["post_api_v1_auth_logout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/shifts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_api_v1_shifts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/registers/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["patch_api_v1_registers__id"];
         trace?: never;
     };
 }
@@ -7834,19 +6455,8 @@ export interface components {
             /** Format: uuid */
             registerId?: string;
         };
-        "InventoryX.Application.Commands.Requests.Auth.LoginCommand": {
-            email?: string | null;
-            password?: string | null;
-            twoFactorCode?: string | null;
-        };
-        "InventoryX.Application.Commands.Requests.Auth.LoginResult": {
-            requiresTwoFactor?: boolean;
-            accessToken?: string | null;
-            /** Format: date-time */
-            accessTokenExpiresAt?: string | null;
-            refreshToken?: string | null;
-        };
         "InventoryX.Application.Commands.Requests.Auth.RefreshTokenCommand": {
+            /** @description Optional when the httpOnly `inventoryx_refresh` cookie is present (silent SPA restore). */
             refreshToken?: string | null;
         };
         "InventoryX.Application.Commands.Requests.Auth.RegisterPinExchangeResult": {
@@ -7857,41 +6467,15 @@ export interface components {
             sharedKey?: string | null;
             authenticatorUri?: string | null;
         };
-        "InventoryX.Application.Commands.Requests.Auth.VerifyTwoFactorCommand": {
-            code?: string | null;
-        };
-        "InventoryX.Application.Commands.Requests.Billing.DowngradeSubscriptionCommand": {
-            /** Format: uuid */
-            planDefinitionId?: string;
-            acknowledgeOverLimit?: boolean;
-            readonly auditAction?: string | null;
-            readonly auditEntityType?: string | null;
-            readonly auditEntityId?: string | null;
-        };
-        "InventoryX.Application.Commands.Requests.Billing.InitializePaymentMethodCommand": {
-            channel?: string | null;
-            provider?: string | null;
-            msisdn?: string | null;
-            readonly auditAction?: string | null;
-            readonly auditEntityType?: string | null;
-            readonly auditEntityId?: string | null;
-        };
         "InventoryX.Application.Commands.Requests.Billing.UpdateBillingContactCommand": {
             billingEmail?: string | null;
             taxNumber?: string | null;
+            idempotencyKey?: string | null;
             readonly auditAction?: string | null;
             readonly auditEntityType?: string | null;
             readonly auditEntityId?: string | null;
         };
-        "InventoryX.Application.Commands.Requests.Billing.UpgradeSubscriptionCommand": {
-            /** Format: uuid */
-            planDefinitionId?: string;
-            billingCycle?: components["schemas"]["InventoryX.Domain.Models.Tenancy.BillingCycle"];
-            email?: string | null;
-            readonly auditAction?: string | null;
-            readonly auditEntityType?: string | null;
-            readonly auditEntityId?: string | null;
-        };
+        /** @description Add variants with attribute values matching the parent's schema (FR-021). */
         "InventoryX.Application.Commands.Requests.Catalog.AddProductVariantsCommand": {
             /** Format: uuid */
             productId?: string;
@@ -7902,62 +6486,12 @@ export interface components {
             /** Format: uuid */
             parentId?: string | null;
         };
-        "InventoryX.Application.Commands.Requests.Catalog.CreateProductCommand": {
-            name?: string | null;
-            description?: string | null;
-            sku?: string | null;
-            barcode?: string | null;
-            /** Format: uuid */
-            categoryId?: string | null;
-            unitOfMeasure?: string | null;
-            allowFractional?: boolean;
-            /** Format: double */
-            sellingPrice?: number;
-            /** Format: double */
-            costPrice?: number;
-            taxTreatmentCode?: string | null;
-            trackingMode?: string | null;
-            variantAttributes?: string[] | null;
-            /** Format: double */
-            reorderPoint?: number | null;
-            /** Format: double */
-            reorderQuantity?: number | null;
-            /** Format: int32 */
-            leadTimeDays?: number | null;
-            isSampleData?: boolean;
-            metric?: components["schemas"]["InventoryX.Domain.Models.Tenancy.UsageMetric"];
-        };
         "InventoryX.Application.Commands.Requests.Catalog.UpdateCategoryCommand": {
             /** Format: uuid */
             id?: string;
             name?: string | null;
             /** Format: uuid */
             parentId?: string | null;
-        };
-        "InventoryX.Application.Commands.Requests.Catalog.UpdateProductCommand": {
-            /** Format: uuid */
-            id?: string;
-            name?: string | null;
-            description?: string | null;
-            sku?: string | null;
-            barcode?: string | null;
-            /** Format: uuid */
-            categoryId?: string | null;
-            /** Format: double */
-            sellingPrice?: number | null;
-            /** Format: double */
-            costPrice?: number | null;
-            taxTreatmentCode?: string | null;
-            status?: string | null;
-            /** Format: double */
-            reorderPoint?: number | null;
-            /** Format: double */
-            reorderQuantity?: number | null;
-            /** Format: int32 */
-            leadTimeDays?: number | null;
-            readonly auditAction?: string | null;
-            readonly auditEntityType?: string | null;
-            readonly auditEntityId?: string | null;
         };
         "InventoryX.Application.Commands.Requests.Catalog.VariantInputDto": {
             attributeValues?: {
@@ -8006,12 +6540,6 @@ export interface components {
             readonly auditEntityType?: string | null;
             readonly auditEntityId?: string | null;
         };
-        "InventoryX.Application.Commands.Requests.Inventory.CreateLocationCommand": {
-            name?: string | null;
-            address?: string | null;
-            kind?: string | null;
-            metric?: components["schemas"]["InventoryX.Domain.Models.Tenancy.UsageMetric"];
-        };
         "InventoryX.Application.Commands.Requests.Inventory.CreateStockTransferCommand": {
             /** Format: uuid */
             fromLocationId?: string;
@@ -8055,6 +6583,10 @@ export interface components {
             readonly auditEntityType?: string | null;
             readonly auditEntityId?: string | null;
         };
+        /**
+         * @description Reasoned stock adjustment (T039 uses reason "Correction" for opening
+         *     stock). US3 adds the above-threshold approval flow.
+         */
         "InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentCommand": {
             /** Format: uuid */
             locationId?: string;
@@ -8116,17 +6648,10 @@ export interface components {
             /** Format: uuid */
             batchId?: string | null;
         };
-        "InventoryX.Application.Commands.Requests.Inventory.UpdateLocationCommand": {
-            /** Format: uuid */
-            id?: string;
-            name?: string | null;
-            address?: string | null;
-            kind?: string | null;
-            isActive?: boolean | null;
-        };
         "InventoryX.Application.Commands.Requests.Inventory.UpdateStockCountLinesCommand": {
             /** Format: uuid */
             countId?: string;
+            expectedVersion?: string | null;
             lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockCountLineInput"][] | null;
         };
         "InventoryX.Application.Commands.Requests.Notifications.NotificationPreferenceInput": {
@@ -8157,25 +6682,6 @@ export interface components {
             /** Format: date-time */
             requiredBy?: string | null;
             feature?: components["schemas"]["InventoryX.Application.Services.IServices.PlanFeature"];
-        };
-        "InventoryX.Application.Commands.Requests.Purchasing.CreatePurchaseOrderCommand": {
-            /** Format: uuid */
-            supplierId?: string;
-            /** Format: uuid */
-            deliverToLocationId?: string;
-            origin?: components["schemas"]["InventoryX.Domain.Models.Purchasing.PurchaseOrderOrigin"];
-            /** Format: uuid */
-            originReferenceId?: string | null;
-            /** Format: date-time */
-            requiredBy?: string | null;
-            notes?: string | null;
-            lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderLineInput"][] | null;
-            feature?: components["schemas"]["InventoryX.Application.Services.IServices.PlanFeature"];
-        };
-        "InventoryX.Application.Commands.Requests.Purchasing.CreateSupplierCommand": {
-            name?: string | null;
-            email?: string | null;
-            phone?: string | null;
         };
         "InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto": {
             /** Format: uuid */
@@ -8257,6 +6763,8 @@ export interface components {
             /** Format: double */
             total?: number;
             lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderLineDto"][] | null;
+            /** Format: byte */
+            rowVersion?: string | null;
         };
         "InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderLineDto": {
             /** Format: uuid */
@@ -8327,6 +6835,10 @@ export interface components {
             name?: string | null;
             email?: string | null;
             phone?: string | null;
+            /** Format: int32 */
+            leadTimeDays?: number;
+            /** Format: byte */
+            rowVersion?: string | null;
         };
         "InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceDto": {
             /** Format: uuid */
@@ -8367,16 +6879,6 @@ export interface components {
             /** Format: double */
             unitPrice?: number;
         };
-        "InventoryX.Application.Commands.Requests.Purchasing.UpdatePurchaseOrderCommand": {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            deliverToLocationId?: string;
-            /** Format: date-time */
-            requiredBy?: string | null;
-            notes?: string | null;
-            lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderLineInput"][] | null;
-        };
         "InventoryX.Application.Commands.Requests.Reports.CreateReportScheduleCommand": {
             reportType?: string | null;
             cadence?: components["schemas"]["InventoryX.Domain.Models.Auditing.ReportCadence"];
@@ -8387,6 +6889,7 @@ export interface components {
             /** Format: uuid */
             categoryId?: string | null;
             staffId?: string | null;
+            timeZoneId?: string | null;
         };
         "InventoryX.Application.Commands.Requests.Reports.ReportScheduleDto": {
             /** Format: uuid */
@@ -8398,7 +6901,37 @@ export interface components {
             /** Format: date-time */
             nextRunAt?: string;
             isActive?: boolean;
+            timeZoneId?: string | null;
+            /** Format: int64 */
+            version?: number;
+            isEnabled?: boolean;
         };
+        "InventoryX.Application.Commands.Requests.Reports.UpdateReportScheduleCommand": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int64 */
+            expectedVersion?: number;
+            reportType?: string | null;
+            cadence?: components["schemas"]["InventoryX.Domain.Models.Auditing.ReportCadence"];
+            format?: string | null;
+            recipients?: string[] | null;
+            timeZoneId?: string | null;
+            isEnabled?: boolean;
+        };
+        "InventoryX.Application.Commands.Requests.Selling.CompleteHeldSaleLineDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: double */
+            qty?: number;
+            /** Format: double */
+            lineDiscount?: number;
+            note?: string | null;
+            discountAuthorizedBy?: string | null;
+        };
+        /**
+         * @description Exchange = return + new sale in one transaction; settles the difference
+         *     only (FR-041). The nested sale lines/payments follow the CreateSale shape.
+         */
         "InventoryX.Application.Commands.Requests.Selling.CreateExchangeCommand": {
             /** Format: uuid */
             originalSaleId?: string;
@@ -8415,12 +6948,11 @@ export interface components {
             readonly auditEntityType?: string | null;
             readonly auditEntityId?: string | null;
         };
-        "InventoryX.Application.Commands.Requests.Selling.CreateRegisterCommand": {
-            /** Format: uuid */
-            locationId?: string;
-            name?: string | null;
-            metric?: components["schemas"]["InventoryX.Domain.Models.Tenancy.UsageMetric"];
-        };
+        /**
+         * @description Return against an original sale (FR-041). Original price + tax applied
+         *     automatically. Above the tenant threshold or receiptless → 423 until a
+         *     manager attaches authorization. RefundTender Original | Cash in Cycle 1.
+         */
         "InventoryX.Application.Commands.Requests.Selling.CreateReturnCommand": {
             /** Format: uuid */
             originalSaleId?: string;
@@ -8437,8 +6969,14 @@ export interface components {
             saleLineId?: string;
             /** Format: double */
             qty?: number;
+            /** @description ToStock | Quarantine (defaults to ToStock). */
             disposition?: string | null;
         };
+        /**
+         * @description Creates a Completed (or Held, US2) sale with price + Ghana tax snapshot
+         *     per line, ledger decrement and usage-counter increment (T042).
+         *     Idempotent by ClientSaleId (research R6).
+         */
         "InventoryX.Application.Commands.Requests.Selling.CreateSaleCommand": {
             /** Format: uuid */
             clientSaleId?: string;
@@ -8452,7 +6990,12 @@ export interface components {
             /** Format: date-time */
             occurredAt?: string | null;
             offlineOrigin?: boolean;
+            /** @description Offline ingest may drive stock negative; sets the conflict flag instead of failing. */
             allowNegativeStock?: boolean;
+            /**
+             * @description When true, UnitPrice + TaxComponentsJson on lines are accepted as authoritative
+             *     historical fiscal evidence (readiness item 2).
+             */
             acceptHistoricalFiscalSnapshot?: boolean;
             metric?: components["schemas"]["InventoryX.Domain.Models.Tenancy.UsageMetric"];
             readonly auditAction?: string | null;
@@ -8468,13 +7011,21 @@ export interface components {
             batchId?: string | null;
             /** Format: double */
             qty?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Explicit price override; server snapshots the catalogue price otherwise.
+             */
             unitPrice?: number | null;
             /** Format: double */
             lineDiscount?: number;
             discountAuthorizedBy?: string | null;
             note?: string | null;
+            /**
+             * @description Offline fiscal evidence: Ghana tax component JSON collected at sale time.
+             *     When AcceptHistoricalFiscalSnapshot is set, reconnect must not recalculate money.
+             */
             taxComponentsJson?: string | null;
+            /** @description Optional client-side fiscal evidence hash for audit. */
             fiscalEvidenceHash?: string | null;
         };
         "InventoryX.Application.Commands.Requests.Selling.CreateSalePaymentDto": {
@@ -8509,7 +7060,14 @@ export interface components {
             clientSaleId?: string;
             /** Format: uuid */
             registerId?: string;
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: double */
+            originalAmount?: number | null;
             rejectionReason?: string | null;
+            cause?: string | null;
+            impact?: string | null;
+            allowedActions?: string[] | null;
             traceId?: string | null;
             status?: string | null;
             /** Format: uuid */
@@ -8519,6 +7077,7 @@ export interface components {
         "InventoryX.Application.Commands.Requests.Sync.ResolveRejectedOfflineSaleCommand": {
             /** Format: uuid */
             rejectedSaleId?: string;
+            /** @description retryRelease | reconcileLinked */
             resolution?: string | null;
             /** Format: uuid */
             linkedReconciliationSaleId?: string | null;
@@ -8553,14 +7112,6 @@ export interface components {
             resolution?: string | null;
             resolved?: boolean;
         };
-        "InventoryX.Application.Commands.Requests.Tenancy.RegisterTenantCommand": {
-            email?: string | null;
-            password?: string | null;
-            businessName?: string | null;
-            country?: string | null;
-            currency?: string | null;
-            businessType?: string | null;
-        };
         "InventoryX.Application.Commands.Requests.Tenancy.RegisterTenantResult": {
             /** Format: uuid */
             tenantId?: string;
@@ -8570,27 +7121,6 @@ export interface components {
             /** Format: date-time */
             accessTokenExpiresAt?: string;
             refreshToken?: string | null;
-        };
-        "InventoryX.Application.Commands.Requests.Tenancy.UpdateTenantCommand": {
-            name?: string | null;
-            address?: string | null;
-            phone?: string | null;
-            billingEmail?: string | null;
-            valuationMethod?: string | null;
-            confirmValuationChange?: boolean;
-            /** Format: double */
-            adjustmentApprovalThreshold?: number | null;
-            /** Format: double */
-            poApprovalThreshold?: number | null;
-            /** Format: double */
-            tillVarianceThreshold?: number | null;
-            /** Format: double */
-            returnAuthorizationThreshold?: number | null;
-            requireExpiryOnBatchReceipt?: boolean | null;
-            onboardingChecklist?: string | null;
-            readonly auditAction?: string | null;
-            readonly auditEntityType?: string | null;
-            readonly auditEntityId?: string | null;
         };
         "InventoryX.Application.DTOs.Catalog.CategoryDto": {
             /** Format: uuid */
@@ -8613,7 +7143,10 @@ export interface components {
             allowFractional?: boolean;
             /** Format: double */
             sellingPrice?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Null when the caller lacks ViewProfit (FR-050).
+             */
             costPrice?: number | null;
             taxTreatmentCode?: string | null;
             trackingMode?: string | null;
@@ -8626,6 +7159,8 @@ export interface components {
             leadTimeDays?: number | null;
             variantAttributes?: string[] | null;
             variants?: components["schemas"]["InventoryX.Application.DTOs.Catalog.ProductVariantDto"][] | null;
+            /** Format: byte */
+            rowVersion?: string | null;
         };
         "InventoryX.Application.DTOs.Catalog.ProductVariantDto": {
             /** Format: uuid */
@@ -8648,6 +7183,7 @@ export interface components {
             countryCode?: string | null;
             componentsJson?: string | null;
         };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
         "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto"][] | null;
             /** Format: int32 */
@@ -8661,6 +7197,21 @@ export interface components {
             readonly hasNext?: boolean;
             readonly hasPrevious?: boolean;
         };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
+        "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Commands.Requests.Purchasing.SupplierDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.SupplierDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+            readonly hasNext?: boolean;
+            readonly hasPrevious?: boolean;
+        };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
         "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Commands.Requests.Reports.ReportScheduleDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["InventoryX.Application.Commands.Requests.Reports.ReportScheduleDto"][] | null;
             /** Format: int32 */
@@ -8674,6 +7225,7 @@ export interface components {
             readonly hasNext?: boolean;
             readonly hasPrevious?: boolean;
         };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
         "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Catalog.ProductDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["InventoryX.Application.DTOs.Catalog.ProductDto"][] | null;
             /** Format: int32 */
@@ -8687,6 +7239,7 @@ export interface components {
             readonly hasNext?: boolean;
             readonly hasPrevious?: boolean;
         };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
         "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockLevelDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["InventoryX.Application.DTOs.Inventory.StockLevelDto"][] | null;
             /** Format: int32 */
@@ -8700,6 +7253,7 @@ export interface components {
             readonly hasNext?: boolean;
             readonly hasPrevious?: boolean;
         };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
         "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockMovementDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["InventoryX.Application.DTOs.Inventory.StockMovementDto"][] | null;
             /** Format: int32 */
@@ -8713,6 +7267,7 @@ export interface components {
             readonly hasNext?: boolean;
             readonly hasPrevious?: boolean;
         };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
         "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Notifications.NotificationDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["InventoryX.Application.DTOs.Notifications.NotificationDto"][] | null;
             /** Format: int32 */
@@ -8726,6 +7281,7 @@ export interface components {
             readonly hasNext?: boolean;
             readonly hasPrevious?: boolean;
         };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
         "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Selling.SaleDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"][] | null;
             /** Format: int32 */
@@ -8739,6 +7295,74 @@ export interface components {
             readonly hasNext?: boolean;
             readonly hasPrevious?: boolean;
         };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
+        "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Users.UserListItemDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["InventoryX.Application.DTOs.Users.UserListItemDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+            readonly hasNext?: boolean;
+            readonly hasPrevious?: boolean;
+        };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
+        "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+            readonly hasNext?: boolean;
+            readonly hasPrevious?: boolean;
+        };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
+        "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.StockTransferDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.StockTransferDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+            readonly hasNext?: boolean;
+            readonly hasPrevious?: boolean;
+        };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
+        "InventoryX.Application.DTOs.Common.PagedResult`1[[System.Object, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]": {
+            items?: unknown[] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+            readonly hasNext?: boolean;
+            readonly hasPrevious?: boolean;
+        };
+        "InventoryX.Application.DTOs.Inventory.AlertDto": {
+            /** Format: uuid */
+            id?: string;
+            type?: string | null;
+            channel?: string | null;
+            title?: string | null;
+            message?: string | null;
+            /** Format: date-time */
+            lastRaisedAt?: string;
+            /** Format: int32 */
+            occurrenceCount?: number;
+        };
         "InventoryX.Application.DTOs.Inventory.LocationDto": {
             /** Format: uuid */
             id?: string;
@@ -8746,6 +7370,23 @@ export interface components {
             address?: string | null;
             kind?: string | null;
             isActive?: boolean;
+            /** Format: byte */
+            rowVersion?: string | null;
+        };
+        "InventoryX.Application.DTOs.Inventory.ProductBatchRemainingDto": {
+            /** Format: uuid */
+            id?: string;
+            batchNumber?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: double */
+            unitCost?: number;
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: double */
+            remainingQty?: number;
         };
         "InventoryX.Application.DTOs.Inventory.StockLevelDto": {
             /** Format: uuid */
@@ -8763,8 +7404,12 @@ export interface components {
             qtyInTransit?: number;
             /** Format: double */
             qtyQuarantine?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Null without ViewProfit (FR-050).
+             */
             avgUnitCost?: number | null;
+            stockVersion?: string | null;
         };
         "InventoryX.Application.DTOs.Inventory.StockMovementDto": {
             /** Format: uuid */
@@ -8800,6 +7445,11 @@ export interface components {
             lastRaisedAt?: string;
             /** Format: date-time */
             resolvedAt?: string | null;
+            severity?: components["schemas"]["InventoryX.Domain.Models.Auditing.NotificationSeverity"];
+            targetKind?: components["schemas"]["InventoryX.Domain.Models.Auditing.NotificationTargetKind"];
+            targetId?: string | null;
+            targetPath?: string | null;
+            fallbackMessage?: string | null;
         };
         "InventoryX.Application.DTOs.Notifications.NotificationPreferenceDto": {
             type?: components["schemas"]["InventoryX.Domain.Models.Auditing.NotificationType"];
@@ -8855,6 +7505,8 @@ export interface components {
             locationId?: string;
             name?: string | null;
             isActive?: boolean;
+            /** Format: byte */
+            rowVersion?: string | null;
         };
         "InventoryX.Application.DTOs.Selling.ReturnLineDto": {
             /** Format: uuid */
@@ -8879,6 +7531,8 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /** Format: uuid */
+            operationId?: string | null;
+            /** Format: uuid */
             originalSaleId?: string;
             /** Format: uuid */
             exchangeSaleId?: string | null;
@@ -8897,6 +7551,8 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /** Format: uuid */
+            operationId?: string | null;
+            /** Format: uuid */
             clientSaleId?: string;
             /** Format: uuid */
             locationId?: string;
@@ -8904,6 +7560,7 @@ export interface components {
             registerId?: string;
             /** Format: uuid */
             shiftId?: string;
+            version?: string | null;
             cashierId?: string | null;
             status?: string | null;
             /** Format: double */
@@ -8917,6 +7574,8 @@ export interface components {
             /** Format: double */
             changeDue?: number;
             stockConflictFlag?: boolean;
+            allowedActions?: string[] | null;
+            blockerCodes?: string[] | null;
             /** Format: date-time */
             occurredAt?: string;
             lines?: components["schemas"]["InventoryX.Application.DTOs.Selling.SaleLineDto"][] | null;
@@ -8944,6 +7603,12 @@ export interface components {
             lineTotal?: number;
             taxComponents?: string | null;
             note?: string | null;
+            /** Format: double */
+            qtyReturned?: number;
+            /** Format: double */
+            qtyReturnable?: number;
+            allowedActions?: string[] | null;
+            blockerCodes?: string[] | null;
         };
         "InventoryX.Application.DTOs.Selling.SalePaymentDto": {
             tender?: string | null;
@@ -8963,14 +7628,56 @@ export interface components {
             openingFloat?: number;
             status?: string | null;
         };
-        "InventoryX.Application.DTOs.Users.ExternalLoginRequest": {
-            provider?: string | null;
-            returnUrl?: string | null;
+        /** @description Safe navigation and access bootstrap; deliberately excludes financial details. */
+        "InventoryX.Application.DTOs.Tenancy.AccessContextDto": {
+            userId?: string | null;
+            /** Format: uuid */
+            tenantId?: string;
+            role?: string | null;
+            permissions?: string[] | null;
+            allowedLocationIds?: string[] | null;
+            permissionRevision?: string | null;
+            entitlementRevision?: string | null;
+            effectiveFeatures?: {
+                [key: string]: boolean;
+            } | null;
+            requiredPlanLabels?: {
+                [key: string]: string;
+            } | null;
+            accessMode?: string | null;
+            /** Format: date-time */
+            operationalDeadlineUtc?: string | null;
         };
-        "InventoryX.Application.DTOs.Users.RegisterUserDto": {
-            email?: string | null;
-            password?: string | null;
+        "InventoryX.Application.DTOs.Users.InviteUserResultDto": {
+            userId?: string | null;
+            inviteToken?: string | null;
+        };
+        "InventoryX.Application.DTOs.Users.RoleDto": {
+            /** Format: uuid */
+            id?: string;
             name?: string | null;
+            permissions?: string | null;
+            /** Format: double */
+            maxDiscountPercent?: number | null;
+            /** Format: double */
+            maxUnauthorizedRefundAmount?: number | null;
+        };
+        "InventoryX.Application.DTOs.Users.TwoFactorVerifyResultDto": {
+            enabled?: boolean;
+        };
+        "InventoryX.Application.DTOs.Users.UserListItemDto": {
+            id?: string | null;
+            email?: string | null;
+            name?: string | null;
+            /** Format: uuid */
+            roleId?: string | null;
+            locationScope?: string | null;
+            status?: components["schemas"]["InventoryX.Domain.Models.UserStatus"];
+            isOwner?: boolean;
+            concurrencyStamp?: string | null;
+            roleName?: string | null;
+            capabilities?: string[] | null;
+            allowedActions?: string[] | null;
         };
         "InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto": {
             /** Format: uuid */
@@ -8985,6 +7692,19 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             emailedTo?: string | null;
+        };
+        "InventoryX.Application.Queries.Requests.Billing.BillingMethodSummaryDto": {
+            /** Format: uuid */
+            id?: string;
+            kind?: string | null;
+            provider?: string | null;
+            maskedIdentifier?: string | null;
+            brand?: string | null;
+            /** Format: int32 */
+            expiryMonth?: number | null;
+            /** Format: int32 */
+            expiryYear?: number | null;
+            renewalMode?: string | null;
         };
         "InventoryX.Application.Queries.Requests.Billing.BillingPlanDto": {
             /** Format: uuid */
@@ -9008,6 +7728,10 @@ export interface components {
             features?: {
                 [key: string]: boolean;
             } | null;
+            currency?: string | null;
+            /** Format: double */
+            annualSavings?: number;
+            contactSales?: boolean;
         };
         "InventoryX.Application.Queries.Requests.Billing.BillingSubscriptionDto": {
             /** Format: uuid */
@@ -9028,6 +7752,25 @@ export interface components {
             /** Format: date-time */
             purgeAt?: string | null;
             usage?: components["schemas"]["InventoryX.Application.Queries.Requests.Billing.UsageVsLimitDto"][] | null;
+            /** Format: date-time */
+            nextRenewalAt?: string | null;
+            /** Format: double */
+            nextRenewalAmount?: number | null;
+            methodSummary?: components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingMethodSummaryDto"];
+            canPerformPaidMutations?: boolean;
+            readOnlyReason?: string | null;
+            /** Format: uuid */
+            scheduledChangeId?: string | null;
+            scheduledChangeKind?: string | null;
+            /** Format: date-time */
+            scheduledChangeEffectiveAt?: string | null;
+            /** Format: double */
+            outstandingAmount?: number | null;
+            /** Format: date-time */
+            lastChargeAttemptAt?: string | null;
+            /** Format: int32 */
+            failedChargeAttempts?: number;
+            retryStatus?: string | null;
         };
         "InventoryX.Application.Queries.Requests.Billing.UsageVsLimitDto": {
             metric?: string | null;
@@ -9036,6 +7779,8 @@ export interface components {
             /** Format: int32 */
             limit?: number | null;
         };
+        /** @enum {string} */
+        "InventoryX.Application.Queries.Requests.Catalog.ProductSort": "Name" | "Sku" | "Price" | "UpdatedAt";
         "InventoryX.Application.Queries.Requests.Inventory.AdjustmentReasonDto": {
             /** Format: uuid */
             id?: string;
@@ -9087,6 +7832,19 @@ export interface components {
             name?: string | null;
             email?: string | null;
             phone?: string | null;
+        };
+        "InventoryX.Application.Queries.Requests.Inventory.StockTransferDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            fromLocationId?: string;
+            /** Format: uuid */
+            toLocationId?: string;
+            status?: string | null;
+            protocolVersion?: string | null;
+            discrepancyReason?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
         };
         "InventoryX.Application.Queries.Requests.Purchasing.ReorderSuggestionItem": {
             /** Format: uuid */
@@ -9206,6 +7964,14 @@ export interface components {
             /** Format: double */
             outstandingQuantity?: number;
         };
+        "InventoryX.Application.Queries.Requests.Reports.ReportExportJobStatusDto": {
+            /** Format: uuid */
+            jobId?: string;
+            status?: components["schemas"]["InventoryX.Domain.Models.Auditing.ReportExportStatus"];
+            /** Format: date-time */
+            expiresAt?: string | null;
+            detail?: string | null;
+        };
         "InventoryX.Application.Queries.Requests.Reports.ReportFilter": {
             /** Format: date-time */
             from?: string;
@@ -9242,6 +8008,8 @@ export interface components {
             /** Format: double */
             total?: number;
             status?: string | null;
+            locationName?: string | null;
+            staffName?: string | null;
         };
         "InventoryX.Application.Queries.Requests.Reports.StaffReportDto": {
             filter?: components["schemas"]["InventoryX.Application.Queries.Requests.Reports.ReportFilter"];
@@ -9257,6 +8025,7 @@ export interface components {
             discounts?: number;
             /** Format: int32 */
             voids?: number;
+            staffName?: string | null;
         };
         "InventoryX.Application.Queries.Requests.Reports.StockReportDto": {
             filter?: components["schemas"]["InventoryX.Application.Queries.Requests.Reports.ReportFilter"];
@@ -9276,6 +8045,7 @@ export interface components {
             unitCost?: number;
             /** Format: double */
             value?: number;
+            locationName?: string | null;
         };
         "InventoryX.Application.Queries.Requests.Reports.TaxReportComponentDto": {
             code?: string | null;
@@ -9419,6 +8189,8 @@ export interface components {
             billingEmail?: string | null;
             address?: string | null;
             phone?: string | null;
+            /** Format: byte */
+            rowVersion?: string | null;
         };
         "InventoryX.Application.Services.IServices.ImportRowResult": {
             /** Format: int32 */
@@ -9429,13 +8201,9 @@ export interface components {
             errors?: string[] | null;
             readonly isValid?: boolean;
         };
-        "InventoryX.Application.Services.IServices.PaymentInitializationResult": {
-            reference?: string | null;
-            authorizationUrl?: string | null;
-            accessCode?: string | null;
-        };
         /**
          * Format: int32
+         * @description Plan feature gates checked by the enforcement behavior (FR-009/010).
          * @enum {integer}
          */
         "InventoryX.Application.Services.IServices.PlanFeature": 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -9454,12 +8222,32 @@ export interface components {
          * Format: int32
          * @enum {integer}
          */
+        "InventoryX.Domain.Models.Auditing.NotificationSeverity": 0 | 1 | 2;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "InventoryX.Domain.Models.Auditing.NotificationTargetKind": 0 | 1 | 2 | 3 | 4 | 5;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
         "InventoryX.Domain.Models.Auditing.NotificationType": 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
         /**
          * Format: int32
          * @enum {integer}
          */
         "InventoryX.Domain.Models.Auditing.ReportCadence": 0 | 1 | 2;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "InventoryX.Domain.Models.Auditing.ReportExportStatus": 0 | 1 | 2 | 3;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "InventoryX.Domain.Models.Inventory.StockTransferStatus": 0 | 1 | 2 | 3 | 4;
         /**
          * Format: int32
          * @enum {integer}
@@ -9474,17 +8262,28 @@ export interface components {
          * Format: int32
          * @enum {integer}
          */
-        "InventoryX.Domain.Models.Tenancy.BillingCycle": 0 | 1;
-        /**
-         * Format: int32
-         * @enum {integer}
-         */
         "InventoryX.Domain.Models.Tenancy.UsageMetric": 0 | 1 | 2 | 3 | 4;
         /**
          * Format: int32
          * @enum {integer}
          */
         "InventoryX.Domain.Models.UserStatus": 0 | 1 | 2;
+        "InventoryX.Presentation.Controllers.v1.AuthController.LoginRequest": {
+            email?: string | null;
+            password?: string | null;
+            twoFactorCode?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v1.AuthController.RegisterTenantRequest": {
+            email?: string | null;
+            password?: string | null;
+            businessName?: string | null;
+            country?: string | null;
+            currency?: string | null;
+            businessType?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v1.AuthController.VerifyTwoFactorRequest": {
+            code?: string | null;
+        };
         "InventoryX.Presentation.Controllers.v1.CancelPurchaseOrderRequest": {
             reason?: string | null;
         };
@@ -9505,15 +8304,87 @@ export interface components {
             /** Format: uuid */
             locationId?: string | null;
         };
-        "InventoryX.Presentation.Controllers.v1.RegistersController.CashMovementRequest": {
-            type?: string | null;
-            /** Format: double */
-            amount?: number;
-            reason?: string | null;
+        "InventoryX.Presentation.Controllers.v1.LocationsController.CreateLocationRequest": {
+            name?: string | null;
+            address?: string | null;
+            kind?: string | null;
         };
-        "InventoryX.Presentation.Controllers.v1.RegistersController.CloseShiftRequest": {
+        "InventoryX.Presentation.Controllers.v1.LocationsController.UpdateLocationRequest": {
+            name?: string | null;
+            address?: string | null;
+            kind?: string | null;
+            isActive?: boolean | null;
+        };
+        "InventoryX.Presentation.Controllers.v1.ProductsController.CreateProductRequest": {
+            name?: string | null;
+            description?: string | null;
+            sku?: string | null;
+            barcode?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            unitOfMeasure?: string | null;
+            allowFractional?: boolean;
             /** Format: double */
-            closingCounted?: number | null;
+            sellingPrice?: number;
+            /** Format: double */
+            costPrice?: number;
+            taxTreatmentCode?: string | null;
+            trackingMode?: string | null;
+            variantAttributes?: string[] | null;
+            /** Format: double */
+            reorderPoint?: number | null;
+            /** Format: double */
+            reorderQuantity?: number | null;
+            /** Format: int32 */
+            leadTimeDays?: number | null;
+        };
+        "InventoryX.Presentation.Controllers.v1.ProductsController.UpdateProductRequest": {
+            name?: string | null;
+            description?: string | null;
+            sku?: string | null;
+            barcode?: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+            /** Format: double */
+            sellingPrice?: number | null;
+            /** Format: double */
+            costPrice?: number | null;
+            taxTreatmentCode?: string | null;
+            status?: string | null;
+            /** Format: double */
+            reorderPoint?: number | null;
+            /** Format: double */
+            reorderQuantity?: number | null;
+            /** Format: int32 */
+            leadTimeDays?: number | null;
+        };
+        "InventoryX.Presentation.Controllers.v1.PurchaseOrdersController.CreatePurchaseOrderRequest": {
+            /** Format: uuid */
+            supplierId?: string;
+            /** Format: uuid */
+            deliverToLocationId?: string;
+            origin?: components["schemas"]["InventoryX.Domain.Models.Purchasing.PurchaseOrderOrigin"];
+            /** Format: uuid */
+            originReferenceId?: string | null;
+            /** Format: date-time */
+            requiredBy?: string | null;
+            notes?: string | null;
+            lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderLineInput"][] | null;
+        };
+        "InventoryX.Presentation.Controllers.v1.PurchaseOrdersController.UpdatePurchaseOrderRequest": {
+            /** Format: uuid */
+            supplierId?: string;
+            /** Format: uuid */
+            deliverToLocationId?: string;
+            /** Format: date-time */
+            requiredBy?: string | null;
+            notes?: string | null;
+            lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderLineInput"][] | null;
+        };
+        "InventoryX.Presentation.Controllers.v1.RegistersController.CreateRegisterRequest": {
+            /** Format: uuid */
+            locationId?: string;
+            name?: string | null;
         };
         "InventoryX.Presentation.Controllers.v1.RegistersController.FavouritesRequest": {
             layoutJson?: string | null;
@@ -9522,24 +8393,64 @@ export interface components {
             /** Format: double */
             openingFloat?: number;
         };
+        "InventoryX.Presentation.Controllers.v1.RegistersController.UpdateRegisterRequest": {
+            name?: string | null;
+            isActive?: boolean | null;
+        };
         /** @description Completes a held sale, optionally replacing quantities and discounts on its saved lines. */
         "InventoryX.Presentation.Controllers.v1.SalesController.CompleteHeldSaleRequest": {
             payments?: components["schemas"]["InventoryX.Application.Commands.Requests.Selling.CreateSalePaymentDto"][] | null;
             lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Selling.CompleteHeldSaleLineDto"][] | null;
         };
-        "InventoryX.Application.Commands.Requests.Selling.CompleteHeldSaleLineDto": {
+        "InventoryX.Presentation.Controllers.v1.SalesController.CreateSaleLineRequest": {
             /** Format: uuid */
-            id?: string;
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
             /** Format: double */
             qty?: number;
             /** Format: double */
+            unitPrice?: number | null;
+            /** Format: double */
             lineDiscount?: number;
-            note?: string | null;
             discountAuthorizedBy?: string | null;
+            note?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v1.SalesController.CreateSalePaymentRequest": {
+            tender?: string | null;
+            /** Format: double */
+            amount?: number;
+            reference?: string | null;
+        };
+        /** @description Public create-sale body. Offline-only flags are not accepted here. */
+        "InventoryX.Presentation.Controllers.v1.SalesController.CreateSaleRequest": {
+            /** Format: uuid */
+            clientSaleId?: string;
+            /** Format: uuid */
+            registerId?: string;
+            /** Format: uuid */
+            shiftId?: string;
+            status?: string | null;
+            lines?: components["schemas"]["InventoryX.Presentation.Controllers.v1.SalesController.CreateSaleLineRequest"][] | null;
+            payments?: components["schemas"]["InventoryX.Presentation.Controllers.v1.SalesController.CreateSalePaymentRequest"][] | null;
+            /** Format: date-time */
+            occurredAt?: string | null;
         };
         "InventoryX.Presentation.Controllers.v1.SalesController.DeliverReceiptRequest": {
             channel?: string | null;
             destination?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v1.SuppliersController.CreateSupplierRequest": {
+            name?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            address?: string | null;
+            currency?: string | null;
+            /** Format: int32 */
+            leadTimeDays?: number;
+            paymentTerms?: string | null;
         };
         "InventoryX.Presentation.Controllers.v1.SuppliersController.SupplierProductInput": {
             /** Format: uuid */
@@ -9548,8 +8459,36 @@ export interface components {
             /** Format: double */
             price?: number;
         };
+        "InventoryX.Presentation.Controllers.v1.SuppliersController.UpdateSupplierRequest": {
+            name?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            address?: string | null;
+            currency?: string | null;
+            /** Format: int32 */
+            leadTimeDays?: number | null;
+            paymentTerms?: string | null;
+        };
         "InventoryX.Presentation.Controllers.v1.TenantController.ReceiptTemplateRequest": {
             templateJson?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v1.TenantController.UpdateTenantRequest": {
+            name?: string | null;
+            address?: string | null;
+            phone?: string | null;
+            billingEmail?: string | null;
+            valuationMethod?: string | null;
+            confirmValuationChange?: boolean;
+            /** Format: double */
+            adjustmentApprovalThreshold?: number | null;
+            /** Format: double */
+            poApprovalThreshold?: number | null;
+            /** Format: double */
+            tillVarianceThreshold?: number | null;
+            /** Format: double */
+            returnAuthorizationThreshold?: number | null;
+            requireExpiryOnBatchReceipt?: boolean | null;
+            onboardingChecklist?: string | null;
         };
         "InventoryX.Presentation.Controllers.v1.UsersController.AcceptInvitationRequest": {
             token?: string | null;
@@ -9573,70 +8512,6 @@ export interface components {
         "InventoryX.Presentation.Controllers.v1.VoidSaleRequest": {
             reason?: string | null;
         };
-        "Microsoft.AspNetCore.Authentication.BearerToken.AccessTokenResponse": {
-            readonly tokenType?: string | null;
-            accessToken?: string | null;
-            /** Format: int64 */
-            expiresIn?: number;
-            refreshToken?: string | null;
-        };
-        "Microsoft.AspNetCore.Http.HttpValidationProblemDetails": {
-            type?: string | null;
-            title?: string | null;
-            /** Format: int32 */
-            status?: number | null;
-            detail?: string | null;
-            instance?: string | null;
-            errors?: {
-                [key: string]: string[];
-            } | null;
-        } & {
-            [key: string]: unknown;
-        };
-        "Microsoft.AspNetCore.Identity.Data.ForgotPasswordRequest": {
-            email?: string | null;
-        };
-        "Microsoft.AspNetCore.Identity.Data.InfoRequest": {
-            newEmail?: string | null;
-            newPassword?: string | null;
-            oldPassword?: string | null;
-        };
-        "Microsoft.AspNetCore.Identity.Data.InfoResponse": {
-            email?: string | null;
-            isEmailConfirmed?: boolean;
-        };
-        "Microsoft.AspNetCore.Identity.Data.LoginRequest": {
-            email?: string | null;
-            password?: string | null;
-            twoFactorCode?: string | null;
-            twoFactorRecoveryCode?: string | null;
-        };
-        "Microsoft.AspNetCore.Identity.Data.RefreshRequest": {
-            refreshToken?: string | null;
-        };
-        "Microsoft.AspNetCore.Identity.Data.ResendConfirmationEmailRequest": {
-            email?: string | null;
-        };
-        "Microsoft.AspNetCore.Identity.Data.ResetPasswordRequest": {
-            email?: string | null;
-            resetCode?: string | null;
-            newPassword?: string | null;
-        };
-        "Microsoft.AspNetCore.Identity.Data.TwoFactorRequest": {
-            enable?: boolean | null;
-            twoFactorCode?: string | null;
-            resetSharedKey?: boolean;
-            resetRecoveryCodes?: boolean;
-            forgetMachine?: boolean;
-        };
-        "Microsoft.AspNetCore.Identity.Data.TwoFactorResponse": {
-            sharedKey?: string | null;
-            /** Format: int32 */
-            recoveryCodesLeft?: number;
-            recoveryCodes?: string[] | null;
-            isTwoFactorEnabled?: boolean;
-            isMachineRemembered?: boolean;
-        };
         "Microsoft.AspNetCore.Mvc.ProblemDetails": {
             type?: string | null;
             title?: string | null;
@@ -9647,10 +8522,6 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        "InventoryX.Presentation.Controllers.v1.RegistersController.UpdateRegisterRequest": {
-            name?: string | null;
-            isActive?: boolean | null;
-        };
     };
     responses: never;
     parameters: never;
@@ -9659,160 +8530,4 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export interface operations {
-    get_api_v1_registers__registerId__shifts: {
-        parameters: {
-            query?: {
-                status?: string;
-            };
-            header?: never;
-            path: {
-                registerId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
-                    "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
-                    "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    post_api_v1_auth_logout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get_api_v1_shifts: {
-        parameters: {
-            query?: {
-                registerId?: string;
-                status?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
-                    "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
-                    "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ShiftDto"][];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    patch_api_v1_registers__id: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.UpdateRegisterRequest"];
-                "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.UpdateRegisterRequest"];
-                "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v1.RegistersController.UpdateRegisterRequest"];
-            };
-        };
-        responses: {
-            /** @description Success */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.RegisterDto"];
-                    "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.RegisterDto"];
-                    "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.RegisterDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-}
+export type operations = Record<string, never>;

@@ -47,15 +47,18 @@ export function DashboardContinuePanel() {
   const hasHeld = canSell && (held.data?.length ?? 0) > 0;
   const hasShifts = canSell && openShiftEntries.length > 0;
 
-  if (!hasSetupCta && !hasHeld && !hasShifts && !openShiftsPending) return null;
+  const nextHeldSale = hasHeld ? held.data?.[0] : undefined;
+  const nextShift = !nextHeldSale && hasShifts ? openShiftEntries[0] : undefined;
+  const showSetup = !nextHeldSale && !nextShift && hasSetupCta;
+  if (!showSetup && !nextHeldSale && !nextShift && !openShiftsPending) return null;
 
   return (
     <section className="space-y-3" aria-label="Continue where you left off">
       <h2 className="text-base font-semibold text-foreground">
         Continue where you left off
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {hasSetupCta ? (
+      <ul className="grid gap-3">
+        {showSetup ? (
           <li>
             <Card className="transition-colors hover:border-primary/25">
               <CardContent className="p-4">
@@ -86,18 +89,18 @@ export function DashboardContinuePanel() {
             </Card>
           </li>
         ) : null}
-        {openShiftsPending ? (
+        {openShiftsPending && !nextHeldSale ? (
           <li className="text-sm text-muted-foreground">Loading open shifts…</li>
         ) : null}
-        {openShiftEntries.map((entry) => (
-          <li key={entry.shift.id}>
+        {nextShift ? (
+          <li key={nextShift.shift.id}>
             <Card className="transition-colors hover:border-primary/25">
               <CardContent className="p-4">
                 <Link
                   className="flex items-center justify-between gap-3 text-sm font-semibold text-foreground hover:text-primary"
                   to="/pos"
                 >
-                  <span>Resume shift on {entry.registerName}</span>
+                  <span>Resume shift on {nextShift.registerName}</span>
                   <ChevronRight
                     className="size-4 shrink-0 text-muted-foreground"
                     aria-hidden
@@ -106,16 +109,18 @@ export function DashboardContinuePanel() {
               </CardContent>
             </Card>
           </li>
-        ))}
-        {(held.data ?? []).map((sale) => (
-          <li key={sale.id}>
+        ) : null}
+        {nextHeldSale ? (
+          <li key={nextHeldSale.id}>
             <Card className="transition-colors hover:border-primary/25">
               <CardContent className="p-4">
                 <Link
                   className="flex items-center justify-between gap-3 text-sm font-semibold text-foreground hover:text-primary"
                   to="/pos"
                 >
-                  <span>Resume held sale ({formatGhanaMoney(sale.grandTotal)})</span>
+                  <span>
+                    Resume held sale ({formatGhanaMoney(nextHeldSale.grandTotal)})
+                  </span>
                   <ChevronRight
                     className="size-4 shrink-0 text-muted-foreground"
                     aria-hidden
@@ -124,7 +129,7 @@ export function DashboardContinuePanel() {
               </CardContent>
             </Card>
           </li>
-        ))}
+        ) : null}
       </ul>
     </section>
   );

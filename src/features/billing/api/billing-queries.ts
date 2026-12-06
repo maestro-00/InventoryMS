@@ -1,5 +1,11 @@
+import { inventoryxOrigin } from "../../../shared/api/client/inventoryx-origin";
 import { z } from "zod";
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  type UseMutationResult,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import type { components as BillingComponents } from "../../../shared/api/generated/inventoryx-v2";
 import { inventoryxClient } from "../../../shared/api/client/inventoryx-client";
 import { parseValue } from "../../../shared/api/client/api-result";
@@ -22,9 +28,7 @@ export { planSchema } from "./plan-schema";
 
 export const billingPlansQueryKey = ["billing", "plans"] as const;
 
-const origin = (
-  import.meta.env.VITE_INVENTORYX_ORIGIN || "http://localhost:5088"
-).replace(/\/$/, "");
+const origin = inventoryxOrigin;
 
 type QuoteRequest =
   BillingComponents["schemas"]["InventoryX.Presentation.Controllers.v2.CreateBillingQuoteRequest"];
@@ -32,6 +36,8 @@ type PurchaseRequest =
   BillingComponents["schemas"]["InventoryX.Presentation.Controllers.v2.CreateBillingPurchaseRequest"];
 type ReplaceMethodRequest =
   BillingComponents["schemas"]["InventoryX.Presentation.Controllers.v2.ReplacePaymentMethodRequest"];
+type PlanChangePreviewRequest =
+  BillingComponents["schemas"]["InventoryX.Presentation.Controllers.v2.PreviewPlanChangeRequest"];
 
 const quoteSchema = z.object({
   quoteId: uuidSchema,
@@ -68,6 +74,42 @@ export type BillingQuote = z.infer<typeof quoteSchema>;
 export type BillingPaymentIntent = z.infer<typeof paymentIntentSchema>;
 export type BillingPaymentIntentStatus = z.infer<typeof paymentIntentStatusSchema>;
 
+const paymentIntentDiscoverySchema = z.array(
+  z
+    .object({
+      intentId: uuidSchema,
+      purpose: z.string(),
+      status: z.enum([
+        "pending",
+        "awaiting_approval",
+        "unknown",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "superseded",
+      ]),
+      amount: z.number(),
+      currency: z.string().min(1),
+      createdAt: z.iso.datetime({ offset: true }),
+      settledAt: z.iso.datetime({ offset: true }).nullable(),
+    })
+    .strict(),
+);
+export type BillingPaymentIntentSummary = z.infer<
+  typeof paymentIntentDiscoverySchema
+>[number];
+
+export async function fetchPaymentIntentDiscovery(): Promise<
+  BillingPaymentIntentSummary[]
+> {
+  const response = await authedFetch("/api/v2/billing/payment-intents");
+  return readBillingResponse(
+    response,
+    paymentIntentDiscoverySchema,
+    "Payment attempts",
+  );
+}
+
 const billingMethodSchema = z.object({
   id: uuidSchema,
   kind: z.string(),
@@ -99,6 +141,76 @@ const methodReplacementSchema = z.object({
 export type BillingPaymentMethod = z.infer<typeof billingMethodSchema>;
 export type MethodVerificationQuote = z.infer<typeof methodVerificationQuoteSchema>;
 export type MethodReplacement = z.infer<typeof methodReplacementSchema>;
+
+const planChangeTermsSchema = z
+  .object({
+    planId: uuidSchema,
+    planName: z.string().min(1),
+    tier: z.string().min(1),
+    billingCycle: z.enum(["Monthly", "Annual"]),
+    publishedAmount: z.number(),
+    currency: z.string().min(1),
+    features: z.record(z.string(), z.boolean()),
+  })
+  .strict();
+
+const planChangePreviewSchema = z
+  .object({
+    selectionStatus: z.enum(["reviewable", "no_change", "blocked", "contact_sales"]),
+    resolvedPurpose: z.string().nullable(),
+    currentTerms: planChangeTermsSchema,
+    targetTerms: planChangeTermsSchema,
+    quoteId: uuidSchema.nullable(),
+    expiresAt: z.iso.datetime({ offset: true }).nullable(),
+    baseAmount: z.number().nullable(),
+    taxAmount: z.number().nullable(),
+    prorationCredit: z.number().nullable(),
+    totalAmount: z.number().nullable(),
+    effectiveAt: z.iso.datetime({ offset: true }).nullable(),
+    nextRenewalAt: z.iso.datetime({ offset: true }).nullable(),
+    nextRenewalTotal: z.number().nullable(),
+    exceededLimits: z.array(z.string()).nullable(),
+    requiresAcknowledgement: z.boolean().nullable(),
+    commitAction: z.enum(["pay", "schedule"]).nullable(),
+    commitOperation: z.string().nullable(),
+    reasonCode: z.string().nullable(),
+    alternatives: z.array(z.string()).nullable(),
+    contactAction: z.string().nullable(),
+  })
+  .strict();
+
+export type BillingPlanChangePreview = z.infer<typeof planChangePreviewSchema>;
+
+export async function previewPlanChange(
+  input: { targetPlanId: string; billingCycle: "Monthly" | "Annual" },
+  idempotencyKey: string,
+  signal?: AbortSignal,
+): Promise<BillingPlanChangePreview> {
+  const request: PlanChangePreviewRequest = {
+    targetPlanId: input.targetPlanId,
+    billingCycle: input.billingCycle === "Annual" ? 1 : 0,
+  };
+  const response = await authedFetch("/api/v2/billing/plan-change-previews", {
+    method: "POST",
+    body: JSON.stringify(request),
+    headers: { "Idempotency-Key": idempotencyKey },
+    signal: signal ?? null,
+  });
+  return readBillingResponse(response, planChangePreviewSchema, "Plan change preview");
+}
+
+export function usePlanChangePreview(): UseMutationResult<
+  BillingPlanChangePreview,
+  Error,
+  {
+    input: { targetPlanId: string; billingCycle: "Monthly" | "Annual" };
+    idempotencyKey: string;
+  }
+> {
+  return useMutation({
+    mutationFn: ({ input, idempotencyKey }) => previewPlanChange(input, idempotencyKey),
+  });
+}
 
 export async function fetchPaymentMethods(): Promise<BillingPaymentMethod[]> {
   const response = await authedFetch("/api/v2/billing/payment-methods");
@@ -266,16 +378,23 @@ export function usePaymentIntentStatus(
 ): UseQueryResult<BillingPaymentIntentStatus> {
   const { session } = useSession();
   return useQuery({
-    queryKey: ["billing", session?.tenantId ?? "anonymous", intentId, "payment-intent"],
+    queryKey: scopedQueryKey({
+      tenantId: session?.tenantId ?? "anonymous",
+      permissionRevision: permissionRevisionFor(session),
+      resource: `payment-intent:${intentId ?? "none"}`,
+    }),
     queryFn: ({ signal }) => {
       if (!intentId) throw new Error("Payment intent ID is required.");
       return fetchPaymentIntentStatus(intentId, signal);
     },
     enabled: Boolean(session?.tenantId && intentId),
     refetchInterval: (query) =>
-      query.state.data?.status === "succeeded" || query.state.data?.status === "failed"
+      ["succeeded", "failed", "cancelled", "superseded"].includes(
+        query.state.data?.status ?? "",
+      )
         ? false
         : (query.state.data?.pollAfterSeconds ?? 5) * 1000,
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -446,7 +565,9 @@ export function useBillingPlans(): UseQueryResult<BillingPlan[]> {
   return useQuery({ queryKey: billingPlansQueryKey, queryFn: fetchPlans });
 }
 
-export function useBillingSubscription(): UseQueryResult<BillingSubscription> {
+export function useBillingSubscription(
+  options: { enabled?: boolean } = {},
+): UseQueryResult<BillingSubscription> {
   const { session } = useSession();
   return useQuery({
     queryKey: scopedQueryKey({
@@ -455,6 +576,28 @@ export function useBillingSubscription(): UseQueryResult<BillingSubscription> {
       resource: "billing-subscription",
     }),
     queryFn: fetchSubscription,
-    enabled: Boolean(session?.tenantId),
+    enabled: Boolean(session?.tenantId) && (options.enabled ?? true),
+  });
+}
+
+export function usePaymentIntentDiscovery(
+  options: { enabled?: boolean } = {},
+): UseQueryResult<BillingPaymentIntentSummary[]> {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: scopedQueryKey({
+      tenantId: session?.tenantId ?? "anonymous",
+      permissionRevision: permissionRevisionFor(session),
+      resource: "billing-payment-intents",
+    }),
+    queryFn: fetchPaymentIntentDiscovery,
+    enabled: Boolean(session?.tenantId) && (options.enabled ?? true),
+    refetchInterval: (query) =>
+      query.state.data?.some((intent) =>
+        ["pending", "awaiting_approval", "unknown"].includes(intent.status),
+      )
+        ? 10_000
+        : false,
+    refetchIntervalInBackground: false,
   });
 }

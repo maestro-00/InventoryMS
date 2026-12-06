@@ -150,7 +150,9 @@ describe("app router", () => {
           from: "2026-08-01T00:00:00.000Z",
           to: "2026-08-08T00:00:00.000Z",
           totalTax: "1",
-          components: [],
+          components: [
+            { code: "GH-STD", name: "Standard VAT", rate: "0.15", amount: "1" },
+          ],
         }),
       ),
       http.get("*/api/v1/reports/schedules", () =>
@@ -242,7 +244,18 @@ describe("app router", () => {
         ]),
       ),
       http.get("*/api/v1/reports/profit", () =>
-        HttpResponse.json({ grossProfit: "12", rows: [] }),
+        HttpResponse.json({
+          grossProfit: "12",
+          rows: [
+            {
+              productId: "44444444-4444-4444-8444-444444444444",
+              productName: "Sugar 1kg",
+              revenue: "20",
+              cost: "8",
+              grossProfit: "12",
+            },
+          ],
+        }),
       ),
       http.get("*/api/v1/reports/schedules", () =>
         HttpResponse.json({ items: [], totalCount: 0 }),

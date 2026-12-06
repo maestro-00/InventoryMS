@@ -18,7 +18,12 @@ export default defineConfig({
     environment: "jsdom",
     globals: false,
     setupFiles: ["src/shared/test/setup.ts"],
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/**/*.test.ts"],
+    include: [
+      "src/**/*.test.ts",
+      "src/**/*.test.tsx",
+      "tests/**/*.test.ts",
+      "tests/**/*.test.mjs",
+    ],
     exclude: ["tests/e2e/**", "tests/visual/**", "node_modules/**"],
     retry: 0,
     // The suite shares browser globals and a single MSW server; parallel files can starve

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -8,6 +8,11 @@ import { RecoveryPanel } from "./invoices/invoice-history";
 import { SessionProvider } from "../../shared/auth/session-context";
 import { SessionManager, sessionManager } from "../../shared/auth/session-manager";
 import { ownerSession } from "../../../tests/fixtures/provider/session";
+import {
+  billingPaymentIntentStorageKey,
+  billingRecoveryStorageKey,
+} from "../../shared/auth/billing-recovery-storage";
+import { selectRadixOption } from "../../shared/test/select-radix";
 
 const intentId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
 const pending = {
@@ -77,6 +82,12 @@ describe("recovery payment handoff and replay", () => {
           { status: 202 },
         ),
       ),
+      http.get("*/api/v2/billing/payment-intents/:id", () =>
+        HttpResponse.json({
+          ...pending,
+          authorizationUrl: "https://checkout.paystack.com/recovery",
+        }),
+      ),
     );
     mountRecovery();
     await user.click(
@@ -97,6 +108,12 @@ describe("recovery payment handoff and replay", () => {
           { ...pending, authorizationUrl: "https://unsafe.example/collect" },
           { status: 202 },
         ),
+      ),
+      http.get("*/api/v2/billing/payment-intents/:id", () =>
+        HttpResponse.json({
+          ...pending,
+          authorizationUrl: "https://unsafe.example/collect",
+        }),
       ),
     );
     mountRecovery();
@@ -167,6 +184,72 @@ describe("recovery payment handoff and replay", () => {
       screen.getByRole("button", { name: /recover with saved card/i }),
     ).toBeDisabled();
     expect(calls).toBe(1);
+  });
+
+  it("migrates a legacy pending attempt and confirms it through the current status endpoint", async () => {
+    sessionStorage.setItem("billing-payment-intent", intentId);
+    sessionStorage.setItem(
+      `billing-recovery:${ownerSession.tenantId}`,
+      JSON.stringify({
+        key: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        methodKind: "card",
+        expectedTotalAmount: 249,
+        expectedCurrency: "GHS",
+        intentId,
+        status: "pending",
+      }),
+    );
+    let statusReads = 0;
+    server.use(
+      http.get("*/api/v2/billing/payment-intents/:id", () => {
+        statusReads++;
+        return HttpResponse.json(pending);
+      }),
+    );
+
+    mountRecovery();
+
+    expect(
+      await screen.findByText(/reopening billing checks the same payment/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /recover with saved card/i }),
+    ).toBeDisabled();
+    expect(sessionStorage.getItem(billingPaymentIntentStorageKey(ownerSession))).toBe(
+      intentId,
+    );
+    expect(sessionStorage.getItem(billingRecoveryStorageKey(ownerSession))).toContain(
+      intentId,
+    );
+    expect(sessionStorage.getItem("billing-payment-intent")).toBe(intentId);
+    expect(
+      sessionStorage.getItem(`billing-recovery:${ownerSession.tenantId}`),
+    ).not.toBeNull();
+    expect(statusReads).toBeGreaterThan(0);
+  });
+
+  it("blocks a new recovery when an old attempt has no authoritative status reference", async () => {
+    sessionStorage.setItem(
+      `billing-recovery:${ownerSession.tenantId}`,
+      JSON.stringify({
+        key: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        methodKind: "card",
+        expectedTotalAmount: 249,
+        expectedCurrency: "GHS",
+      }),
+    );
+
+    mountRecovery();
+
+    expect(
+      await screen.findByText(/older recovery request has no status reference/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /recover with saved card/i }),
+    ).toBeDisabled();
+    expect(
+      sessionStorage.getItem(`billing-recovery:${ownerSession.tenantId}`),
+    ).not.toBeNull();
   });
 
   it("uses a new action key only after a definitive payment failure", async () => {
@@ -280,6 +363,215 @@ describe("recovery payment handoff and replay", () => {
       await screen.findByRole("link", { name: /continue.*checkout/i }),
     ).toHaveAttribute("href", "https://checkout.paystack.com/resumed");
   });
+
+  it("validates the mobile money phone and submits the selected network", async () => {
+    const user = userEvent.setup();
+    let requestBody: unknown;
+    server.use(
+      http.post("*/api/v2/billing/recovery", async ({ request }) => {
+        requestBody = await request.json();
+        return HttpResponse.json(pending, { status: 202 });
+      }),
+    );
+    mountRecovery();
+
+    await selectRadixOption(
+      user,
+      await screen.findByLabelText("Recovery payment channel"),
+      "Ghana mobile money",
+    );
+    const phone = screen.getByRole("textbox", {
+      name: "Recovery Ghana phone number",
+    });
+    fireEvent.change(phone, { target: { value: "123" } });
+    await user.click(
+      screen.getByRole("button", { name: /request recovery approval/i }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /same 10-digit ghana phone number/i,
+    );
+
+    await selectRadixOption(
+      user,
+      screen.getByLabelText("Recovery mobile money network"),
+      "Telecel",
+    );
+    fireEvent.change(phone, { target: { value: "0241234567" } });
+    await user.click(
+      screen.getByRole("button", { name: /request recovery approval/i }),
+    );
+
+    await vi.waitFor(() => {
+      expect(requestBody).toMatchObject({
+        methodKind: "mobile_money",
+        provider: "telecel",
+        phoneNumber: "0241234567",
+        expectedTotalAmount: 249,
+        expectedCurrency: "GHS",
+      });
+    });
+  });
+
+  it("blocks collection when discovery finds an unfinished recovery attempt", async () => {
+    server.use(
+      http.get("*/api/v2/billing/subscription", () =>
+        HttpResponse.json({
+          ...locked,
+          status: "PastDue",
+          outstandingAmount: null,
+          nextRenewalAmount: 249,
+          graceExpiresAt: "2026-10-15T12:00:00Z",
+        }),
+      ),
+      http.get("*/api/v2/billing/payment-intents", () =>
+        HttpResponse.json([
+          {
+            intentId,
+            purpose: "Recovery",
+            status: "unknown",
+            amount: 249,
+            currency: "GHS",
+            createdAt: "2026-10-01T12:00:00Z",
+            settledAt: null,
+          },
+        ]),
+      ),
+    );
+
+    mountRecovery();
+
+    expect(
+      await screen.findByText(/unfinished recovery payment was found/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/paid actions remain available until/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /recover with saved card/i }),
+    ).toBeDisabled();
+  });
+
+  it("confirms a restored payment without exposing the recovery form for an active subscription", async () => {
+    sessionStorage.setItem(
+      billingRecoveryStorageKey(ownerSession),
+      JSON.stringify({
+        key: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        methodKind: "card",
+        intentId,
+        status: "pending",
+      }),
+    );
+    server.use(
+      http.get("*/api/v2/billing/subscription", () =>
+        HttpResponse.json({ ...locked, status: "Active" }),
+      ),
+      http.get("*/api/v2/billing/payment-intents/:id", () =>
+        HttpResponse.json({ ...pending, status: "succeeded" }),
+      ),
+    );
+
+    mountRecovery();
+
+    expect(
+      await screen.findByText(/current subscription is Active/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Billing recovery" })).toBeNull();
+    await vi.waitFor(() => {
+      expect(
+        sessionStorage.getItem(billingRecoveryStorageKey(ownerSession)),
+      ).toBeNull();
+    });
+  });
+
+  it("replays an older mobile money action with current price and network defaults", async () => {
+    const user = userEvent.setup();
+    let requestBody: unknown;
+    sessionStorage.setItem(
+      billingRecoveryStorageKey(ownerSession),
+      JSON.stringify({
+        key: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        methodKind: "mobile_money",
+      }),
+    );
+    server.use(
+      http.post("*/api/v2/billing/recovery", async ({ request }) => {
+        requestBody = await request.json();
+        return HttpResponse.json(pending, { status: 202 });
+      }),
+    );
+
+    mountRecovery();
+
+    fireEvent.change(
+      await screen.findByRole("textbox", { name: "Recovery Ghana phone number" }),
+      { target: { value: "0241234567" } },
+    );
+    await user.click(
+      screen.getByRole("button", { name: /request recovery approval/i }),
+    );
+
+    await vi.waitFor(() => {
+      expect(requestBody).toMatchObject({
+        methodKind: "mobile_money",
+        provider: "mtn",
+        phoneNumber: "0241234567",
+        expectedTotalAmount: 249,
+        expectedCurrency: "GHS",
+      });
+    });
+  });
+
+  it("shows a billing problem when subscription details cannot be loaded", async () => {
+    server.use(
+      http.get("*/api/v2/billing/subscription", () =>
+        HttpResponse.json(
+          {
+            status: 503,
+            title: "Billing unavailable",
+            detail: "Try again later.",
+          },
+          { status: 503 },
+        ),
+      ),
+    );
+
+    mountRecovery();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/billing unavailable/i);
+    expect(screen.queryByRole("region", { name: "Billing recovery" })).toBeNull();
+  });
+
+  it("does not read account recovery state for an anonymous session", () => {
+    const manager = new SessionManager({ origin: "http://localhost" });
+    sessionStorage.setItem("billing-recovery:anonymous", "{broken");
+    sessionStorage.setItem(
+      billingRecoveryStorageKey(ownerSession),
+      JSON.stringify({
+        ...pending,
+        key: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        methodKind: "card",
+      }),
+    );
+    render(
+      <SessionProvider manager={manager}>
+        <QueryClientProvider
+          client={
+            new QueryClient({
+              defaultOptions: { queries: { retry: false } },
+            })
+          }
+        >
+          <RecoveryPanel />
+        </QueryClientProvider>
+      </SessionProvider>,
+    );
+
+    expect(screen.queryByRole("region", { name: "Billing recovery" })).toBeNull();
+    expect(
+      sessionStorage.getItem(billingRecoveryStorageKey(ownerSession)),
+    ).not.toBeNull();
+  });
+
   it.each(["cancelled", "superseded"])(
     "shows a terminal %s request and requires reviewing the current balance",
     async (outcome) => {

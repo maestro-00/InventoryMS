@@ -1,5 +1,6 @@
+import { z } from "zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "../../../shared/auth/session-context";
 import { Button } from "../../../shared/ui/button";
 import { TextField } from "../../../shared/ui/forms/form-field";
@@ -11,6 +12,19 @@ import {
   saveReceiptTemplate,
   type ReceiptTemplate,
 } from "./api/receipts-api";
+
+// Unfinished text inputs may be empty; submit validation still uses the API schema.
+const receiptDraftSchema = receiptTemplateSchema.extend({ businessName: z.string() });
+function readReceiptDraft(key: string): ReceiptTemplate | null {
+  try {
+    const result = receiptDraftSchema.safeParse(
+      JSON.parse(sessionStorage.getItem(key) ?? "null"),
+    );
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+}
 
 const TENANT_SETTINGS_ROLES = new Set(["Owner", "Admin"]);
 
@@ -45,14 +59,27 @@ function ReceiptTemplateForm({
   initial: ReceiptTemplate;
   etag: string | undefined;
 }) {
-  const [draft, setDraft] = useState<ReceiptTemplate>(initial);
+  const { session } = useSession();
+  const draftKey = `receiptTemplate:${session?.tenantId ?? "anonymous"}:${session?.userId ?? "anonymous"}`;
+  const [restoredDraft] = useState(() => readReceiptDraft(draftKey));
+  const recovered =
+    restoredDraft !== null && JSON.stringify(restoredDraft) !== JSON.stringify(initial);
+  const [draft, setDraft] = useState<ReceiptTemplate>(() => restoredDraft ?? initial);
   const [clientErrors, setClientErrors] = useState<string[]>([]);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [savedTemplate, setSavedTemplate] = useState(initial);
+  const [currentEtag, setCurrentEtag] = useState(etag);
 
   const save = useMutation({
-    mutationFn: (value: ReceiptTemplate) => saveReceiptTemplate(value, etag),
+    mutationFn: (value: ReceiptTemplate) => saveReceiptTemplate(value, currentEtag),
+    onSuccess: (resource) => {
+      setCurrentEtag(resource.etag);
+      setSavedTemplate(resource.template);
+    },
   });
 
   function update(key: keyof ReceiptTemplate, value: string) {
+    save.reset();
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
@@ -70,6 +97,16 @@ function ReceiptTemplateForm({
 
   const problem = toProblem(save.error);
 
+  useEffect(() => {
+    if (save.isSuccess) {
+      sessionStorage.removeItem(draftKey);
+      return;
+    }
+    if (JSON.stringify(draft) !== JSON.stringify(savedTemplate))
+      sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    else sessionStorage.removeItem(draftKey);
+  }, [draft, draftKey, save.isSuccess, savedTemplate]);
+
   return (
     <div className="flex flex-col gap-6 lg:flex-row">
       <form className="flex flex-1 flex-col gap-4" onSubmit={submit} noValidate>
@@ -82,7 +119,13 @@ function ReceiptTemplateForm({
           />
         ) : null}
         {problem ? <ProblemSummary problem={problem} /> : null}
-        {save.isSuccess ? <p role="status">Receipt template saved.</p> : null}
+        {save.isSuccess && JSON.stringify(draft) === JSON.stringify(savedTemplate) ? (
+          <p role="status">Receipt template saved.</p>
+        ) : null}
+        {recovered ? (
+          <p role="status">Recovered your unsaved receipt settings.</p>
+        ) : null}
+        {previewError ? <p role="alert">{previewError}</p> : null}
 
         <TextField
           label="Business name"
@@ -138,6 +181,22 @@ function ReceiptTemplateForm({
 
         <Button type="submit" disabled={save.isPending} aria-busy={save.isPending}>
           {save.isPending ? "Saving…" : "Save receipt template"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            try {
+              window.print();
+              setPreviewError(null);
+            } catch {
+              setPreviewError(
+                "The receipt preview could not be printed. The saved template is unchanged.",
+              );
+            }
+          }}
+        >
+          Print preview
         </Button>
       </form>
 

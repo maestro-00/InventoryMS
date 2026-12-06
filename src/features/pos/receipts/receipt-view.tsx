@@ -36,6 +36,18 @@ export function ReceiptView({
       <section className="flex flex-col gap-3">
         {completedNotice}
         <LoadingState label="Loading receipt" />
+        <p className="text-sm text-muted-foreground">
+          Receipt loading is separate from the completed sale. You can continue or find
+          this sale in history without submitting it again.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={onNewSale}>
+            Start a new sale
+          </Button>
+          <Button type="button" variant="outline" onClick={onViewHistory}>
+            View sale history
+          </Button>
+        </div>
       </section>
     );
   if (receipt.isError)
@@ -52,6 +64,9 @@ export function ReceiptView({
           </Button>
           <Button type="button" variant="outline" onClick={onNewSale}>
             Start a new sale
+          </Button>
+          <Button type="button" variant="outline" onClick={onViewHistory}>
+            View sale history
           </Button>
         </div>
       </section>

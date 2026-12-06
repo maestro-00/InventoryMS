@@ -18,6 +18,13 @@ import {
 import { useSyncExternalStore } from "react";
 import { Button } from "../../shared/ui/button";
 import { cn } from "../../shared/utils/cn";
+import { PageHeader } from "../../shared/ui/patterns/page-header";
+import { TaskCard } from "../../shared/ui/patterns/task-card";
+import { useAccessContext } from "../../shared/auth/access-context";
+import {
+  DESTINATIONS,
+  evaluateDestinationAccess,
+} from "../../app/navigation/destination-registry";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
@@ -34,6 +41,8 @@ function DashboardPage() {
   );
   const activeLocationId = useActiveLocationId();
   const locations = useLocations();
+  const accessContext = useAccessContext();
+  const resolvedAccessContext = accessContext.data;
 
   const canViewProfit =
     Boolean(session?.permissions.includes("ViewProfit")) ||
@@ -81,9 +90,11 @@ function DashboardPage() {
               <span className="size-1.5 rounded-full bg-primary" aria-hidden />
               Operations hub
             </p>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Dashboard
-            </h1>
+            <PageHeader
+              title="Dashboard"
+              description="Your daily work, business health and the next useful action."
+              className="border-0 p-0"
+            />
             <p className="mt-1 text-sm text-muted-foreground">
               {todayLabel} · {locationName}
             </p>
@@ -109,6 +120,60 @@ function DashboardPage() {
           </div>
         </div>
       </header>
+
+      <section aria-labelledby="dashboard-tasks" className="space-y-3">
+        <div>
+          <h2 id="dashboard-tasks" className="text-lg font-semibold">
+            Continue your work
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Choose a task to review or continue. Access follows your role and current
+            plan.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {DESTINATIONS.filter((destination) =>
+            [
+              "sell",
+              "inventory",
+              "transfers",
+              "sales-history",
+              "purchasing",
+              "reports",
+            ].includes(destination.id),
+          )
+            .filter(
+              (destination) =>
+                session &&
+                resolvedAccessContext &&
+                evaluateDestinationAccess(destination, {
+                  session,
+                  accessContext: resolvedAccessContext,
+                }).visible,
+            )
+            .map((destination) => {
+              const access = evaluateDestinationAccess(destination, {
+                session,
+                accessContext: resolvedAccessContext ?? null,
+              });
+              return (
+                <TaskCard
+                  key={destination.id}
+                  to={destination.route}
+                  title={destination.title}
+                  description={destination.description}
+                  action={
+                    access.state === "planLocked"
+                      ? `Review ${access.requiredPlanLabel ?? "plan"}`
+                      : access.state === "readOnly"
+                        ? "Review access"
+                        : "Open task"
+                  }
+                />
+              );
+            })}
+        </div>
+      </section>
 
       {dashboard.isError ? (
         <div role="alert" className="app-surface-card rounded-xl p-5">

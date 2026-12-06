@@ -1,6 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useActiveLocationId } from "../../shared/location/use-active-location";
-import { SaleHistory } from "../../features/pos/sales/sale-history";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/sales")({
   beforeLoad: ({ context }) => {
@@ -16,16 +14,5 @@ export const Route = createFileRoute("/_authenticated/sales")({
       throw redirect({ to: "/dashboard" });
     }
   },
-  component: SalesPage,
+  component: () => <Outlet />,
 });
-
-function SalesPage() {
-  const locationId = useActiveLocationId();
-
-  return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4">
-      <h1 className="text-2xl font-semibold">Sales history</h1>
-      <SaleHistory locationId={locationId} />
-    </main>
-  );
-}

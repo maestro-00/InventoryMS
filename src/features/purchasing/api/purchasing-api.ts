@@ -1,3 +1,4 @@
+import { inventoryxOrigin } from "../../../shared/api/client/inventoryx-origin";
 import { z } from "zod";
 import { authorizedFetch } from "../../../shared/api/client/authorized-fetch";
 import { readProblem } from "../../../shared/api/client/inventoryx-client";
@@ -9,9 +10,7 @@ import {
   uuidSchema,
 } from "../../../shared/api/client/boundary-schema";
 
-const origin = (
-  import.meta.env.VITE_INVENTORYX_ORIGIN || "http://localhost:5088"
-).replace(/\/$/, "");
+const origin = inventoryxOrigin;
 
 function authedFetch(path: string, init?: RequestInit): Promise<Response> {
   return authorizedFetch(`${origin}${path}`, init);
@@ -66,7 +65,7 @@ export const purchaseOrderLineSchema = z.object({
   unitCost: apiDecimalSchema,
 });
 
-export const purchaseOrderSchema = z.object({
+const purchaseOrderBaseSchema = z.object({
   id: uuidSchema,
   supplierId: uuidSchema,
   deliverToLocationId: uuidSchema,
@@ -78,7 +77,15 @@ export const purchaseOrderSchema = z.object({
   total: apiDecimalSchema,
   lines: z.array(purchaseOrderLineSchema).default([]),
   etag: z.string().optional(),
+  rowVersion: z.string().nullish(),
 });
+
+export const purchaseOrderSchema = purchaseOrderBaseSchema.transform(
+  ({ rowVersion, ...order }) => ({
+    ...order,
+    ...(order.etag || !rowVersion ? {} : { etag: `"${rowVersion}"` }),
+  }),
+);
 
 export type PurchaseOrderRecord = z.infer<typeof purchaseOrderSchema>;
 
@@ -94,6 +101,146 @@ const pagedOrdersSchema = z.object({
   pageSize: z.number().int(),
   totalCount: z.number().int(),
 });
+
+const purchasingReferenceSchema = z.object({
+  id: uuidSchema,
+  number: z.string(),
+  occurredAt: z.string(),
+  status: z.string(),
+});
+
+const detailedOrderSchema = z
+  .object({
+    id: uuidSchema,
+    supplierId: uuidSchema,
+    supplierName: z.string(),
+    deliverToLocationId: uuidSchema,
+    locationName: z.string(),
+    status: z.string(),
+    origin: z.string(),
+    originReferenceId: uuidSchema.nullish(),
+    requiredBy: z.string().nullish(),
+    notes: z.string().nullish(),
+    total: apiDecimalSchema,
+    version: z.string(),
+    lines: z.array(
+      purchaseOrderLineSchema.extend({
+        outstandingQty: apiDecimalSchema,
+        lineTotal: apiDecimalSchema,
+      }),
+    ),
+    history: z.array(z.string()),
+    allowedActions: z.array(z.string()),
+    receipts: z.array(purchasingReferenceSchema),
+    invoices: z.array(purchasingReferenceSchema),
+  })
+  .loose();
+
+const goodsReceiptDetailSchema = z
+  .object({
+    id: uuidSchema,
+    receiptNumber: z.string(),
+    purchaseOrderId: uuidSchema,
+    purchaseOrderNumber: z.string(),
+    supplierId: uuidSchema,
+    supplierName: z.string(),
+    locationId: uuidSchema,
+    locationName: z.string(),
+    receivedAt: z.string(),
+    receivedBy: z.string().nullish(),
+    notes: z.string().nullish(),
+    version: z.string(),
+    lines: z.array(
+      z.object({
+        id: uuidSchema,
+        purchaseOrderLineId: uuidSchema,
+        productId: uuidSchema,
+        productName: z.string(),
+        variantId: uuidSchema.nullish(),
+        batchId: uuidSchema.nullish(),
+        batchNumber: z.string().nullish(),
+        expiresAt: z.string().nullish(),
+        receivedQty: apiDecimalSchema,
+        damagedQty: apiDecimalSchema,
+        acceptedQty: apiDecimalSchema,
+        unitCost: apiDecimalSchema,
+      }),
+    ),
+    invoices: z.array(purchasingReferenceSchema),
+  })
+  .loose();
+
+const supplierInvoiceDetailSchema = z
+  .object({
+    id: uuidSchema,
+    supplierId: uuidSchema,
+    supplierName: z.string(),
+    purchaseOrderId: uuidSchema.nullish(),
+    purchaseOrderNumber: z.string().nullish(),
+    invoiceNumber: z.string(),
+    invoiceDate: z.string(),
+    totalAmount: apiDecimalSchema,
+    hasPriceVariance: z.boolean(),
+    notes: z.string().nullish(),
+    version: z.string(),
+    lines: z.array(
+      z.object({
+        id: uuidSchema,
+        productId: uuidSchema,
+        productName: z.string(),
+        variantId: uuidSchema.nullish(),
+        quantity: apiDecimalSchema,
+        unitPrice: apiDecimalSchema,
+        orderedUnitCost: apiDecimalSchema.nullish(),
+        varianceAmount: apiDecimalSchema,
+        hasVariance: z.boolean(),
+      }),
+    ),
+  })
+  .loose();
+
+const landedCostHistorySchema = z
+  .object({
+    id: uuidSchema,
+    goodsReceiptId: uuidSchema,
+    costType: z.string(),
+    totalAmount: apiDecimalSchema,
+    notes: z.string().nullish(),
+    allocatedBy: z.string().nullish(),
+    allocatedAt: z.string(),
+    version: z.string(),
+    lines: z.array(
+      z.object({
+        id: uuidSchema,
+        goodsReceiptLineId: uuidSchema,
+        productId: uuidSchema,
+        allocatedAmount: apiDecimalSchema,
+        unitCostBefore: apiDecimalSchema,
+        unitCostAfter: apiDecimalSchema,
+      }),
+    ),
+  })
+  .loose();
+
+function pagedSchema<T extends z.ZodType>(item: T) {
+  return z.object({
+    items: z.array(item),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    totalCount: z.number().int(),
+  });
+}
+
+async function parsePurchasingResponse<T extends z.ZodType>(
+  response: Response,
+  schema: T,
+  resource: string,
+): Promise<z.infer<T>> {
+  if (!response.ok) throw new ProblemError(await readProblem(response));
+  const parsed = schema.safeParse(await response.json());
+  if (!parsed.success) throw new ResponseValidationError(resource, parsed.error.issues);
+  return parsed.data;
+}
 
 export async function fetchSuppliers(): Promise<SupplierRecord[]> {
   const response = await authedFetch("/api/v1/suppliers");
@@ -142,7 +289,7 @@ export async function fetchSupplierOrders(supplierId: string) {
   if (!response.ok) throw new Error("Failed to load supplier orders");
   const body: unknown = await response.json();
   if (Array.isArray(body))
-    return z.array(purchaseOrderSchema.partial({ lines: true })).parse(body);
+    return z.array(purchaseOrderBaseSchema.partial({ lines: true })).parse(body);
   return [];
 }
 
@@ -214,6 +361,95 @@ export async function fetchPurchaseOrders(
   return orders.data;
 }
 
+/** Read an authorized saved order detail, including all lines, history, related records and current version. */
+export async function fetchPurchaseOrderDetail(id: string) {
+  const response = await authedFetch(`/api/v1/purchase-orders/${id}`);
+  const detail = await parsePurchasingResponse(
+    response,
+    detailedOrderSchema,
+    "purchase order detail",
+  );
+  return { ...detail, etag: `"${detail.version}"` };
+}
+
+export async function fetchPurchaseOrderReceipts(
+  id: string,
+  query: { page?: number; pageSize?: number } = {},
+) {
+  const params = new URLSearchParams({
+    page: String(Math.max(1, query.page ?? 1)),
+    pageSize: String(clampPageSize(query.pageSize ?? 50)),
+  });
+  const response = await authedFetch(
+    `/api/v1/purchase-orders/${id}/receipts?${params}`,
+  );
+  return parsePurchasingResponse(
+    response,
+    pagedSchema(purchasingReferenceSchema),
+    "purchase order receipts",
+  );
+}
+
+export async function fetchGoodsReceiptDetail(id: string) {
+  const response = await authedFetch(`/api/v1/goods-receipts/${id}`);
+  const detail = await parsePurchasingResponse(
+    response,
+    goodsReceiptDetailSchema,
+    "goods receipt detail",
+  );
+  return { ...detail, etag: `"${detail.version}"` };
+}
+
+export async function fetchSupplierInvoiceDetail(id: string) {
+  const response = await authedFetch(`/api/v1/supplier-invoices/${id}`);
+  const detail = await parsePurchasingResponse(
+    response,
+    supplierInvoiceDetailSchema,
+    "supplier invoice detail",
+  );
+  return { ...detail, etag: `"${detail.version}"` };
+}
+
+export async function fetchSupplierInvoices(
+  query: {
+    purchaseOrderId?: string;
+    supplierId?: string;
+    page?: number;
+    pageSize?: number;
+  } = {},
+) {
+  const params = new URLSearchParams({
+    page: String(Math.max(1, query.page ?? 1)),
+    pageSize: String(clampPageSize(query.pageSize ?? 50)),
+  });
+  if (query.purchaseOrderId) params.set("purchaseOrderId", query.purchaseOrderId);
+  if (query.supplierId) params.set("supplierId", query.supplierId);
+  const response = await authedFetch(`/api/v1/supplier-invoices?${params}`);
+  return parsePurchasingResponse(
+    response,
+    pagedSchema(supplierInvoiceDetailSchema),
+    "supplier invoices",
+  );
+}
+
+export async function fetchLandedCostHistory(
+  goodsReceiptId: string,
+  query: { page?: number; pageSize?: number } = {},
+) {
+  const params = new URLSearchParams({
+    page: String(Math.max(1, query.page ?? 1)),
+    pageSize: String(clampPageSize(query.pageSize ?? 50)),
+  });
+  const response = await authedFetch(
+    `/api/v1/goods-receipts/${goodsReceiptId}/landed-costs?${params}`,
+  );
+  return parsePurchasingResponse(
+    response,
+    pagedSchema(landedCostHistorySchema),
+    "landed cost history",
+  );
+}
+
 export async function createPurchaseOrder(input: {
   supplierId: string;
   deliverToLocationId: string;
@@ -242,7 +478,7 @@ export async function createPurchaseOrder(input: {
     }),
   });
   if (!response.ok) {
-    const problem = await readProblem(response);
+    const problem = await readProblem(response, "POST");
     if (problem.title === "Request failed") {
       problem.title = `Could not create draft order (HTTP ${String(response.status)})`;
     }
@@ -274,6 +510,53 @@ export async function patchPurchaseOrder(
     ...body,
     etag: response.headers.get("ETag") ?? body.etag,
   };
+}
+
+export async function updatePurchaseOrderDraft(
+  id: string,
+  input: {
+    supplierId: string;
+    deliverToLocationId: string;
+    requiredBy?: string | null;
+    notes?: string | null;
+    lines: Array<{
+      productId: string;
+      variantId?: string | null;
+      description: string;
+      orderedQty: string;
+      unitCost: string;
+    }>;
+  },
+  etag: string,
+): Promise<PurchaseOrderRecord> {
+  if (!etag || etag.startsWith("W/"))
+    throw new Error("A current strong purchase-order version is required.");
+  const response = await authedFetch(`/api/v1/purchase-orders/${id}`, {
+    method: "PATCH",
+    headers: { "If-Match": etag },
+    body: JSON.stringify({
+      supplierId: input.supplierId,
+      deliverToLocationId: input.deliverToLocationId,
+      requiredBy: input.requiredBy ?? null,
+      notes: input.notes ?? null,
+      lines: input.lines.map((line) => ({
+        productId: line.productId,
+        variantId: line.variantId ?? null,
+        description: line.description,
+        orderedQty: Number(line.orderedQty),
+        unitCost: Number(line.unitCost),
+      })),
+    }),
+  });
+  if (response.status === 412)
+    throw new Error("Purchase order changed. Reload and review before saving.");
+  const result = await parsePurchasingResponse(
+    response,
+    purchaseOrderSchema,
+    "updated purchase order",
+  );
+  const nextEtag = response.headers.get("ETag") ?? result.etag;
+  return nextEtag ? { ...result, etag: nextEtag } : result;
 }
 
 export async function applyReorderSuggestions(input: {
@@ -438,4 +721,153 @@ export async function allocateLandedCosts(input: {
         .default([]),
     })
     .parse(await response.json());
+}
+
+const operationIdSchema = z.object({
+  result: z.unknown(),
+  version: z.string(),
+  operationId: uuidSchema,
+});
+
+async function guardedPurchasingWrite<T extends z.ZodType>(
+  path: string,
+  body: unknown,
+  resultSchema: T,
+  etag: string,
+  idempotencyKey: string,
+  resource: string,
+) {
+  if (!etag || etag.startsWith("W/"))
+    throw new Error("A current strong record version is required.");
+  if (!idempotencyKey.trim())
+    throw new Error("An operation key is required to safely retry this write.");
+  const response = await authedFetch(path, {
+    method: "POST",
+    headers: { "If-Match": etag, "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(body),
+  });
+  const envelope = await parsePurchasingResponse(response, operationIdSchema, resource);
+  const result = resultSchema.safeParse(envelope.result);
+  if (!result.success) throw new ResponseValidationError(resource, result.error.issues);
+  return {
+    result: result.data,
+    version: envelope.version,
+    etag: `"${envelope.version}"`,
+    operationId: envelope.operationId,
+  };
+}
+
+const receiptWriteResultSchema = z.object({
+  id: uuidSchema,
+  receiptNumber: z.string(),
+  purchaseOrderId: uuidSchema,
+  locationId: uuidSchema,
+  purchaseOrderStatus: z.string(),
+  lines: z.array(z.record(z.string(), z.unknown())).default([]),
+});
+
+const invoiceWriteResultSchema = z.object({
+  id: uuidSchema,
+  invoiceNumber: z.string(),
+  hasPriceVariance: z.boolean(),
+  lines: z
+    .array(
+      z.object({
+        productId: uuidSchema,
+        unitPrice: apiDecimalSchema,
+        orderedUnitCost: apiDecimalSchema.nullish(),
+        hasVariance: z.boolean(),
+      }),
+    )
+    .default([]),
+});
+
+const landedCostWriteResultSchema = z.object({
+  goodsReceiptId: uuidSchema,
+  lines: z
+    .array(
+      z.object({
+        goodsReceiptLineId: uuidSchema,
+        productId: uuidSchema,
+        allocatedAmount: apiDecimalSchema,
+        newUnitCost: apiDecimalSchema,
+      }),
+    )
+    .default([]),
+});
+
+/** Guarded writes require the caller to retain the same key and ETag until this exact operation is resolved. */
+export function recordGoodsReceiptGuarded(
+  input: Parameters<typeof recordGoodsReceipt>[0],
+  etag: string,
+  idempotencyKey: string,
+) {
+  return guardedPurchasingWrite(
+    `/api/v2/purchase-orders/${input.purchaseOrderId}/receipts`,
+    {
+      locationId: input.locationId,
+      notes: input.notes,
+      lines: input.lines,
+    },
+    receiptWriteResultSchema,
+    etag,
+    idempotencyKey,
+    "guarded goods receipt",
+  );
+}
+
+export function closePurchaseOrderShortGuarded(
+  id: string,
+  reason: string,
+  etag: string,
+  idempotencyKey: string,
+) {
+  return guardedPurchasingWrite(
+    `/api/v2/purchase-orders/${id}/close-short`,
+    { reason },
+    purchaseOrderSchema,
+    etag,
+    idempotencyKey,
+    "guarded close-short",
+  );
+}
+
+export function recordSupplierInvoiceGuarded(
+  input: {
+    supplierId: string;
+    purchaseOrderId: string;
+    invoiceNumber: string;
+    invoiceDate: string;
+    lines: Array<{ productId: string; qty: number; unitPrice: number }>;
+  },
+  etag: string,
+  idempotencyKey: string,
+) {
+  return guardedPurchasingWrite(
+    "/api/v2/supplier-invoices",
+    input,
+    invoiceWriteResultSchema,
+    etag,
+    idempotencyKey,
+    "guarded supplier invoice",
+  );
+}
+
+export function allocateLandedCostsGuarded(
+  input: Parameters<typeof allocateLandedCosts>[0],
+  etag: string,
+  idempotencyKey: string,
+) {
+  return guardedPurchasingWrite(
+    `/api/v2/goods-receipts/${input.goodsReceiptId}/landed-costs`,
+    {
+      costType: input.costType,
+      totalAmount: input.totalAmount,
+      notes: input.notes,
+    },
+    landedCostWriteResultSchema,
+    etag,
+    idempotencyKey,
+    "guarded landed-cost allocation",
+  );
 }

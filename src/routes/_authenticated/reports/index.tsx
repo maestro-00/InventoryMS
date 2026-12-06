@@ -8,9 +8,11 @@ import { ReportExportPanel } from "../../../features/reports/exports/export-pane
 import { ReportSchedulesPanel } from "../../../features/reports/schedules/schedules-panel";
 import {
   fetchReport,
+  ReportRequestError,
   type ReportFilter,
   type ReportKind,
 } from "../../../features/reports/api/reports-api";
+import { reportKindName } from "../../../features/reports/standard-reports/report-table";
 import { fetchLocations } from "../../../features/inventory/locations/api/locations-api";
 
 const KINDS: ReportKind[] = ["sales", "profit", "stock", "purchasing", "staff", "tax"];
@@ -82,7 +84,10 @@ function ReportsPage() {
           (report.data as { rows?: Array<{ occurredAt: string; total: string }> })
             .rows ?? []
         ).map((row) => ({
-          label: row.occurredAt.slice(0, 10),
+          label: new Intl.DateTimeFormat(undefined, {
+            month: "short",
+            day: "numeric",
+          }).format(new Date(row.occurredAt)),
           value: Number(row.total),
         }))
       : [];
@@ -90,6 +95,18 @@ function ReportsPage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-4">
       <h1>Reports</h1>
+      <p>
+        Review {reportKindName(kind).toLowerCase()} results for{" "}
+        {filter.from.slice(0, 10)} through {filter.to.slice(0, 10)} at{" "}
+        {locations.data?.find((location) => location.id === filter.locationId)?.name ??
+          (filter.locationId ? "the selected location" : "all permitted locations")}
+        .
+      </p>
+      {locations.isError ? (
+        <p role="alert">
+          Location scope could not be loaded. Review available locations and try again.
+        </p>
+      ) : null}
       <ReportFilters
         kind={kind}
         filter={filter}
@@ -113,7 +130,30 @@ function ReportsPage() {
           })
         }
       />
-      {report.isError ? <p role="alert">Failed to load report.</p> : null}
+      {report.isPending ? <p role="status">Loading report…</p> : null}
+      {report.isError ? (
+        report.error instanceof ReportRequestError && report.error.planRestricted ? (
+          <section role="status" aria-label="Plan restricted report">
+            <h2>This report is not included in your current plan</h2>
+            <p>Report data is unavailable until the plan includes this feature.</p>
+            {session?.role === "Owner" ? (
+              <a href="/settings/billing/plans">Review plans</a>
+            ) : (
+              <p>Contact the business owner to review plan access.</p>
+            )}
+          </section>
+        ) : report.error instanceof ReportRequestError &&
+          report.error.status === 403 ? (
+          <p role="alert">
+            You do not have permission to view this report. Choose another permitted
+            report or ask an administrator for access.
+          </p>
+        ) : (
+          <p role="alert">
+            The report could not be loaded. Review the filters and retry.
+          </p>
+        )
+      ) : null}
       {report.data ? (
         <>
           <StandardReportTable

@@ -1,5 +1,6 @@
 export function BatchReceiptLines({
   requireExpiry = false,
+  labelSuffix,
   batchNumber,
   manufactureDate,
   expiryDate,
@@ -8,6 +9,7 @@ export function BatchReceiptLines({
   onExpiryDateChange,
 }: {
   requireExpiry?: boolean;
+  labelSuffix?: string;
   batchNumber: string;
   manufactureDate: string;
   expiryDate: string;
@@ -15,6 +17,7 @@ export function BatchReceiptLines({
   onManufactureDateChange: (value: string) => void;
   onExpiryDateChange: (value: string) => void;
 }) {
+  const label = (name: string) => `${name}${labelSuffix ? ` — ${labelSuffix}` : ""}`;
   return (
     <fieldset className="space-y-3">
       <legend>Batch lines</legend>
@@ -23,7 +26,7 @@ export function BatchReceiptLines({
         stock never mixes with sellable FEFO inventory.
       </p>
       <label className="block">
-        Batch number
+        {label("Batch number")}
         <input
           name="batchNumber"
           required
@@ -34,7 +37,7 @@ export function BatchReceiptLines({
         />
       </label>
       <label className="block">
-        Manufacture date
+        {label("Manufacture date")}
         <input
           type="date"
           name="manufactureDate"
@@ -45,7 +48,7 @@ export function BatchReceiptLines({
         />
       </label>
       <label className="block">
-        Expiry date
+        {label("Expiry date")}
         <input
           type="date"
           name="expiryDate"

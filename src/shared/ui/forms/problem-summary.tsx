@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { z } from "zod";
 import type { AppProblem } from "../../api/errors/app-problem";
 import { isProblemError } from "../../api/errors/problem-error";
@@ -111,10 +111,12 @@ export function ProblemSummary({
   problem,
   messages,
   title,
+  action,
 }: {
   problem?: AppProblem | null;
   messages?: string[];
   title?: string;
+  action?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const listed = messages ?? (problem ? problemMessages(problem) : []);
@@ -146,6 +148,7 @@ export function ProblemSummary({
             <SupportReference traceId={problem.traceId} />
           </div>
         ) : null}
+        {action ? <div className="mt-3">{action}</div> : null}
       </AlertDescription>
     </Alert>
   );

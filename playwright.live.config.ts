@@ -43,6 +43,14 @@ loadLiveEnvFile();
 
 const inventoryxOrigin =
   process.env.VITE_INVENTORYX_ORIGIN?.trim() || "http://localhost:5291";
+// Playwright loads this config in both its coordinator and worker processes.
+// A port allocated at module evaluation can differ between those loads, so
+// keep the UI origin stable and allow callers to override it when needed.
+const livePort = Number(process.env.LIVE_UI_PORT ?? 4185);
+if (!Number.isInteger(livePort) || livePort < 1 || livePort > 65535) {
+  throw new Error("LIVE_UI_PORT must be a valid TCP port.");
+}
+const liveOrigin = `http://127.0.0.1:${String(livePort)}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -54,7 +62,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   timeout: 120_000,
   use: {
-    baseURL: "http://127.0.0.1:5173",
+    baseURL: liveOrigin,
     trace: "on-first-retry",
     video: "retain-on-failure",
     screenshot: "only-on-failure",
@@ -62,8 +70,8 @@ export default defineConfig({
     ignoreHTTPSErrors: true,
   },
   webServer: {
-    command: `VITE_API_MOCKING=false VITE_E2E_OFFLINE_BRIDGE=true VITE_INVENTORYX_ORIGIN=${inventoryxOrigin} pnpm dev --host 127.0.0.1 --port 5173`,
-    url: "http://127.0.0.1:5173",
+    command: `VITE_API_MOCKING=false VITE_E2E_OFFLINE_BRIDGE=true VITE_INVENTORYX_ORIGIN=${inventoryxOrigin} pnpm dev --host 127.0.0.1 --port ${String(livePort)} --strictPort`,
+    url: liveOrigin,
     reuseExistingServer: false,
     timeout: 120_000,
   },

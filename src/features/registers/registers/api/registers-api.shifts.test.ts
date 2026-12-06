@@ -20,7 +20,7 @@ describe("shift list API", () => {
     let seenStatus: string | null = null;
     server.use(
       http.get("*/api/v1/shifts", ({ request }) => {
-        seenStatus = new URL(request.url).searchParams.get("status");
+        seenStatus = new URL(request.url).searchParams.get("Status");
         return HttpResponse.json([shiftRecord]);
       }),
     );

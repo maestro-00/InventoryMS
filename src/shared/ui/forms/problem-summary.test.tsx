@@ -53,4 +53,14 @@ describe("ProblemSummary", () => {
       "Check the details and try again.",
     );
   });
+
+  it("renders a supplied recovery action", () => {
+    render(
+      <ProblemSummary
+        messages={["Sign in to continue."]}
+        action={<button>Sign in again</button>}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Sign in again" })).toBeInTheDocument();
+  });
 });

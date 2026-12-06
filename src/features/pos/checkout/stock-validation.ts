@@ -16,7 +16,11 @@ type StockPage = {
   totalCount: number;
 };
 
-export type StockIssue = { productId: string; message: string };
+export type StockIssue = { productId: string; variantId?: string; message: string };
+
+export function stockIssueKey(productId: string, variantId?: string) {
+  return `${productId}:${variantId ?? "base"}`;
+}
 
 export class StockValidationError extends Error {
   constructor() {
@@ -52,8 +56,10 @@ export async function checkSaleStock(
             pageSize: 200,
           });
           for (const row of result.items) {
-            // POS lines currently have no variant selector; the server debits the base variant.
-            if (row.productId === line.productId && row.variantId == null) {
+            if (
+              row.productId === line.productId &&
+              row.variantId === (line.variantId ?? null)
+            ) {
               available = available.plus(row.qtyOnHand);
             }
           }
@@ -63,6 +69,7 @@ export async function checkSaleStock(
         const shortage = requested.minus(available);
         return {
           productId: line.productId,
+          ...(line.variantId ? { variantId: line.variantId } : {}),
           message: `${line.productName}: ${available.toString()} available, ${requested.toString()} requested. Reduce the quantity by ${shortage.toString()} or add stock.`,
         };
       }),

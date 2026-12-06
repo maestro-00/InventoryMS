@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { createContext, useContext, type ReactNode } from "react";
 import { useBillingSubscription } from "../../features/billing/api/billing-queries";
 import { formatUtcDateTime } from "../../shared/utils/date-time";
+import { useSession } from "../../shared/auth/session-context";
 
 export interface SubscriptionGateValue {
   readOnly: boolean;
@@ -14,7 +15,8 @@ const SubscriptionGateContext = createContext<SubscriptionGateValue>({
 });
 
 export function SubscriptionGateProvider({ children }: { children: ReactNode }) {
-  const subscription = useBillingSubscription();
+  const { session } = useSession();
+  const subscription = useBillingSubscription({ enabled: session?.role === "Owner" });
   const status = subscription.data?.status ?? null;
   const readOnly =
     subscription.data?.canPerformPaidMutations === false ||
@@ -34,7 +36,9 @@ export function SubscriptionGateProvider({ children }: { children: ReactNode }) 
  */
 export function SubscriptionBanner() {
   const { readOnly, status } = useSubscriptionGate();
-  const subscription = useBillingSubscription();
+  const { session } = useSession();
+  const subscription = useBillingSubscription({ enabled: session?.role === "Owner" });
+  if (session?.role !== "Owner") return null;
   if (!readOnly && status !== "PastDue") return null;
   if (status === "PastDue" && !readOnly) {
     const graceExpiresAt = subscription.data?.graceExpiresAt;

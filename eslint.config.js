@@ -8,6 +8,8 @@ export default tseslint.config(
   {
     ignores: [
       "dist/**",
+      "build/**",
+      "**/*.min.js",
       "coverage/**",
       "test-results/**",
       "playwright-report/**",

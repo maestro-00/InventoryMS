@@ -2,6 +2,13 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { AppProblem } from "../../api/errors/app-problem";
 import { Button } from "../button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "../empty";
 
 export function LoadingState({
   label,
@@ -26,18 +33,27 @@ export function EmptyState({
   title,
   actionLabel,
   onAction,
+  description,
 }: {
   title: string;
-  actionLabel: string;
-  onAction: () => void;
+  actionLabel?: string;
+  onAction?: () => void;
+  description?: string;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3" data-state="empty">
-      <p>{title}</p>
-      <Button type="button" onClick={onAction}>
-        {actionLabel}
-      </Button>
-    </div>
+    <Empty data-state="empty">
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        {description ? <EmptyDescription>{description}</EmptyDescription> : null}
+      </EmptyHeader>
+      {actionLabel && onAction ? (
+        <EmptyContent>
+          <Button type="button" onClick={onAction}>
+            {actionLabel}
+          </Button>
+        </EmptyContent>
+      ) : null}
+    </Empty>
   );
 }
 
@@ -49,12 +65,19 @@ export function FilteredEmptyState({
   onReset: () => void;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3" data-state="filtered-empty">
-      <p>{title}</p>
-      <Button type="button" variant="outline" onClick={onReset}>
-        Clear filters
-      </Button>
-    </div>
+    <Empty data-state="filtered-empty">
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+      </EmptyHeader>
+      <EmptyContent>
+        <EmptyDescription>
+          Try changing or clearing one or more filters.
+        </EmptyDescription>
+        <Button type="button" variant="outline" onClick={onReset}>
+          Clear filters
+        </Button>
+      </EmptyContent>
+    </Empty>
   );
 }
 

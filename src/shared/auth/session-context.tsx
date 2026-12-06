@@ -18,6 +18,7 @@ export interface SessionContextValue {
   accessToken: string | null;
   status: SessionStatus;
   manager: SessionManager;
+  recoveryNotice: string | null;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -58,7 +59,18 @@ export function SessionProvider({
     void manager.restore();
   }, [manager]);
   const value = useMemo(
-    () => ({ session, accessToken, status, manager }),
+    () => ({
+      session,
+      accessToken,
+      status,
+      manager,
+      recoveryNotice:
+        status === "restoring"
+          ? "Checking whether your sign-in can be restored."
+          : status === "anonymous"
+            ? "Your sign-in has ended. Sign in again; offline sale records remain on this device."
+            : null,
+    }),
     [session, accessToken, status, manager],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -70,4 +82,9 @@ export function useSession(): SessionContextValue {
     throw new Error("useSession must be used within SessionProvider");
   }
   return value;
+}
+
+/** Optional access for isolated components that can render without an authenticated shell. */
+export function useOptionalSession(): SessionContextValue | null {
+  return useContext(SessionContext);
 }

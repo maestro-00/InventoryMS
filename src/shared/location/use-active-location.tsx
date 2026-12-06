@@ -11,6 +11,10 @@ import {
 import { lockRegisterAuth } from "../auth/register-auth-store";
 import { clearLocationCaches } from "../api/client/query-scope";
 import {
+  discardUnsavedWorkForLocation,
+  hasUnsavedWorkForLocation,
+} from "../forms/unsaved-work-store";
+import {
   getActiveLocationId,
   initializeActiveLocation,
   resolveActiveLocationId,
@@ -116,13 +120,27 @@ export function LocationSwitcher({
         onValueChange={(next) => {
           if (!session?.tenantId) return;
           if (!locationInScope(next, locationScope)) return;
-          if (blocked) {
+          const hasDirtyWork =
+            activeLocationId !== "" && hasUnsavedWorkForLocation(activeLocationId);
+          if (blocked || hasDirtyWork) {
             confirm({
               title: "Switch location?",
-              description:
-                "You have an active cart or a prepared till for offline sales. The current cart will be cleared and the till will lock.",
-              actionLabel: "Switch location",
+              description: [
+                hasDirtyWork
+                  ? "Unsaved form changes at this location will be discarded."
+                  : null,
+                blocked
+                  ? "The active cart will be cleared and the prepared till will lock."
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" "),
+              actionLabel: hasDirtyWork
+                ? "Discard changes and switch"
+                : "Switch location",
+              cancelLabel: "Stay here",
               onConfirm: () => {
+                if (hasDirtyWork) discardUnsavedWorkForLocation(activeLocationId);
                 switchLocation(next);
               },
               onCancel: onBlockedSwitch,

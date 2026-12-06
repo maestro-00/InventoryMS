@@ -97,15 +97,9 @@ describe("camera scanner", () => {
     expect(decodeOnceFromVideoDevice).toHaveBeenCalled();
   });
 
-  it("uses detector fallback when getUserMedia fails but detector finds a code", async () => {
+  it("offers typed entry when camera access fails", async () => {
     const user = userEvent.setup();
     const onScan = vi.fn();
-    Object.defineProperty(globalThis, "BarcodeDetector", {
-      configurable: true,
-      value: class {
-        detect = vi.fn(() => Promise.resolve([{ rawValue: "FALLBACK-1" }]));
-      },
-    });
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: {
@@ -114,8 +108,8 @@ describe("camera scanner", () => {
     });
     render(<CameraScanner onScan={onScan} />);
     await user.click(screen.getByRole("button", { name: /scan with camera/i }));
-    await vi.waitFor(() => {
-      expect(onScan).toHaveBeenCalledWith("FALLBACK-1");
-    });
+    expect(await screen.findByText(/camera could not start/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/type the barcode/i)).toBeInTheDocument();
+    expect(onScan).not.toHaveBeenCalled();
   });
 });

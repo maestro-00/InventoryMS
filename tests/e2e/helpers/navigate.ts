@@ -18,7 +18,20 @@ export async function navigateApp(page: Page, label: string | RegExp) {
       : scope.getByRole("link", { name: label });
 
   if (await primary.isVisible()) {
-    await navLink(primary).click();
+    const link = navLink(primary);
+    if (await link.count()) {
+      await link.click();
+      return;
+    }
+    if (label === "Opening stock") {
+      await primary.getByRole("link", { name: "Inventory", exact: true }).click();
+      await expect(
+        page.getByRole("heading", { name: "Inventory", exact: true }),
+      ).toBeVisible();
+      await page.getByRole("link", { name: /Opening stock/ }).click();
+      return;
+    }
+    await link.click();
     return;
   }
 

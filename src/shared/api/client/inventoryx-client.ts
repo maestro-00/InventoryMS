@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from "openapi-fetch";
-import type { paths } from "../generated/inventoryx";
+import type { paths as v1Paths } from "../generated/inventoryx";
+import type { paths as v2Paths } from "../generated/inventoryx-v2";
 import { parseAppProblem } from "../errors/app-problem";
 import { sessionManager } from "../../auth/session-manager";
 import {
@@ -7,8 +8,10 @@ import {
   lockRegisterAuth,
 } from "../../auth/register-auth-store";
 import { RETRY_AFTER_REFRESH_HEADER, shouldRefreshAndRetry } from "./authorized-fetch";
+import { inventoryxOrigin } from "./inventoryx-origin";
 
-const origin = import.meta.env.VITE_INVENTORYX_ORIGIN || "http://localhost:5088";
+type InventoryXPaths = v1Paths & v2Paths;
+const origin = inventoryxOrigin;
 
 function runtimeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   // InventoryX sets session cookies on login/register/refresh; credentials must travel
@@ -85,14 +88,14 @@ const authMiddleware: Middleware = {
   },
 };
 
-export const inventoryxClient = createClient<paths>({
+export const inventoryxClient = createClient<InventoryXPaths>({
   baseUrl: origin,
   fetch: runtimeFetch,
 });
 
 inventoryxClient.use(authMiddleware);
 
-export async function readProblem(response: Response) {
+export async function readProblem(response: Response, method?: string) {
   let body: unknown = undefined;
   try {
     body = await response.clone().json();
@@ -101,6 +104,7 @@ export async function readProblem(response: Response) {
   }
   return parseAppProblem({
     status: response.status,
+    ...(method ? { method } : {}),
     body,
     headers: response.headers,
   });

@@ -37,7 +37,7 @@ export function useTenant(): UseQueryResult<TenantResource> {
 }
 
 export function useUpdateTenant(): UseMutationResult<
-  TenantProfile,
+  TenantResource,
   Error,
   { update: TenantUpdate; etag?: string | undefined }
 > {
@@ -51,11 +51,8 @@ export function useUpdateTenant(): UseMutationResult<
       update: TenantUpdate;
       etag?: string | undefined;
     }) => updateTenant(update, etag),
-    onSuccess: (tenant) => {
-      queryClient.setQueryData<TenantResource>(queryKey, (current) => ({
-        tenant,
-        etag: current?.etag,
-      }));
+    onSuccess: (resource) => {
+      queryClient.setQueryData<TenantResource>(queryKey, resource);
     },
   });
 }

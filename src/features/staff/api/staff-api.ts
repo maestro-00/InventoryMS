@@ -1,10 +1,16 @@
+import { inventoryxOrigin } from "../../../shared/api/client/inventoryx-origin";
 import { z } from "zod";
 import { authorizedFetch } from "../../../shared/api/client/authorized-fetch";
 import { clampPageSize, uuidSchema } from "../../../shared/api/client/boundary-schema";
 
-const origin = (
-  import.meta.env.VITE_INVENTORYX_ORIGIN || "http://localhost:5088"
-).replace(/\/$/, "");
+const origin = inventoryxOrigin;
+
+export class InvitationAcceptanceError extends Error {
+  constructor(readonly kind: "expired" | "invalid" | "unavailable") {
+    super(`Invitation acceptance ${kind}`);
+    this.name = "InvitationAcceptanceError";
+  }
+}
 
 function authedFetch(path: string, init?: RequestInit): Promise<Response> {
   return authorizedFetch(`${origin}${path}`, init);
@@ -26,6 +32,10 @@ export const staffUserSchema = z.object({
     z.enum(["Invited", "Active", "Deactivated"]),
   ),
   isOwner: z.boolean().optional(),
+  roleName: z.string().nullish(),
+  capabilities: z.array(z.string()).default([]),
+  allowedActions: z.array(z.string()).default([]),
+  concurrencyStamp: z.string().nullish(),
 });
 
 export type StaffUser = z.infer<typeof staffUserSchema>;
@@ -78,9 +88,18 @@ export async function inviteStaff(input: {
   }
   if (!response.ok) throw new Error("Failed to invite staff");
   const parsed = z
-    .object({ id: z.string(), token: z.string().optional() })
+    .union([
+      z.object({ id: z.string(), token: z.string().optional() }),
+      z.object({ userId: z.string(), inviteToken: z.string().optional() }),
+    ])
     .parse(await response.json());
-  return parsed.token ? { id: parsed.id, token: parsed.token } : { id: parsed.id };
+  return "id" in parsed
+    ? parsed.token
+      ? { id: parsed.id, token: parsed.token }
+      : { id: parsed.id }
+    : parsed.inviteToken
+      ? { id: parsed.userId, token: parsed.inviteToken }
+      : { id: parsed.userId };
 }
 
 export async function acceptInvitation(input: {
@@ -96,16 +115,34 @@ export async function acceptInvitation(input: {
       body: JSON.stringify({ token: input.token, password: input.password }),
     },
   );
-  if (!response.ok) throw new Error("Failed to accept invitation");
+  if (!response.ok) {
+    const kind =
+      response.status === 410 || response.status === 404
+        ? "expired"
+        : response.status === 400 ||
+            response.status === 401 ||
+            response.status === 403 ||
+            response.status === 422
+          ? "invalid"
+          : "unavailable";
+    throw new InvitationAcceptanceError(kind);
+  }
 }
 
 export async function updateStaffUser(
   id: string,
-  input: { roleId?: string; locationScope?: string; status?: string },
+  input: {
+    roleId?: string;
+    locationScope?: string;
+    status?: string;
+    etag?: string | null | undefined;
+  },
 ): Promise<void> {
+  const { etag, ...body } = input;
   const response = await authedFetch(`/api/v1/users/${id}`, {
     method: "PATCH",
-    body: JSON.stringify(input),
+    ...(etag ? { headers: { "If-Match": `W/"${etag}"` } } : {}),
+    body: JSON.stringify(body),
   });
   if (response.status === 409)
     throw new Error("Cannot change sole owner or open-shift user");
@@ -142,7 +179,7 @@ export async function fetchAuditLog(page = 1, pageSize = 50) {
   const response = await authedFetch(`/api/v1/audit-log?${params}`);
   if (!response.ok) throw new Error("Failed to load audit log");
   const body: unknown = await response.json();
-  return z
+  const parsed = z
     .object({
       items: z.array(
         z.object({
@@ -150,9 +187,12 @@ export async function fetchAuditLog(page = 1, pageSize = 50) {
           actor: z.string().nullish(),
           action: z.string(),
           target: z.string().nullish(),
-          reason: z.string().nullish(),
+          targetType: z.string().nullish(),
+          targetId: z.string().nullish(),
+          targetAvailable: z.boolean().optional(),
+          targetPath: z.string().optional(),
+          changes: z.array(z.string()).optional(),
           occurredAt: z.string(),
-          metadata: z.record(z.string(), z.unknown()).nullish(),
         }),
       ),
       page: z.number().int(),
@@ -160,6 +200,17 @@ export async function fetchAuditLog(page = 1, pageSize = 50) {
       totalCount: z.number().int(),
     })
     .parse(body);
+  return {
+    ...parsed,
+    items: parsed.items.map((item) => ({
+      ...item,
+      target:
+        item.target ??
+        (item.targetType && item.targetAvailable === false
+          ? `${item.targetType} record unavailable`
+          : [item.targetType, item.targetId].filter(Boolean).join(" · ") || null),
+    })),
+  };
 }
 
 /** Clear tenant/location-scoped caches after staff scope changes. */

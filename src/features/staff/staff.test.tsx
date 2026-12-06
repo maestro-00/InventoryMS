@@ -56,11 +56,14 @@ describe("staff administration", () => {
     renderWithProviders(<StaffList />);
     await user.type(screen.getByLabelText(/invite email/i), "cashier@kwame.gh");
     await selectRadixOption(user, screen.getByLabelText(/^role$/i), ROLE_ID);
-    expect(screen.getByLabelText(/^role$/i)).toHaveTextContent(/Cashier · Sell/i);
-    await user.click(screen.getByRole("button", { name: /send invitation/i }));
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      /invitation token issued/i,
+    expect(screen.getByLabelText(/^role$/i)).toHaveTextContent(
+      /Cashier · process sales/i,
     );
+    await user.click(screen.getByRole("button", { name: /review invitation/i }));
+    await user.click(
+      screen.getByRole("button", { name: /confirm and send invitation/i }),
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent(/invitation created/i);
     expect(await screen.findByText(/cashier@kwame.gh/i)).toBeInTheDocument();
   });
 
@@ -75,6 +78,7 @@ describe("staff administration", () => {
             roleId: ROLE_ID,
             status: "Active",
             isOwner: true,
+            allowedActions: ["deactivate"],
           },
         ]),
       ),
@@ -158,7 +162,7 @@ describe("staff administration", () => {
               actor: "owner@kwame.gh",
               action: "UserInvited",
               target: "cashier@kwame.gh",
-              reason: "Onboarding",
+              changes: ["Onboarding"],
               occurredAt: "2026-08-13T12:00:00.000Z",
             },
           ],
@@ -169,7 +173,7 @@ describe("staff administration", () => {
       ),
     );
     renderWithProviders(<AuditLogPanel />);
-    expect(await screen.findByText(/userinvited/i)).toBeInTheDocument();
+    expect(await screen.findByText(/user invited/i)).toBeInTheDocument();
     expect(screen.getByText(/onboarding/i)).toBeInTheDocument();
   });
 });

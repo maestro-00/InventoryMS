@@ -12,6 +12,8 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        success: "bg-success text-success-foreground hover:bg-success/90",
+        warning: "bg-warning text-warning-foreground hover:bg-warning/90",
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
@@ -20,7 +22,7 @@ const buttonVariants = cva(
       },
       size: {
         default: "min-h-touch h-11 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
+        sm: "min-h-touch h-auto rounded-md px-3 py-2",
         lg: "h-12 rounded-md px-8",
         icon: "size-touch",
       },

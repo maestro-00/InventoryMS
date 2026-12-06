@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { inventoryxClient } from "../../../../shared/api/client/inventoryx-client";
-import { parseValue } from "../../../../shared/api/client/api-result";
+import { parseResource, parseValue } from "../../../../shared/api/client/api-result";
 import {
-  apiQuantitySchema,
   clampPageSize,
   toApiNullish,
   toApiNumber,
@@ -10,91 +9,144 @@ import {
 } from "../../../../shared/api/client/boundary-schema";
 import { quantityStringSchema } from "../../../../shared/money/decimal";
 
-export const transferLineSchema = z.object({
+const transferLineSchema = z.object({
   id: uuidSchema,
   productId: uuidSchema,
-  productName: z.string().nullish(),
-  qtyDispatched: apiQuantitySchema,
-  qtyReceived: apiQuantitySchema.nullish(),
+  variantId: uuidSchema.nullish(),
+  batchId: uuidSchema.nullish(),
+  quantityDispatched: z.number(),
+  cumulativeQuantityReceived: z.number(),
+  outstandingQuantity: z.number(),
 });
 
-export const transferSchema = z.object({
+const transferDetailSchema = z.object({
   id: uuidSchema,
+  fromLocationId: uuidSchema,
+  toLocationId: uuidSchema,
   status: z.string(),
+  protocolVersion: z.string(),
+  version: z.string(),
   discrepancyReason: z.string().nullish(),
-  fromLocationId: uuidSchema.nullish(),
-  toLocationId: uuidSchema.nullish(),
-  lines: z.array(transferLineSchema).default([]),
+  finalShortage: z.boolean(),
+  legacySummary: z.boolean(),
+  createdAt: z.string(),
+  lines: z.array(transferLineSchema),
 });
 
-export type TransferRecord = z.infer<typeof transferSchema>;
-
-const transferResultSchema = z.object({
+const transferSummarySchema = z.object({
   id: uuidSchema,
+  fromLocationId: uuidSchema,
+  toLocationId: uuidSchema,
   status: z.string(),
+  protocolVersion: z.string(),
+  version: z.string(),
+  finalShortage: z.boolean(),
+  createdAt: z.string(),
+  lineCount: z.number(),
+  totalDispatched: z.number(),
+  totalReceived: z.number(),
+  totalOutstanding: z.number(),
+});
+
+const transferReceiptLineSchema = z.object({
+  transferLineId: uuidSchema,
+  productId: uuidSchema,
+  variantId: uuidSchema.nullish(),
+  batchId: uuidSchema.nullish(),
+  quantityReceived: z.number(),
+  outstandingQuantityAfter: z.number(),
   discrepancyReason: z.string().nullish(),
 });
 
-const pagedTransfersSchema = z.object({
-  items: z.array(transferSchema),
-  page: z.number().int(),
-  pageSize: z.number().int(),
-  totalCount: z.number().int(),
+export const transferReceiptSchema = z.object({
+  id: uuidSchema,
+  operationId: uuidSchema,
+  clientOperationId: z.string(),
+  receivedAt: z.string(),
+  receivedBy: z.string().nullish(),
+  discrepancyReason: z.string().nullish(),
+  isFinal: z.boolean(),
+  finalShortage: z.boolean(),
+  expectedTransferVersion: z.string(),
+  resultingTransferVersion: z.string(),
+  lines: z.array(transferReceiptLineSchema),
 });
 
-/**
- * Live InventoryX only exposes transfer commands (create/dispatch/receive) — no list or
- * detail GET. Keep a session cache so the UI and follow-up commands can still resolve
- * line ids and location context from earlier mutations.
- */
+const pagedSchema = <T extends z.ZodType>(item: T) =>
+  z.object({
+    items: z.array(item),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    totalCount: z.number().int(),
+    totalPages: z.number().int().optional(),
+    hasNext: z.boolean().optional(),
+    hasPrevious: z.boolean().optional(),
+  });
+
+export type TransferLineRecord = z.infer<typeof transferLineSchema>;
+export type TransferRecord = z.infer<typeof transferDetailSchema>;
+export type TransferSummary = z.infer<typeof transferSummarySchema>;
+export type TransferReceipt = z.infer<typeof transferReceiptSchema>;
+export type Paged<T> = {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages?: number | undefined;
+  hasNext?: boolean | undefined;
+  hasPrevious?: boolean | undefined;
+};
+
 const transferCache = new Map<string, TransferRecord>();
+const outstandingOperationKeys = new Map<string, string>();
+const operationKey = (scope: string, supplied?: string) => {
+  if (supplied) return supplied;
+  const existing = outstandingOperationKeys.get(scope);
+  if (existing) return existing;
+  const key = crypto.randomUUID();
+  outstandingOperationKeys.set(scope, key);
+  return key;
+};
 
-function rememberTransfer(record: TransferRecord): TransferRecord {
+function saveRecord(value: TransferRecord, etag?: string): TransferRecord {
+  const record = { ...value, version: etag ?? `"${value.version}"` };
   transferCache.set(record.id, record);
   return record;
 }
 
-function mergeTransferResult(
-  result: z.infer<typeof transferResultSchema>,
-  seed?: Partial<TransferRecord>,
-): TransferRecord {
-  const previous = transferCache.get(result.id);
-  return transferSchema.parse({
-    id: result.id,
-    status: result.status,
-    discrepancyReason:
-      result.discrepancyReason ??
-      seed?.discrepancyReason ??
-      previous?.discrepancyReason ??
-      null,
-    fromLocationId: seed?.fromLocationId ?? previous?.fromLocationId ?? null,
-    toLocationId: seed?.toLocationId ?? previous?.toLocationId ?? null,
-    lines: seed?.lines ?? previous?.lines ?? [],
-  });
+function parseTransfer(
+  outcome: Parameters<typeof parseResource<TransferRecord>>[0],
+  label: string,
+) {
+  const parsed = parseResource(outcome, transferDetailSchema, label);
+  return saveRecord(parsed.value, parsed.etag);
 }
 
 export const createTransferInputSchema = z.object({
-  fromLocationId: z.string().min(1),
-  toLocationId: z.string().min(1),
+  fromLocationId: uuidSchema,
+  toLocationId: uuidSchema,
   lines: z
     .array(
       z.object({
-        productId: z.string().min(1),
+        productId: uuidSchema,
         quantity: quantityStringSchema,
-        variantId: z.string().optional(),
-        batchId: z.string().optional(),
+        variantId: uuidSchema.optional(),
+        batchId: uuidSchema.optional(),
       }),
     )
     .min(1),
 });
-
 export type CreateTransferInput = z.input<typeof createTransferInputSchema>;
 
 export async function createTransfer(
   input: CreateTransferInput,
+  idempotencyKey?: string,
 ): Promise<TransferRecord> {
   const parsed = createTransferInputSchema.parse(input);
-  const outcome = await inventoryxClient.POST("/api/v1/transfers", {
+  const scope = `create:${parsed.fromLocationId}:${parsed.toLocationId}:${JSON.stringify(parsed.lines)}`;
+  const key = operationKey(scope, idempotencyKey);
+  const outcome = await inventoryxClient.POST("/api/v2/transfers", {
+    params: { header: { "Idempotency-Key": key } },
     body: {
       fromLocationId: parsed.fromLocationId,
       toLocationId: parsed.toLocationId,
@@ -106,104 +158,117 @@ export async function createTransfer(
       })),
     },
   });
-  const result = parseValue(outcome, transferResultSchema, "Transfer");
-  return rememberTransfer(
-    mergeTransferResult(result, {
-      fromLocationId: parsed.fromLocationId,
-      toLocationId: parsed.toLocationId,
-      lines: parsed.lines.map((line) => ({
-        id: crypto.randomUUID(),
-        productId: line.productId,
-        qtyDispatched: line.quantity,
-        qtyReceived: null,
-      })),
-    }),
-  );
+  const record = parseTransfer(outcome, "Create transfer");
+  outstandingOperationKeys.delete(scope);
+  return record;
 }
 
-export function fetchTransfers(
+export async function fetchTransfers(
   query: {
     status?: string;
     page?: number;
     pageSize?: number;
   } = {},
-): Promise<z.infer<typeof pagedTransfersSchema>> {
+): Promise<Paged<TransferSummary>> {
   const page = Math.max(1, Math.trunc(query.page ?? 1));
   const pageSize = clampPageSize(query.pageSize ?? 50);
-  let items = [...transferCache.values()];
-  if (query.status) {
-    items = items.filter((transfer) => transfer.status === query.status);
-  }
-  const totalCount = items.length;
-  const start = (page - 1) * pageSize;
-  return Promise.resolve(
-    pagedTransfersSchema.parse({
-      items: items.slice(start, start + pageSize),
-      page,
-      pageSize,
-      totalCount,
-    }),
-  );
+  const outcome = await inventoryxClient.GET("/api/v2/transfers", {
+    params: {
+      query: { page, pageSize, ...(query.status ? { Status: query.status } : {}) },
+    },
+  });
+  return parseValue(outcome, pagedSchema(transferSummarySchema), "Transfers");
 }
 
-export function fetchTransfer(id: string): Promise<TransferRecord> {
-  const cached = transferCache.get(id);
-  if (!cached) {
-    return Promise.reject(
-      new Error(
-        "Transfer detail is unavailable: InventoryX does not expose GET /api/v1/transfers/{id}",
-      ),
-    );
-  }
-  return Promise.resolve(cached);
-}
-
-export async function dispatchTransfer(id: string): Promise<TransferRecord> {
-  const outcome = await inventoryxClient.POST("/api/v1/transfers/{id}/dispatch", {
+export async function fetchTransfer(id: string): Promise<TransferRecord> {
+  const outcome = await inventoryxClient.GET("/api/v2/transfers/{id}", {
     params: { path: { id } },
   });
-  const result = parseValue(outcome, transferResultSchema, "Dispatch transfer");
-  return rememberTransfer(mergeTransferResult(result));
+  return parseTransfer(outcome, "Transfer detail");
+}
+
+export async function dispatchTransfer(
+  id: string,
+  version?: string,
+  idempotencyKey?: string,
+): Promise<TransferRecord> {
+  const expected = version ?? (await fetchTransfer(id)).version;
+  const scope = `dispatch:${id}:${expected}`;
+  const key = operationKey(scope, idempotencyKey);
+  const outcome = await inventoryxClient.POST("/api/v2/transfers/{id}/dispatch", {
+    params: { path: { id }, header: { "If-Match": expected, "Idempotency-Key": key } },
+  });
+  const record = parseTransfer(outcome, "Dispatch transfer");
+  outstandingOperationKeys.delete(scope);
+  return record;
+}
+
+export async function cancelTransfer(
+  id: string,
+  version?: string,
+  idempotencyKey?: string,
+): Promise<TransferRecord> {
+  const expected = version ?? (await fetchTransfer(id)).version;
+  const scope = `cancel:${id}:${expected}`;
+  const key = operationKey(scope, idempotencyKey);
+  const outcome = await inventoryxClient.POST("/api/v2/transfers/{id}/cancel", {
+    params: { path: { id }, header: { "If-Match": expected, "Idempotency-Key": key } },
+  });
+  const record = parseTransfer(outcome, "Cancel transfer");
+  outstandingOperationKeys.delete(scope);
+  return record;
 }
 
 export const receiveTransferInputSchema = z.object({
   lines: z
     .array(
       z.object({
-        lineId: z.string().min(1),
+        lineId: uuidSchema,
         quantityReceived: quantityStringSchema,
+        discrepancyReason: z.string().optional(),
       }),
     )
     .min(1),
+  isFinal: z.boolean().default(false),
   discrepancyReason: z.string().optional(),
 });
-
 export type ReceiveTransferInput = z.input<typeof receiveTransferInputSchema>;
 
 export async function receiveTransfer(
   id: string,
   input: ReceiveTransferInput,
+  version?: string,
+  idempotencyKey?: string,
 ): Promise<TransferRecord> {
   const parsed = receiveTransferInputSchema.parse(input);
-  const outcome = await inventoryxClient.POST("/api/v1/transfers/{id}/receive", {
-    params: { path: { id } },
+  const expected = version ?? (await fetchTransfer(id)).version;
+  const scope = `receipt:${id}:${expected}:${JSON.stringify(parsed)}`;
+  const key = operationKey(scope, idempotencyKey);
+  const outcome = await inventoryxClient.POST("/api/v2/transfers/{id}/receipts", {
+    params: { path: { id }, header: { "If-Match": expected, "Idempotency-Key": key } },
     body: {
       lines: parsed.lines.map((line) => ({
         lineId: line.lineId,
         quantityReceived: toApiNumber(line.quantityReceived),
+        discrepancyReason: toApiNullish(line.discrepancyReason),
       })),
+      isFinal: parsed.isFinal,
       discrepancyReason: toApiNullish(parsed.discrepancyReason),
     },
   });
-  const result = parseValue(outcome, transferResultSchema, "Receive transfer");
-  const previous = transferCache.get(id);
-  const receivedByLine = new Map(
-    parsed.lines.map((line) => [line.lineId, line.quantityReceived]),
-  );
-  const lines =
-    previous?.lines.map((line) => {
-      const qtyReceived = receivedByLine.get(line.id);
-      return qtyReceived === undefined ? line : { ...line, qtyReceived };
-    }) ?? [];
-  return rememberTransfer(mergeTransferResult(result, { lines }));
+  const record = parseTransfer(outcome, "Receive transfer");
+  outstandingOperationKeys.delete(scope);
+  return record;
+}
+
+export async function fetchTransferReceipts(
+  id: string,
+  query: { page?: number; pageSize?: number } = {},
+): Promise<Paged<TransferReceipt>> {
+  const page = Math.max(1, Math.trunc(query.page ?? 1));
+  const pageSize = clampPageSize(query.pageSize ?? 50);
+  const outcome = await inventoryxClient.GET("/api/v2/transfers/{id}/receipts", {
+    params: { path: { id }, query: { TransferId: id, page, pageSize } },
+  });
+  return parseValue(outcome, pagedSchema(transferReceiptSchema), "Transfer receipts");
 }

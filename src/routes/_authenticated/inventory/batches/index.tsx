@@ -37,6 +37,7 @@ function BatchesPage() {
         onHorizonChange={setHorizonDays}
       />
       <BatchList
+        onTrace={setSelectedBatchId}
         batches={(batches.data ?? []).map((batch) => {
           const row: {
             id: string;

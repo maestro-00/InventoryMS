@@ -104,4 +104,19 @@ describe("authorizedFetch", () => {
     expect(response.status).toBe(401);
     expect(refreshCalls).toBe(0);
   });
+
+  it("resolves relative v2 paths against the configured API origin", async () => {
+    vi.stubEnv("VITE_INVENTORYX_ORIGIN", "https://inventoryx.test/");
+    vi.resetModules();
+    const { authorizedFetch: configuredFetch } = await import("./authorized-fetch");
+    let seenUrl = "";
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      seenUrl = input instanceof Request ? input.url : String(input);
+      return Promise.resolve(new Response(null, { status: 200 }));
+    });
+
+    await configuredFetch("/api/v2/stock/adjustments");
+
+    expect(seenUrl).toBe("https://inventoryx.test/api/v2/stock/adjustments");
+  });
 });

@@ -20,7 +20,54 @@ const REGISTER_ID = "88888888-8888-4888-8888-888888888888";
 const SHIFT_ID = "99999999-9999-4999-8999-999999999999";
 const SALE_ID = "a9999999-9999-4999-8999-999999999999";
 const RECEIPT_ID = "e9999999-9999-4999-8999-999999999999";
+const NOTIFICATION_TYPES = [
+  "LowStock",
+  "OutOfStock",
+  "ExpiringStock",
+  "PoReceived",
+  "PoOverdue",
+  "TransferAwaitingReceipt",
+  "LargeDiscount",
+  "LargeRefund",
+  "TillVariance",
+  "UnusualVoids",
+  "NegativeStock",
+  "BillingFailure",
+  "StockConflict",
+  "DailyDigest",
+  "WeeklyDigest",
+];
+const NOTIFICATION_CHANNELS = ["InApp", "Email", "Push", "Sms"];
+const notificationTypeNumber = (value: string) =>
+  Math.max(0, NOTIFICATION_TYPES.indexOf(value));
+const notificationChannelNumber = (value: string) =>
+  Math.max(0, NOTIFICATION_CHANNELS.indexOf(value));
 let mockLoginRole = "Owner";
+let uxLargeCatalogEnabled = false;
+
+function stressCatalogProduct(index: number): Record<string, unknown> {
+  const number = index + 1;
+  return {
+    id: `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`,
+    name: `Stress product ${String(number)}`,
+    description: null,
+    sku: `STRESS-${String(number).padStart(6, "0")}`,
+    barcode: `900${String(number).padStart(10, "0")}`,
+    categoryId: CATEGORY_ID,
+    unitOfMeasure: "Each",
+    allowFractional: false,
+    sellingPrice: 10,
+    costPrice: 6,
+    taxTreatmentCode: "GH-STD",
+    trackingMode: "Simple",
+    status: "Active",
+    reorderPoint: null,
+    reorderQuantity: null,
+    leadTimeDays: null,
+    variantAttributes: [],
+    variants: [],
+  };
+}
 
 export function setMockLoginRole(role: "Owner" | "Staff"): void {
   mockLoginRole = role;
@@ -60,14 +107,21 @@ interface ScenarioState {
     isActive: boolean;
   }[];
   registers: { id: string; locationId: string; name: string; isActive: boolean }[];
+  shifts: Record<string, unknown>[];
+  shiftCashMovements: Record<string, unknown>[];
   products: Record<string, unknown>[];
   qtyOnHand: number;
   qtyInTransit: number;
+  stockVersion: string;
   sales: Record<string, unknown>[];
+  afterSaleOperations: Record<string, Record<string, unknown>>;
   held: Record<string, unknown>[];
   favouritesJson: string;
   movements: Record<string, unknown>[];
   transfers: Record<string, unknown>[];
+  v2Transfers: Array<Record<string, unknown>>;
+  v2Receipts: Record<string, Record<string, unknown>[]>;
+  v2Counts: Array<Record<string, unknown>>;
   counts: Record<string, unknown>[];
   pendingAdjustmentId: string | null;
   suppliers: Array<{
@@ -121,6 +175,11 @@ interface ScenarioState {
     isRead: boolean;
     lastRaisedAt: string;
     resolvedAt: string | null;
+    severity?: string;
+    targetKind?: string | null;
+    targetId?: string | null;
+    targetPath?: string | null;
+    fallbackMessage?: string | null;
   }>;
   notificationPreferences: Array<{
     type: string;
@@ -136,6 +195,9 @@ interface ScenarioState {
     recipients: string[];
     nextRunAt: string;
     isActive: boolean;
+    isEnabled?: boolean;
+    version?: number;
+    timeZoneId?: string;
   }>;
   exportJobs: Record<
     string,
@@ -149,6 +211,9 @@ interface ScenarioState {
     locationScope: string | null;
     status: string;
     isOwner: boolean;
+    roleName?: string;
+    capabilities?: string[];
+    allowedActions?: string[];
   }>;
   roles: Array<{
     id: string;
@@ -172,14 +237,21 @@ const state: ScenarioState = {
   checklist: {},
   locations: [],
   registers: [],
+  shifts: [],
+  shiftCashMovements: [],
   products: [],
   qtyOnHand: 0,
   qtyInTransit: 0,
+  stockVersion: "1",
   sales: [],
+  afterSaleOperations: {},
   held: [],
   favouritesJson: "{}",
   movements: [],
   transfers: [],
+  v2Transfers: [],
+  v2Receipts: {},
+  v2Counts: [],
   counts: [],
   pendingAdjustmentId: null,
   suppliers: [
@@ -204,6 +276,27 @@ const state: ScenarioState = {
       isRead: false,
       lastRaisedAt: new Date().toISOString(),
       resolvedAt: null,
+      severity: "Warning",
+      targetKind: null,
+      targetId: null,
+      targetPath: "https://example.invalid/unsafe",
+      fallbackMessage: "This alert's original item is unavailable.",
+    },
+    {
+      id: "b2222222-2222-4222-8222-222222222222",
+      type: "StockConflict",
+      channel: "InApp",
+      title: "Sale conflict",
+      message: "Review the sale",
+      occurrences: 1,
+      isRead: false,
+      lastRaisedAt: new Date().toISOString(),
+      resolvedAt: null,
+      severity: "Critical",
+      targetKind: "Sale",
+      targetId: SALE_ID,
+      targetPath: `/sales/${SALE_ID}`,
+      fallbackMessage: null,
     },
   ],
   notificationPreferences: [
@@ -223,6 +316,21 @@ const state: ScenarioState = {
       locationScope: null,
       status: "Active",
       isOwner: true,
+      roleName: "Owner",
+      capabilities: ["ManageUsers", "ViewReports", "ViewProfit"],
+      allowedActions: [],
+    },
+    {
+      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      email: "cashier@kwame.gh",
+      name: "Ama Mensah",
+      roleId: "22222222-aaaa-4222-8222-222222222222",
+      locationScope: null,
+      status: "Invited",
+      isOwner: false,
+      roleName: "Cashier",
+      capabilities: ["Sell", "Refund"],
+      allowedActions: ["revokeInvitation"],
     },
   ],
   roles: [
@@ -275,10 +383,39 @@ function tenant() {
   };
 }
 
-function sale(qty: number) {
-  const unitPrice = 10;
-  const subtotal = unitPrice * qty;
-  const taxTotal = Number((subtotal * 0.15).toFixed(2));
+function sale(qty: number, requestedLines?: { qty: string; productId: string }[]) {
+  const lines = (
+    requestedLines?.length
+      ? requestedLines
+      : [{ qty: String(qty), productId: PRODUCT_ID }]
+  ).map((requested, index) => {
+    const product = state.products.find((item) => item["id"] === requested.productId);
+    const lineQty = Number(requested.qty);
+    const unitPrice = Number(product?.["sellingPrice"] ?? 10);
+    const subtotal = unitPrice * lineQty;
+    const taxTotal = Number((subtotal * 0.15).toFixed(2));
+    return {
+      id: index === 0 ? "d9999999-9999-4999-8999-999999999999" : crypto.randomUUID(),
+      productId: requested.productId,
+      variantId: null,
+      batchId: null,
+      productName:
+        typeof product?.["name"] === "string" ? product["name"] : "Sugar 1kg",
+      qty: lineQty,
+      qtyReturned: 0,
+      qtyReturnable: lineQty,
+      unitPrice,
+      lineDiscount: 0,
+      taxAmount: taxTotal,
+      lineTotal: subtotal + taxTotal,
+      taxComponents: JSON.stringify([{ name: "VAT", amount: taxTotal }]),
+      note: null,
+      allowedActions: ["return", "exchange", "void"],
+      blockerCodes: [],
+    };
+  });
+  const subtotal = lines.reduce((total, item) => total + item.unitPrice * item.qty, 0);
+  const taxTotal = lines.reduce((total, item) => total + item.taxAmount, 0);
   return {
     id: SALE_ID,
     clientSaleId: "b9999999-9999-4999-8999-999999999999",
@@ -287,6 +424,7 @@ function sale(qty: number) {
     shiftId: SHIFT_ID,
     cashierId: "owner@kwame.gh",
     status: "Completed",
+    version: "sale-version-1",
     subtotal,
     discountTotal: 0,
     taxTotal,
@@ -294,22 +432,7 @@ function sale(qty: number) {
     changeDue: 2,
     stockConflictFlag: false,
     occurredAt: new Date().toISOString(),
-    lines: [
-      {
-        id: "d9999999-9999-4999-8999-999999999999",
-        productId: PRODUCT_ID,
-        variantId: null,
-        batchId: null,
-        productName: "Sugar 1kg",
-        qty,
-        unitPrice,
-        lineDiscount: 0,
-        taxAmount: taxTotal,
-        lineTotal: subtotal + taxTotal,
-        taxComponents: '[{"name":"VAT","amount":3}]',
-        note: null,
-      },
-    ],
+    lines,
     payments: [{ tender: "Cash", amount: 25, reference: null }],
   };
 }
@@ -319,19 +442,229 @@ export function resetUs1Scenario(): void {
   state.checklist = {};
   state.locations = [];
   state.registers = [];
+  state.shifts = [];
+  state.shiftCashMovements = [];
   state.products = [];
   state.qtyOnHand = 0;
   state.qtyInTransit = 0;
+  state.stockVersion = "1";
   state.sales = [];
+  state.afterSaleOperations = {};
   state.held = [];
   state.favouritesJson = "{}";
   state.movements = [];
   state.transfers = [];
+  state.v2Transfers = [];
+  state.v2Receipts = {};
+  state.v2Counts = [];
   state.counts = [];
   state.pendingAdjustmentId = null;
 }
 
+function v2TransferSummary(transfer: Record<string, unknown>): Record<string, unknown> {
+  const lines = transfer["lines"] as Array<Record<string, unknown>>;
+  return {
+    id: transfer["id"],
+    fromLocationId: transfer["fromLocationId"],
+    toLocationId: transfer["toLocationId"],
+    status: transfer["status"],
+    protocolVersion: transfer["protocolVersion"],
+    version: transfer["version"],
+    finalShortage: transfer["finalShortage"],
+    createdAt: transfer["createdAt"],
+    lineCount: lines.length,
+    totalDispatched: lines.reduce(
+      (sum, line) => sum + Number(line["quantityDispatched"]),
+      0,
+    ),
+    totalReceived: lines.reduce(
+      (sum, line) => sum + Number(line["cumulativeQuantityReceived"]),
+      0,
+    ),
+    totalOutstanding: lines.reduce(
+      (sum, line) => sum + Number(line["outstandingQuantity"]),
+      0,
+    ),
+  };
+}
+
+function etaggedTransfer(transfer: Record<string, unknown>, status = 200) {
+  return HttpResponse.json(transfer, {
+    status,
+    headers: { ETag: `"${String(transfer["version"])}"` },
+  });
+}
+
+function countSummary(count: Record<string, unknown>): Record<string, unknown> {
+  return {
+    id: count["id"],
+    locationId: count["locationId"],
+    scope: count["scope"],
+    status: count["status"],
+    openedAt: count["openedAt"],
+    totalLines: count["totalLines"],
+    countedLines: count["countedLines"],
+    version: count["version"],
+  };
+}
+
+function etaggedCount(count: Record<string, unknown>, status = 200) {
+  return HttpResponse.json(count, {
+    status,
+    headers: { ETag: `"${String(count["version"])}"` },
+  });
+}
+
+const US8_TEST_STATE_KEY = "__inventoryms_us8_test_state";
+function persistUs8TestState() {
+  if (typeof localStorage === "undefined") return;
+  localStorage.setItem(
+    US8_TEST_STATE_KEY,
+    JSON.stringify({
+      locations: state.locations,
+      products: state.products,
+      qtyOnHand: state.qtyOnHand,
+      qtyInTransit: state.qtyInTransit,
+      stockVersion: state.stockVersion,
+      v2Counts: state.v2Counts,
+      v2Transfers: state.v2Transfers,
+      v2Receipts: state.v2Receipts,
+    }),
+  );
+}
+
+function restoreUs8TestState() {
+  if (typeof localStorage === "undefined") return;
+  try {
+    const raw = localStorage.getItem(US8_TEST_STATE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw) as Partial<ScenarioState>;
+    if (saved.locations) state.locations = saved.locations;
+    if (saved.products) state.products = saved.products;
+    if (typeof saved.qtyOnHand === "number") state.qtyOnHand = saved.qtyOnHand;
+    if (typeof saved.qtyInTransit === "number") state.qtyInTransit = saved.qtyInTransit;
+    if (typeof saved.stockVersion === "string") state.stockVersion = saved.stockVersion;
+    if (saved.v2Counts) state.v2Counts = saved.v2Counts;
+    if (saved.v2Transfers) state.v2Transfers = saved.v2Transfers;
+    if (saved.v2Receipts) state.v2Receipts = saved.v2Receipts;
+  } catch {
+    localStorage.removeItem(US8_TEST_STATE_KEY);
+  }
+}
+
 export const us1ScenarioHandlers = [
+  http.post("*/__test__/ux/seed-large-catalog", () => {
+    uxLargeCatalogEnabled = true;
+    return HttpResponse.json({ seeded: true, totalCount: 100_000, pageSize: 50 });
+  }),
+  http.post("*/__test__/ux/reset-large-catalog", () => {
+    uxLargeCatalogEnabled = false;
+    return HttpResponse.json({ reset: true });
+  }),
+  http.post("*/__test__/us8/seed-large-count", () => {
+    const id = "88888888-8888-4888-8888-888888888888";
+    const count: Record<string, unknown> = {
+      id,
+      locationId: LOCATION_ID,
+      scope: "Full",
+      status: "Open",
+      openedAt: new Date().toISOString(),
+      submittedAt: null,
+      approvedAt: null,
+      reviewerReason: null,
+      totalLines: 100_000,
+      countedLines: 0,
+      uncountedExamples: [
+        {
+          lineId: "00000000-0000-4000-8000-000000000001",
+          productId: PRODUCT_ID,
+          productName: "Stress product 1",
+          sku: "STRESS-1",
+        },
+      ],
+      version: "1",
+      lines: [],
+      largeCount: true,
+    };
+    state.v2Counts = [
+      count,
+      ...state.v2Counts.filter((existing) => existing["id"] !== id),
+    ];
+    persistUs8TestState();
+    return HttpResponse.json({ seeded: true, id });
+  }),
+  http.post("*/__test__/us8/seed", () => {
+    uxLargeCatalogEnabled = false;
+    state.locations = [
+      {
+        id: LOCATION_ID,
+        name: "Main Shop",
+        address: "Accra",
+        kind: "Shop",
+        isActive: true,
+      },
+      {
+        id: LOCATION_B_ID,
+        name: "Warehouse",
+        address: "Tema",
+        kind: "Warehouse",
+        isActive: true,
+      },
+    ];
+    state.products = [
+      {
+        id: PRODUCT_ID,
+        name: "Sugar 1kg",
+        description: null,
+        sku: "SUG-001",
+        barcode: "1234567890123",
+        categoryId: CATEGORY_ID,
+        unitOfMeasure: "Each",
+        allowFractional: false,
+        sellingPrice: 8,
+        costPrice: 6,
+        taxTreatmentCode: "GH-STD",
+        trackingMode: "Simple",
+        status: "Active",
+        reorderPoint: 5,
+        reorderQuantity: 20,
+        leadTimeDays: 3,
+        variantAttributes: [],
+        variants: [],
+      },
+      {
+        id: "77777777-7777-4777-8777-777777777777",
+        name: "Rice 5kg",
+        description: null,
+        sku: "RIC-005",
+        barcode: "1234567890124",
+        categoryId: CATEGORY_ID,
+        unitOfMeasure: "Each",
+        allowFractional: false,
+        sellingPrice: 45,
+        costPrice: 35,
+        taxTreatmentCode: "GH-STD",
+        trackingMode: "Simple",
+        status: "Active",
+        reorderPoint: 3,
+        reorderQuantity: 10,
+        leadTimeDays: 3,
+        variantAttributes: [],
+        variants: [],
+      },
+    ];
+    state.qtyOnHand = 10;
+    state.qtyInTransit = 0;
+    state.stockVersion = "1";
+    persistUs8TestState();
+    return HttpResponse.json({ seeded: true });
+  }),
+  http.post("*/__test__/us8/bump-stock-version", () => {
+    restoreUs8TestState();
+    state.stockVersion = String(Number(state.stockVersion) + 1);
+    persistUs8TestState();
+    return HttpResponse.json({ version: state.stockVersion });
+  }),
   http.post("*/api/v1/auth/register", () =>
     HttpResponse.json(
       {
@@ -381,6 +714,49 @@ export const us1ScenarioHandlers = [
   }),
 
   http.get("*/api/v1/tenant", () => HttpResponse.json(tenant())),
+  http.get("*/api/v1/tenant/access-context", () =>
+    HttpResponse.json({
+      userId: USER_ID,
+      tenantId: TENANT_ID,
+      role: mockLoginRole,
+      permissions:
+        mockLoginRole === "Owner"
+          ? [
+              "Sell",
+              "Refund",
+              "Discount",
+              "VoidSale",
+              "ViewProfit",
+              "ManageStock",
+              "ManagePurchasing",
+              "ManagePricing",
+              "ManageUsers",
+              "ViewReports",
+              "ApproveAdjustments",
+            ]
+          : ["Sell"],
+      allowedLocationIds: [LOCATION_ID],
+      permissionRevision: `ux-mock-${mockLoginRole}-permissions-v1`,
+      entitlementRevision: "ux-mock-entitlements-v1",
+      effectiveFeatures: {
+        purchaseOrders: true,
+        batchExpiry: true,
+        serials: false,
+        multiCurrency: false,
+        customRoles: false,
+        advancedReports: true,
+        integrations: false,
+      },
+      requiredPlanLabels: {
+        serials: "Enterprise",
+        multiCurrency: "Enterprise",
+        customRoles: "Enterprise",
+        integrations: "Enterprise",
+      },
+      accessMode: "normal",
+      operationalDeadlineUtc: null,
+    }),
+  ),
   http.patch("*/api/v1/tenant", async ({ request }) => {
     const body = (await request.json()) as { onboardingChecklist?: string };
     if (body.onboardingChecklist) {
@@ -569,6 +945,7 @@ export const us1ScenarioHandlers = [
       pollAfterSeconds: 5,
     }),
   ),
+  http.get("*/api/v2/billing/payment-intents", () => HttpResponse.json([])),
   http.post("*/api/v2/billing/subscription/upgrade", () =>
     HttpResponse.json({
       id: "11111111-1111-4111-8111-111111111111",
@@ -662,7 +1039,10 @@ export const us1ScenarioHandlers = [
     ),
   ),
 
-  http.get("*/api/v1/locations", () => HttpResponse.json(state.locations)),
+  http.get("*/api/v1/locations", () => {
+    restoreUs8TestState();
+    return HttpResponse.json(state.locations);
+  }),
   http.post("*/api/v1/locations", async ({ request }) => {
     const body = (await request.json()) as {
       name: string;
@@ -698,7 +1078,34 @@ export const us1ScenarioHandlers = [
   ),
 
   http.get("*/api/v1/products", ({ request }) => {
-    const search = new URL(request.url).searchParams.get("search")?.toLowerCase() ?? "";
+    restoreUs8TestState();
+    const url = new URL(request.url);
+    const search = url.searchParams.get("search")?.toLowerCase() ?? "";
+    if (uxLargeCatalogEnabled) {
+      const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(200, Number(url.searchParams.get("pageSize") ?? 50)),
+      );
+      const match = /^stress-(\d{1,6})$/.exec(search);
+      if (match) {
+        const index = Number(match[1]) - 1;
+        const items =
+          index >= 0 && index < 100_000 ? [stressCatalogProduct(index)] : [];
+        return HttpResponse.json({
+          items,
+          page: 1,
+          pageSize,
+          totalCount: items.length,
+        });
+      }
+      const start = (page - 1) * pageSize;
+      const items = Array.from(
+        { length: Math.min(pageSize, Math.max(0, 100_000 - start)) },
+        (_, offset) => stressCatalogProduct(start + offset),
+      );
+      return HttpResponse.json({ items, page, pageSize, totalCount: 100_000 });
+    }
     const items = state.products.filter((product) => {
       if (search === "") return true;
       const hay =
@@ -833,8 +1240,14 @@ export const us1ScenarioHandlers = [
       headers: { ETag: '"registers-list"' },
     }),
   ),
-  http.get("*/api/v1/shifts", () => HttpResponse.json([])),
-  http.get("*/api/v1/registers/:registerId/shifts", () => HttpResponse.json([])),
+  http.get("*/api/v1/shifts", () =>
+    HttpResponse.json(state.shifts.filter((shift) => shift["status"] === "Open")),
+  ),
+  http.get("*/api/v1/registers/:registerId/shifts", ({ params }) =>
+    HttpResponse.json(
+      state.shifts.filter((shift) => shift["registerId"] === params["registerId"]),
+    ),
+  ),
   http.post("*/api/v1/registers", async ({ request }) => {
     const body = (await request.json()) as { name: string; locationId: string };
     const record = {
@@ -909,19 +1322,75 @@ export const us1ScenarioHandlers = [
       deleted: [],
     });
   }),
-  http.post("*/api/v1/registers/:registerId/shifts", async ({ request }) => {
+  http.post("*/api/v1/registers/:registerId/shifts", async ({ params, request }) => {
     const body = (await request.json()) as { openingFloat: string };
-    return HttpResponse.json(
-      {
-        id: SHIFT_ID,
-        registerId: REGISTER_ID,
-        openedBy: "owner@kwame.gh",
-        openedAt: new Date().toISOString(),
-        openingFloat: Number(body.openingFloat),
-        status: "Open",
-      },
-      { status: 201 },
+    const shift = {
+      id: SHIFT_ID,
+      registerId: String(params["registerId"]),
+      openedBy: "owner@kwame.gh",
+      openedAt: new Date().toISOString(),
+      openingFloat: Number(body.openingFloat),
+      status: "Open",
+    };
+    state.shifts = [
+      ...state.shifts.filter((item) => item["registerId"] !== params["registerId"]),
+      shift,
+    ];
+    return HttpResponse.json(shift, { status: 201 });
+  }),
+  http.get("*/api/v1/shifts/:shiftId/z-report", ({ params }) => {
+    const shift = state.shifts.find((item) => item["id"] === params["shiftId"]);
+    if (!shift)
+      return HttpResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+    const shiftMovements = state.shiftCashMovements.filter(
+      (item) => item["shiftId"] === params["shiftId"],
     );
+    const expectedCash =
+      Number(shift["openingFloat"] ?? 0) +
+      shiftMovements.reduce(
+        (total, item) =>
+          total +
+          (item["type"] === "CashIn"
+            ? Number(item["amount"] ?? 0)
+            : -Number(item["amount"] ?? 0)),
+        0,
+      );
+    const countedCash =
+      shift["closingCounted"] == null ? null : Number(shift["closingCounted"]);
+    return HttpResponse.json({
+      shiftId: params["shiftId"],
+      sales: 0,
+      cashTendered: 0,
+      refunds: 0,
+      discounts: 0,
+      voids: 0,
+      expectedCash,
+      countedCash,
+      variance: countedCash == null ? null : countedCash - expectedCash,
+    });
+  }),
+  http.post("*/api/v1/shifts/:shiftId/cash-movements", async ({ params, request }) => {
+    const body = (await request.json()) as {
+      type: string;
+      amount: number;
+      reason: string;
+    };
+    const movement = {
+      id: crypto.randomUUID(),
+      shiftId: String(params["shiftId"]),
+      ...body,
+    };
+    state.shiftCashMovements = [...state.shiftCashMovements, movement];
+    return HttpResponse.json(movement, { status: 201 });
+  }),
+  http.post("*/api/v1/shifts/:shiftId/close", async ({ params, request }) => {
+    const body = (await request.json()) as { closingCounted: number | null };
+    const shift = state.shifts.find((item) => item["id"] === params["shiftId"]);
+    if (!shift)
+      return HttpResponse.json({ title: "Not found", status: 404 }, { status: 404 });
+    shift["status"] = "Closed";
+    shift["closingCounted"] = body.closingCounted;
+    return HttpResponse.json(shift);
   }),
 
   http.post("*/api/v1/sales", async ({ request }) => {
@@ -944,7 +1413,7 @@ export const us1ScenarioHandlers = [
     }
     state.qtyOnHand -= qty;
     const completed = {
-      ...sale(qty),
+      ...sale(qty, body.lines),
       clientSaleId: body.clientSaleId ?? "b9999999-9999-4999-8999-999999999999",
       payments: body.payments ?? [{ tender: "Cash", amount: 25, reference: null }],
     };
@@ -959,6 +1428,16 @@ export const us1ScenarioHandlers = [
       totalCount: state.sales.length,
     }),
   ),
+  http.get("*/api/v1/sales/held", () => HttpResponse.json(state.held)),
+  http.get("*/api/v1/sales/lookup", () => HttpResponse.json(state.sales)),
+  http.get("*/api/v1/sales/:id", ({ params }) => {
+    const saved = state.sales.find((item) => item["id"] === params["id"]);
+    const version =
+      typeof saved?.["version"] === "string" ? saved["version"] : "sale-version-1";
+    return saved
+      ? HttpResponse.json(saved, { headers: { ETag: `"${version}"` } })
+      : HttpResponse.json({ title: "Sale not found", status: 404 }, { status: 404 });
+  }),
   http.get("*/api/v1/sales/:id/receipt", () =>
     HttpResponse.json({
       id: RECEIPT_ID,
@@ -993,7 +1472,6 @@ export const us1ScenarioHandlers = [
     state.favouritesJson = body.layoutJson;
     return HttpResponse.json({ registerId: REGISTER_ID, layoutJson: body.layoutJson });
   }),
-  http.get("*/api/v1/sales/held", () => HttpResponse.json(state.held)),
   http.get("*/api/v1/sales/held/:id", ({ params }) => {
     const match = state.held.find((item) => item["id"] === params["id"]);
     return match
@@ -1015,7 +1493,116 @@ export const us1ScenarioHandlers = [
     state.sales = [...state.sales, completed];
     return HttpResponse.json(completed);
   }),
-  http.get("*/api/v1/sales/lookup", () => HttpResponse.json(state.sales)),
+  http.post("*/api/v2/returns/reviews", async ({ request }) => {
+    const body = (await request.json()) as {
+      saleId: string;
+      action: string;
+      lines: { saleLineId: string; quantity: number; disposition: string }[];
+    };
+    const saved = state.sales.find((item) => item["id"] === body.saleId) as
+      ReturnType<typeof sale> | undefined;
+    const lines =
+      saved?.lines.flatMap((saleLine) => {
+        const selection = body.lines.find((item) => item.saleLineId === saleLine.id);
+        if (!selection) return [];
+        const fraction = selection.quantity / saleLine.qty;
+        const lineRefund = Number(
+          (
+            saleLine.unitPrice * selection.quantity +
+            saleLine.taxAmount * fraction
+          ).toFixed(2),
+        );
+        return [
+          {
+            saleLineId: saleLine.id,
+            productId: saleLine.productId,
+            variantId: null,
+            productName: saleLine.productName,
+            quantity: selection.quantity,
+            quantityReturnable: saleLine.qtyReturnable,
+            originalUnitPrice: saleLine.unitPrice,
+            originalTaxAmount: Number((saleLine.taxAmount * fraction).toFixed(2)),
+            lineRefund,
+            disposition: selection.disposition,
+          },
+        ];
+      }) ?? [];
+    const affectedTotal = Number(
+      lines.reduce((total, item) => total + item.lineRefund, 0).toFixed(2),
+    );
+    return HttpResponse.json(
+      {
+        saleId: body.saleId,
+        sourceVersion: saved?.version ?? "sale-version-1",
+        action: body.action,
+        expiresAtUtc: new Date(Date.now() + 5 * 60_000).toISOString(),
+        reviewToken: "mock-protected-review-token",
+        reviewDigest: "mock-review-digest",
+        refundTotal: affectedTotal,
+        affectedTotal,
+        replacementTotal: 0,
+        balanceDue: 0,
+        replacementLines: [],
+        approvalRequired: false,
+        lines,
+      },
+      { headers: { ETag: `"${saved?.version ?? "sale-version-1"}"` } },
+    );
+  }),
+  http.post("*/api/v2/returns", async ({ request }) => {
+    const idempotencyKey = request.headers.get("Idempotency-Key") ?? "";
+    const replay = state.afterSaleOperations[idempotencyKey];
+    if (replay) return HttpResponse.json(replay, { status: 201 });
+    const body = (await request.json()) as {
+      review: {
+        saleId: string;
+        lines: { saleLineId: string; quantity: number; disposition: string }[];
+      };
+      reason?: string | null;
+    };
+    const saved = state.sales.find((item) => item["id"] === body.review.saleId) as
+      ReturnType<typeof sale> | undefined;
+    if (!saved)
+      return HttpResponse.json(
+        { title: "Sale not found", status: 404 },
+        { status: 404 },
+      );
+    const returnedLines = body.review.lines.map((selected) => {
+      const line = saved.lines.find((item) => item.id === selected.saleLineId);
+      if (!line) throw new Error("The reviewed line was not in the saved sale.");
+      line.qtyReturned = line.qtyReturned + selected.quantity;
+      line.qtyReturnable = Math.max(0, line.qty - line.qtyReturned);
+      return {
+        id: crypto.randomUUID(),
+        saleLineId: line.id,
+        productId: line.productId,
+        variantId: null,
+        qty: selected.quantity,
+        originalUnitPrice: line.unitPrice,
+        originalTaxAmount: line.taxAmount,
+        lineRefund: line.lineTotal,
+        disposition: selected.disposition,
+      };
+    });
+    saved.version = `sale-version-${String(Number(saved.version.split("-").at(-1) ?? 1) + 1)}`;
+    saved.status = "PartiallyReturned";
+    const result = {
+      id: crypto.randomUUID(),
+      operationId: crypto.randomUUID(),
+      originalSaleId: body.review.saleId,
+      exchangeSaleId: null,
+      status: "Completed",
+      authorizationRequired: false,
+      authorizedBy: null,
+      refundTender: "Original",
+      refundTotal: returnedLines.reduce((total, item) => total + item.lineRefund, 0),
+      occurredAt: new Date().toISOString(),
+      reason: body.reason ?? null,
+      lines: returnedLines,
+    };
+    state.afterSaleOperations[idempotencyKey] = result;
+    return HttpResponse.json(result, { status: 201 });
+  }),
   http.post("*/api/v1/sales/:id/void", () =>
     HttpResponse.json({ ...(state.sales[0] ?? sale(1)), status: "Voided" }),
   ),
@@ -1142,6 +1729,384 @@ export const us1ScenarioHandlers = [
     });
   }),
 
+  http.get("*/api/v2/stock/version", () => {
+    restoreUs8TestState();
+    return HttpResponse.json(
+      { version: state.stockVersion },
+      { headers: { ETag: `"${state.stockVersion}"` } },
+    );
+  }),
+  http.post("*/api/v2/stock/adjustments", async ({ request }) => {
+    const body = (await request.json()) as {
+      lines: {
+        productId: string;
+        quantity: string;
+        direction: "Increase" | "Decrease";
+      }[];
+    };
+    const delta = body.lines.reduce(
+      (total, line) =>
+        total + Number(line.quantity) * (line.direction === "Increase" ? 1 : -1),
+      0,
+    );
+    state.qtyOnHand += delta;
+    state.stockVersion = String(Number(state.stockVersion) + 1);
+    state.movements = [
+      ...state.movements,
+      ...body.lines.map((line) => ({
+        id: crypto.randomUUID(),
+        type: "Adjustment",
+        productId: line.productId,
+        variantId: null,
+        batchId: null,
+        locationId: LOCATION_ID,
+        qtyDelta: Number(line.quantity) * (line.direction === "Increase" ? 1 : -1),
+        reasonCode: "Correction",
+        note: "Opening stock",
+        userId: "owner@kwame.gh",
+        occurredAt: new Date().toISOString(),
+        correlationId: null,
+      })),
+    ];
+    return HttpResponse.json(
+      {
+        result: {
+          status: "Applied",
+          movementProductIds: body.lines.map((line) => line.productId),
+          adjustmentId: null,
+        },
+        stockVersion: state.stockVersion,
+      },
+      { headers: { ETag: `"${state.stockVersion}"` } },
+    );
+  }),
+  http.get("*/api/v2/counts", () => {
+    restoreUs8TestState();
+    const items = state.v2Counts.map(countSummary);
+    return HttpResponse.json({
+      items,
+      page: 1,
+      pageSize: 50,
+      totalCount: items.length,
+      totalPages: 1,
+      hasNext: false,
+      hasPrevious: false,
+    });
+  }),
+  http.post("*/api/v2/counts", async ({ request }) => {
+    const body = (await request.json()) as {
+      locationId: string;
+      scope: string;
+      productIds: string[];
+    };
+    const id = crypto.randomUUID();
+    const scopedProducts =
+      body.scope === "Spot"
+        ? state.products.filter((product) =>
+            body.productIds.includes(String(product["id"])),
+          )
+        : state.products;
+    const lines = scopedProducts.map((product) => ({
+      id: crypto.randomUUID(),
+      productId: String(product["id"]),
+      productName: String(product["name"]),
+      sku: String(product["sku"]),
+      barcode: String(product["barcode"]),
+      variantId: null,
+      variantSku: null,
+      variantBarcode: null,
+      batchId: null,
+      batchNumber: null,
+      expiresAt: null,
+      expectedQty: state.qtyOnHand,
+      countedQty: null,
+      varianceQty: 0,
+      varianceValue: 0,
+    }));
+    const count: Record<string, unknown> = {
+      id,
+      locationId: body.locationId,
+      scope: body.scope,
+      status: "Open",
+      openedAt: new Date().toISOString(),
+      submittedAt: null,
+      approvedAt: null,
+      reviewerReason: null,
+      totalLines: lines.length,
+      countedLines: 0,
+      uncountedExamples: lines.map((line) => ({
+        lineId: line.id,
+        productId: line.productId,
+        productName: line.productName,
+        sku: line.sku,
+      })),
+      version: "1",
+      lines,
+    };
+    state.v2Counts.unshift(count);
+    persistUs8TestState();
+    return etaggedCount(count, 201);
+  }),
+  http.get("*/api/v2/counts/:id/lines", ({ params, request }) => {
+    restoreUs8TestState();
+    const count = state.v2Counts.find((item) => item["id"] === params["id"]);
+    if (!count) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    if (count["largeCount"] === true) {
+      const url = new URL(request.url);
+      const page = Math.max(1, Number(url.searchParams.get("page") ?? 1));
+      const pageSize = Math.max(1, Number(url.searchParams.get("pageSize") ?? 50));
+      const start = (page - 1) * pageSize;
+      const items = Array.from(
+        { length: Math.min(pageSize, Math.max(0, 100_000 - start)) },
+        (_, index) => {
+          const lineNumber = start + index + 1;
+          const lineId = `00000000-0000-4000-8000-${String(lineNumber).padStart(12, "0")}`;
+          return {
+            id: lineId,
+            productId: PRODUCT_ID,
+            productName: `Stress product ${String(lineNumber)}`,
+            sku: `STRESS-${String(lineNumber)}`,
+            barcode: `900${String(lineNumber).padStart(10, "0")}`,
+            variantId: null,
+            variantSku: null,
+            variantBarcode: null,
+            batchId: null,
+            batchNumber: null,
+            expiresAt: null,
+            expectedQty: 1,
+            countedQty: null,
+            varianceQty: 0,
+            varianceValue: 0,
+          };
+        },
+      );
+      const totalPages = Math.ceil(100_000 / pageSize);
+      return HttpResponse.json({
+        items,
+        page,
+        pageSize,
+        totalCount: 100_000,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrevious: page > 1,
+      });
+    }
+    const lines = count["lines"] as Array<Record<string, unknown>>;
+    return HttpResponse.json({
+      items: lines,
+      page: 1,
+      pageSize: 50,
+      totalCount: lines.length,
+      totalPages: 1,
+      hasNext: false,
+      hasPrevious: false,
+    });
+  }),
+  http.get("*/api/v2/counts/:id", ({ params }) => {
+    restoreUs8TestState();
+    const count = state.v2Counts.find((item) => item["id"] === params["id"]);
+    return count
+      ? etaggedCount(count)
+      : HttpResponse.json({ title: "Not found" }, { status: 404 });
+  }),
+  http.put("*/api/v2/counts/:id/lines", async ({ params, request }) => {
+    const count = state.v2Counts.find((item) => item["id"] === params["id"]);
+    if (!count) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    const body = (await request.json()) as {
+      lines: Array<{ lineId: string; countedQty: number }>;
+    };
+    const lines = count["lines"] as Array<Record<string, unknown>>;
+    for (const update of body.lines) {
+      const line = lines.find((item) => item["id"] === update.lineId);
+      if (line) {
+        line["countedQty"] = update.countedQty;
+        line["varianceQty"] = update.countedQty - Number(line["expectedQty"]);
+      }
+    }
+    count["countedLines"] = lines.filter((line) => line["countedQty"] != null).length;
+    count["uncountedExamples"] = lines
+      .filter((line) => line["countedQty"] == null)
+      .map((line) => ({
+        lineId: line["id"],
+        productId: line["productId"],
+        productName: line["productName"],
+        sku: line["sku"],
+      }));
+    count["version"] = String(Number(count["version"]) + 1);
+    persistUs8TestState();
+    return etaggedCount(count);
+  }),
+  http.post("*/api/v2/counts/:id/submit", ({ params }) => {
+    const count = state.v2Counts.find((item) => item["id"] === params["id"]);
+    if (!count) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    count["status"] = "AwaitingApproval";
+    count["version"] = String(Number(count["version"]) + 1);
+    persistUs8TestState();
+    return etaggedCount(count);
+  }),
+  http.get("*/api/v2/transfers", ({ request }) => {
+    restoreUs8TestState();
+    const url = new URL(request.url);
+    const status = url.searchParams.get("Status");
+    const items = state.v2Transfers
+      .filter((transfer) => !status || transfer["status"] === status)
+      .map(v2TransferSummary);
+    return HttpResponse.json({
+      items,
+      page: 1,
+      pageSize: 50,
+      totalCount: items.length,
+      totalPages: 1,
+      hasNext: false,
+      hasPrevious: false,
+    });
+  }),
+  http.get("*/api/v2/transfers/:id/receipts", ({ params, request }) => {
+    restoreUs8TestState();
+    const all = state.v2Receipts[String(params["id"])] ?? [];
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get("page") ?? 1);
+    const pageSize = Number(url.searchParams.get("pageSize") ?? 50);
+    const items = all.slice((page - 1) * pageSize, page * pageSize);
+    return HttpResponse.json({
+      items,
+      page,
+      pageSize,
+      totalCount: all.length,
+      totalPages: Math.max(1, Math.ceil(all.length / pageSize)),
+      hasNext: page * pageSize < all.length,
+      hasPrevious: page > 1,
+    });
+  }),
+  http.get("*/api/v2/transfers/:id", ({ params }) => {
+    restoreUs8TestState();
+    const transfer = state.v2Transfers.find((item) => item["id"] === params["id"]);
+    return transfer
+      ? etaggedTransfer(transfer)
+      : HttpResponse.json({ title: "Not found" }, { status: 404 });
+  }),
+  http.post("*/api/v2/transfers", async ({ request }) => {
+    const body = (await request.json()) as {
+      fromLocationId: string;
+      toLocationId: string;
+      lines: Array<{
+        productId: string;
+        quantity: number;
+        variantId?: string | null;
+        batchId?: string | null;
+      }>;
+    };
+    const transfer: Record<string, unknown> = {
+      id: crypto.randomUUID(),
+      fromLocationId: body.fromLocationId,
+      toLocationId: body.toLocationId,
+      status: "Draft",
+      protocolVersion: "V2",
+      version: "1",
+      discrepancyReason: null,
+      finalShortage: false,
+      legacySummary: false,
+      createdAt: new Date().toISOString(),
+      lines: body.lines.map((line) => ({
+        id: crypto.randomUUID(),
+        productId: line.productId,
+        variantId: line.variantId ?? null,
+        batchId: line.batchId ?? null,
+        quantityDispatched: line.quantity,
+        cumulativeQuantityReceived: 0,
+        outstandingQuantity: line.quantity,
+      })),
+    };
+    state.v2Transfers.unshift(transfer);
+    state.v2Receipts[String(transfer["id"])] = [];
+    persistUs8TestState();
+    return etaggedTransfer(transfer, 201);
+  }),
+  http.post("*/api/v2/transfers/:id/dispatch", ({ params }) => {
+    const transfer = state.v2Transfers.find((item) => item["id"] === params["id"]);
+    if (!transfer) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    transfer["status"] = "Dispatched";
+    transfer["version"] = String(Number(transfer["version"]) + 1);
+    persistUs8TestState();
+    return etaggedTransfer(transfer);
+  }),
+  http.post("*/api/v2/transfers/:id/cancel", ({ params }) => {
+    const transfer = state.v2Transfers.find((item) => item["id"] === params["id"]);
+    if (!transfer) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    transfer["status"] = "Cancelled";
+    transfer["version"] = String(Number(transfer["version"]) + 1);
+    persistUs8TestState();
+    return etaggedTransfer(transfer);
+  }),
+  http.post("*/api/v2/transfers/:id/receipts", async ({ params, request }) => {
+    const transfer = state.v2Transfers.find((item) => item["id"] === params["id"]);
+    if (!transfer) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    const body = (await request.json()) as {
+      lines: Array<{
+        lineId: string;
+        quantityReceived: number;
+        discrepancyReason?: string | null;
+      }>;
+      isFinal: boolean;
+      discrepancyReason?: string | null;
+    };
+    const transferLines = transfer["lines"] as Array<Record<string, unknown>>;
+    const receiptLines = body.lines.map((line) => {
+      const transferLine = transferLines.find((item) => item["id"] === line.lineId);
+      const received = line.quantityReceived;
+      const outstandingQuantityAfter = Math.max(
+        0,
+        Number(transferLine?.["outstandingQuantity"] ?? 0) - received,
+      );
+      if (transferLine) {
+        transferLine["cumulativeQuantityReceived"] =
+          Number(transferLine["cumulativeQuantityReceived"]) + received;
+        transferLine["outstandingQuantity"] = outstandingQuantityAfter;
+      }
+      return {
+        transferLineId: line.lineId,
+        productId: transferLine?.["productId"],
+        variantId: transferLine?.["variantId"] ?? null,
+        batchId: transferLine?.["batchId"] ?? null,
+        quantityReceived: received,
+        outstandingQuantityAfter,
+        discrepancyReason: line.discrepancyReason ?? null,
+      };
+    });
+    const previousVersion = String(transfer["version"]);
+    transfer["version"] = String(Number(previousVersion) + 1);
+    const outstanding = transferLines.reduce(
+      (sum, line) => sum + Number(line["outstandingQuantity"]),
+      0,
+    );
+    transfer["status"] =
+      body.isFinal || outstanding === 0
+        ? outstanding > 0
+          ? "ReceivedWithDiscrepancy"
+          : "Received"
+        : "Dispatched";
+    transfer["finalShortage"] = body.isFinal && outstanding > 0;
+    transfer["discrepancyReason"] = body.discrepancyReason ?? null;
+    const receipt = {
+      id: crypto.randomUUID(),
+      operationId: crypto.randomUUID(),
+      clientOperationId: crypto.randomUUID(),
+      receivedAt: new Date().toISOString(),
+      receivedBy: "owner@kwame.gh",
+      discrepancyReason: body.discrepancyReason ?? null,
+      isFinal: body.isFinal,
+      finalShortage: body.isFinal && outstanding > 0,
+      expectedTransferVersion: previousVersion,
+      resultingTransferVersion: String(transfer["version"]),
+      lines: receiptLines,
+    };
+    state.v2Receipts[String(transfer["id"])] = [
+      ...(state.v2Receipts[String(transfer["id"])] ?? []),
+      receipt,
+    ];
+    persistUs8TestState();
+    return etaggedTransfer(transfer);
+  }),
   http.get("*/api/v1/transfers", ({ request }) => {
     const status = new URL(request.url).searchParams.get("status");
     const items = state.transfers.filter(
@@ -1436,6 +2401,178 @@ export const us1ScenarioHandlers = [
     return HttpResponse.json(created);
   }),
 
+  http.get("*/api/v1/purchase-orders/:id", ({ params }) => {
+    const id = String(params["id"]);
+    let order = state.purchaseOrders.find((item) => item.id === id);
+    if (!order && id === "55555555-5555-4555-8555-555555555555") {
+      order = {
+        id,
+        supplierId: state.suppliers[0]?.id ?? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        deliverToLocationId: LOCATION_ID,
+        status: "PartiallyReceived",
+        origin: "Manual",
+        originReferenceId: null,
+        requiredBy: null,
+        notes: "Saved for refresh check",
+        total: 120,
+        etag: 'W/"e2e-order-version"',
+        lines: [
+          {
+            id: "66666666-6666-4666-8666-666666666666",
+            productId: PRODUCT_ID,
+            variantId: null,
+            description: "Sugar 1kg",
+            orderedQty: 20,
+            receivedQty: 6,
+            damagedQty: 0,
+            unitCost: 6,
+          },
+        ],
+      };
+      state.purchaseOrders.push(order);
+    }
+    if (!order)
+      return HttpResponse.json(
+        { title: "Purchase order not found", status: 404 },
+        { status: 404 },
+      );
+    const supplierName =
+      state.suppliers.find((item) => item.id === order.supplierId)?.name ??
+      "Unknown supplier";
+    const locationName =
+      state.locations.find((item) => item.id === order.deliverToLocationId)?.name ??
+      "Unknown location";
+    return HttpResponse.json(
+      {
+        id: order.id,
+        supplierId: order.supplierId,
+        supplierName,
+        deliverToLocationId: order.deliverToLocationId,
+        locationName,
+        status: order.status,
+        origin: order.origin,
+        originReferenceId: order.originReferenceId,
+        requiredBy: order.requiredBy,
+        notes: order.notes,
+        total: order.total,
+        version: "e2e-order-version",
+        lines: order.lines.map((line) => ({
+          ...line,
+          outstandingQty: Math.max(
+            0,
+            line.orderedQty - line.receivedQty - line.damagedQty,
+          ),
+          lineTotal: line.orderedQty * line.unitCost,
+        })),
+        history: ["Created", "Sent"],
+        allowedActions: ["receive", "closeShort"],
+        receipts: [
+          {
+            id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            number: "GR-E2E",
+            occurredAt: "2026-01-01T00:00:00Z",
+            status: "Recorded",
+          },
+        ],
+        invoices: [
+          {
+            id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            number: "SI-E2E",
+            occurredAt: "2026-01-02T00:00:00Z",
+            status: "PriceVariance",
+          },
+        ],
+      },
+      { headers: { ETag: 'W/"e2e-order-version"' } },
+    );
+  }),
+  http.get("*/api/v1/goods-receipts/:id", ({ params }) => {
+    if (params["id"] !== "dddddddd-dddd-4ddd-8ddd-dddddddddddd") {
+      return HttpResponse.json(
+        { title: "Goods receipt not found", status: 404 },
+        { status: 404 },
+      );
+    }
+    return HttpResponse.json(
+      {
+        id: params["id"],
+        receiptNumber: "GR-E2E",
+        purchaseOrderId: "55555555-5555-4555-8555-555555555555",
+        purchaseOrderNumber: "PO-55555555",
+        supplierId: state.suppliers[0]?.id ?? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        supplierName: state.suppliers[0]?.name ?? "Tema Wholesale",
+        locationId: LOCATION_ID,
+        locationName:
+          state.locations.find((item) => item.id === LOCATION_ID)?.name ?? "Main Shop",
+        receivedAt: "2026-01-01T00:00:00Z",
+        receivedBy: "owner@kwame.gh",
+        notes: null,
+        version: "e2e-receipt-v1",
+        lines: [
+          {
+            id: "dddddddd-dddd-4ddd-8ddd-ddddddddddde",
+            purchaseOrderLineId: "66666666-6666-4666-8666-666666666666",
+            productId: PRODUCT_ID,
+            productName: "Sugar 1kg",
+            variantId: null,
+            batchId: null,
+            batchNumber: "SUG-LOT-1",
+            expiresAt: "2027-01-01T00:00:00Z",
+            receivedQty: "6",
+            damagedQty: "0",
+            acceptedQty: "6",
+            unitCost: "6.00",
+          },
+        ],
+        invoices: [
+          {
+            id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            number: "SI-E2E",
+            occurredAt: "2026-01-02T00:00:00Z",
+            status: "PriceVariance",
+          },
+        ],
+      },
+      { headers: { ETag: 'W/"e2e-receipt-v1"' } },
+    );
+  }),
+  http.get("*/api/v1/supplier-invoices/:id", ({ params }) => {
+    if (params["id"] !== "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee") {
+      return HttpResponse.json(
+        { title: "Supplier invoice not found", status: 404 },
+        { status: 404 },
+      );
+    }
+    return HttpResponse.json(
+      {
+        id: params["id"],
+        supplierId: state.suppliers[0]?.id ?? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        supplierName: state.suppliers[0]?.name ?? "Tema Wholesale",
+        purchaseOrderId: "55555555-5555-4555-8555-555555555555",
+        purchaseOrderNumber: "PO-55555555",
+        invoiceNumber: "SI-E2E",
+        invoiceDate: "2026-01-02T00:00:00Z",
+        totalAmount: "39.00",
+        hasPriceVariance: true,
+        notes: null,
+        version: "e2e-invoice-v1",
+        lines: [
+          {
+            id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeef",
+            productId: PRODUCT_ID,
+            productName: "Sugar 1kg",
+            variantId: null,
+            quantity: "6",
+            unitPrice: "6.50",
+            orderedUnitCost: "6.00",
+            varianceAmount: "3.00",
+            hasVariance: true,
+          },
+        ],
+      },
+      { headers: { ETag: 'W/"e2e-invoice-v1"' } },
+    );
+  }),
   http.get("*/api/v1/purchase-orders", ({ request }) => {
     const url = new URL(request.url);
     const status = url.searchParams.get("status");
@@ -1758,7 +2895,12 @@ export const us1ScenarioHandlers = [
   ),
   http.get("*/api/v1/reports/schedules", () =>
     HttpResponse.json({
-      items: state.reportSchedules,
+      items: state.reportSchedules.map((schedule) => ({
+        ...schedule,
+        isEnabled: schedule.isEnabled ?? schedule.isActive,
+        version: schedule.version ?? 1,
+        timeZoneId: schedule.timeZoneId ?? "UTC",
+      })),
       totalCount: state.reportSchedules.length,
     }),
   ),
@@ -1768,6 +2910,7 @@ export const us1ScenarioHandlers = [
       cadence: string;
       format: string;
       recipients: string[];
+      timeZoneId?: string;
     };
     const schedule = {
       id: crypto.randomUUID(),
@@ -1777,6 +2920,9 @@ export const us1ScenarioHandlers = [
       recipients: body.recipients,
       nextRunAt: new Date(Date.now() + 86_400_000).toISOString(),
       isActive: true,
+      isEnabled: true,
+      version: 1,
+      timeZoneId: body.timeZoneId ?? "UTC",
     };
     state.reportSchedules.unshift(schedule);
     return HttpResponse.json(schedule, { status: 201 });
@@ -1784,6 +2930,32 @@ export const us1ScenarioHandlers = [
   http.get("*/api/v1/reports/schedules/:id", ({ params }) => {
     const schedule = state.reportSchedules.find((row) => row.id === params["id"]);
     if (!schedule) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    return HttpResponse.json({
+      ...schedule,
+      isEnabled: schedule.isEnabled ?? schedule.isActive,
+      version: schedule.version ?? 1,
+      timeZoneId: schedule.timeZoneId ?? "UTC",
+    });
+  }),
+  http.patch("*/api/v1/reports/schedules/:id", async ({ params, request }) => {
+    const schedule = state.reportSchedules.find((row) => row.id === params["id"]);
+    if (!schedule) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    const body = (await request.json()) as {
+      reportType: string;
+      cadence: string;
+      format: string;
+      recipients: string[];
+      timeZoneId: string;
+      isEnabled: boolean;
+      expectedVersion: number;
+    };
+    if ((schedule.version ?? 1) !== body.expectedVersion)
+      return HttpResponse.json({ title: "Schedule changed" }, { status: 409 });
+    Object.assign(schedule, body, {
+      isActive: body.isEnabled,
+      version: body.expectedVersion + 1,
+      nextRunAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
     return HttpResponse.json(schedule);
   }),
   http.delete("*/api/v1/reports/schedules/:id", ({ params }) => {
@@ -1825,7 +2997,11 @@ export const us1ScenarioHandlers = [
   ),
   http.get("*/api/v1/notifications", () =>
     HttpResponse.json({
-      items: state.notifications,
+      items: state.notifications.map((item) => ({
+        ...item,
+        type: notificationTypeNumber(item.type),
+        channel: notificationChannelNumber(item.channel),
+      })),
       totalCount: state.notifications.length,
     }),
   ),
@@ -1846,14 +3022,26 @@ export const us1ScenarioHandlers = [
     return HttpResponse.json(count);
   }),
   http.get("*/api/v1/notification-preferences", () =>
-    HttpResponse.json(state.notificationPreferences),
+    HttpResponse.json(
+      state.notificationPreferences.map((item) => ({
+        ...item,
+        type: notificationTypeNumber(item.type),
+        channel: notificationChannelNumber(item.channel),
+      })),
+    ),
   ),
   http.put("*/api/v1/notification-preferences", async ({ request }) => {
     const body = (await request.json()) as {
       preferences?: typeof state.notificationPreferences;
     };
     if (body.preferences) state.notificationPreferences = body.preferences;
-    return HttpResponse.json(state.notificationPreferences);
+    return HttpResponse.json(
+      state.notificationPreferences.map((item) => ({
+        ...item,
+        type: notificationTypeNumber(item.type),
+        channel: notificationChannelNumber(item.channel),
+      })),
+    );
   }),
 
   http.get("*/api/v1/users", () => HttpResponse.json(state.staffUsers)),

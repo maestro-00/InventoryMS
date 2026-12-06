@@ -15,6 +15,10 @@ export function BatchTrace({ batchId }: { batchId: string }) {
   return (
     <section aria-label="Batch recall trace" className="space-y-3">
       <h2>Recall trace</h2>
+      <p className="text-sm text-muted-foreground">
+        Trace the batch from its supplier receipt through sales to support expiry review
+        or a recall.
+      </p>
       <p>
         Batch {query.data.batchNumber}
         {query.data.supplier ? ` from ${query.data.supplier.name}` : ""}
@@ -40,7 +44,11 @@ export function BatchTrace({ batchId }: { batchId: string }) {
         <tbody>
           {query.data.sales.map((sale) => (
             <tr key={sale.id}>
-              <td>{sale.id}</td>
+              <td>
+                <a className="underline" href={`/sales/${sale.id}`}>
+                  View sale {sale.id}
+                </a>
+              </td>
               <td>{sale.occurredAt}</td>
               <td>{sale.quantity}</td>
             </tr>

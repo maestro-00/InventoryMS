@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { inventoryxClient } from "../../../../shared/api/client/inventoryx-client";
-import { parseValue } from "../../../../shared/api/client/api-result";
+import { parseResource, parseValue } from "../../../../shared/api/client/api-result";
 import {
   apiDecimalSchema,
   apiQuantitySchema,
@@ -52,6 +52,217 @@ export const exchangeInputSchema = returnInputSchema.extend({
 
 export type ExchangeInput = z.input<typeof exchangeInputSchema>;
 
+export const afterSaleReviewRequestSchema = z.object({
+  saleId: uuidSchema,
+  action: z.enum(["return", "exchange", "void"]),
+  refundTender: z.enum(REFUND_TENDERS).default("Original"),
+  reason: z.string().optional(),
+  registerId: uuidSchema.optional(),
+  shiftId: uuidSchema.optional(),
+  lines: z
+    .array(
+      z.object({
+        saleLineId: uuidSchema,
+        quantity: quantityStringSchema,
+        disposition: z.enum(DISPOSITIONS),
+      }),
+    )
+    .default([]),
+  replacementLines: z
+    .array(
+      z.object({
+        productId: uuidSchema,
+        variantId: uuidSchema.nullish(),
+        quantity: quantityStringSchema,
+      }),
+    )
+    .default([]),
+  payments: z.array(salePaymentInputSchema).default([]),
+});
+
+export type AfterSaleReviewRequest = z.input<typeof afterSaleReviewRequestSchema>;
+
+const afterSaleReviewLineSchema = z.object({
+  saleLineId: uuidSchema,
+  productId: uuidSchema,
+  variantId: uuidSchema.nullish(),
+  productName: z.string(),
+  quantity: apiQuantitySchema,
+  quantityReturnable: apiQuantitySchema,
+  originalUnitPrice: apiDecimalSchema,
+  originalTaxAmount: apiDecimalSchema,
+  lineRefund: apiDecimalSchema,
+  disposition: z.string(),
+});
+
+const afterSaleReplacementSchema = z.object({
+  productId: uuidSchema,
+  variantId: uuidSchema.nullish(),
+  productName: z.string(),
+  quantity: apiQuantitySchema,
+  unitPrice: apiDecimalSchema,
+  taxAmount: apiDecimalSchema,
+  lineTotal: apiDecimalSchema,
+  taxComponentsJson: z.string(),
+});
+
+export const afterSaleReviewSchema = z.object({
+  saleId: uuidSchema,
+  sourceVersion: z.string().min(1),
+  action: z.enum(["return", "exchange", "void"]),
+  expiresAtUtc: utcInstantSchema,
+  reviewToken: z.string().min(1),
+  reviewDigest: z.string().min(1),
+  refundTotal: apiDecimalSchema,
+  affectedTotal: apiDecimalSchema,
+  replacementTotal: apiDecimalSchema,
+  balanceDue: apiDecimalSchema,
+  replacementLines: z.array(afterSaleReplacementSchema).default([]),
+  approvalRequired: z.boolean(),
+  lines: z.array(afterSaleReviewLineSchema).default([]),
+});
+
+export type AfterSaleReview = z.infer<typeof afterSaleReviewSchema> & { etag: string };
+
+function toReviewedRequest(input: AfterSaleReviewRequest) {
+  const parsed = afterSaleReviewRequestSchema.parse(input);
+  return {
+    saleId: parsed.saleId,
+    action: parsed.action,
+    refundTender: parsed.refundTender,
+    reason: toApiNullish(parsed.reason),
+    registerId: toApiNullish(parsed.registerId),
+    shiftId: toApiNullish(parsed.shiftId),
+    lines: parsed.lines.map((line) => ({
+      saleLineId: line.saleLineId,
+      quantity: toApiNumber(line.quantity),
+      disposition: line.disposition,
+    })),
+    replacementLines: parsed.replacementLines.map((line) => ({
+      productId: line.productId,
+      variantId: toApiNullish(line.variantId),
+      quantity: toApiNumber(line.quantity),
+    })),
+    payments: toSalePayments(parsed.payments),
+  };
+}
+
+function parseReview(outcome: Parameters<typeof parseResource>[0]): AfterSaleReview {
+  const parsed = parseResource(outcome, afterSaleReviewSchema, "After-sale review");
+  if (!parsed.etag)
+    throw new Error("The server did not return the reviewed sale version.");
+  return { ...parsed.value, etag: parsed.etag };
+}
+
+export async function reviewReturn(
+  input: AfterSaleReviewRequest,
+  ifMatch: string,
+): Promise<AfterSaleReview> {
+  const request = toReviewedRequest({ ...input, action: "return" });
+  return parseReview(
+    await inventoryxClient.POST("/api/v2/returns/reviews", {
+      headers: { "If-Match": ifMatch },
+      body: request,
+    }),
+  );
+}
+
+export async function reviewExchange(
+  input: AfterSaleReviewRequest,
+  ifMatch: string,
+): Promise<AfterSaleReview> {
+  const request = toReviewedRequest({ ...input, action: "exchange" });
+  return parseReview(
+    await inventoryxClient.POST("/api/v2/returns/exchange-reviews", {
+      headers: { "If-Match": ifMatch },
+      body: request,
+    }),
+  );
+}
+
+export async function reviewVoid(
+  saleId: string,
+  reason: string,
+  ifMatch: string,
+): Promise<AfterSaleReview> {
+  const outcome = await inventoryxClient.POST("/api/v2/sales/{id}/void-reviews", {
+    params: { path: { id: saleId } },
+    headers: { "If-Match": ifMatch },
+    body: { reason },
+  });
+  return parseReview(outcome);
+}
+
+export async function commitReviewedReturn(input: {
+  review: AfterSaleReviewRequest;
+  reviewed: AfterSaleReview;
+  idempotencyKey: string;
+  approvalId?: string;
+  reason?: string;
+}): Promise<ReturnTransaction> {
+  const request = afterSaleReviewRequestSchema.parse(input.review);
+  const outcome = await inventoryxClient.POST("/api/v2/returns", {
+    headers: {
+      "If-Match": input.reviewed.etag,
+      "Idempotency-Key": input.idempotencyKey,
+    },
+    body: {
+      reviewId: input.reviewed.reviewToken,
+      review: toReviewedRequest(request),
+      approvalId: toApiNullish(input.approvalId),
+      refundTender: request.refundTender,
+      reason: toApiNullish(input.reason ?? request.reason),
+    },
+  });
+  return parseValue(outcome, returnTransactionSchema, "Reviewed return");
+}
+
+export async function commitReviewedExchange(input: {
+  review: AfterSaleReviewRequest;
+  reviewed: AfterSaleReview;
+  idempotencyKey: string;
+  approvalId?: string;
+  reason?: string;
+}): Promise<ReturnTransaction> {
+  const request = afterSaleReviewRequestSchema.parse(input.review);
+  const outcome = await inventoryxClient.POST("/api/v2/returns/exchange", {
+    headers: {
+      "If-Match": input.reviewed.etag,
+      "Idempotency-Key": input.idempotencyKey,
+    },
+    body: {
+      reviewId: input.reviewed.reviewToken,
+      review: toReviewedRequest(request),
+      approvalId: toApiNullish(input.approvalId),
+      refundTender: request.refundTender,
+      reason: toApiNullish(input.reason ?? request.reason),
+    },
+  });
+  return parseValue(outcome, returnTransactionSchema, "Reviewed exchange");
+}
+
+export async function commitReviewedVoid(input: {
+  saleId: string;
+  reason: string;
+  reviewed: AfterSaleReview;
+  idempotencyKey: string;
+  approvalId?: string;
+}): Promise<SaleRecord> {
+  const outcome = await inventoryxClient.POST("/api/v2/sales/{id}/void", {
+    params: { path: { id: input.saleId } },
+    headers: {
+      "If-Match": input.reviewed.etag,
+      "Idempotency-Key": input.idempotencyKey,
+    },
+    body: {
+      reviewId: input.reviewed.reviewToken,
+      reason: input.reason,
+      approvalId: toApiNullish(input.approvalId),
+    },
+  });
+  return parseValue(outcome, saleSchema, "Reviewed void");
+}
+
 const returnLineSchema = z.object({
   id: uuidSchema,
   saleLineId: uuidSchema,
@@ -66,6 +277,7 @@ const returnLineSchema = z.object({
 
 export const returnTransactionSchema = z.object({
   id: uuidSchema,
+  operationId: uuidSchema.nullish(),
   originalSaleId: uuidSchema,
   exchangeSaleId: uuidSchema.nullish(),
   status: z.string(),

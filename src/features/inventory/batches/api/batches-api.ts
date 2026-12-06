@@ -1,3 +1,4 @@
+import { inventoryxOrigin } from "../../../../shared/api/client/inventoryx-origin";
 import { z } from "zod";
 import { authorizedFetch } from "../../../../shared/api/client/authorized-fetch";
 import {
@@ -5,9 +6,7 @@ import {
   uuidSchema,
 } from "../../../../shared/api/client/boundary-schema";
 
-const origin = (
-  import.meta.env.VITE_INVENTORYX_ORIGIN || "http://localhost:5088"
-).replace(/\/$/, "");
+const origin = inventoryxOrigin;
 
 function authedFetch(path: string, init?: RequestInit): Promise<Response> {
   return authorizedFetch(`${origin}${path}`, init);

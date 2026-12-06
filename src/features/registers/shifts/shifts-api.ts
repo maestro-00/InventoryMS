@@ -36,7 +36,10 @@ export const cashMovementInputSchema = z.object({
   shiftId: uuidSchema,
   direction: cashDirectionSchema,
   reason: cashReasonSchema,
-  amount: decimalStringSchema,
+  amount: decimalStringSchema.refine(
+    (value) => Number(value) > 0,
+    "Enter a cash movement amount greater than zero.",
+  ),
   note: z.string().optional(),
 });
 

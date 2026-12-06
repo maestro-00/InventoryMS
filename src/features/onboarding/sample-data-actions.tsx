@@ -11,12 +11,16 @@ export function SampleDataActions() {
   const queryClient = useQueryClient();
   const tenantKey = useTenantQueryKey();
   const [confirming, setConfirming] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const mutation = useMutation({
     mutationFn: (action: "load" | "remove") =>
       action === "load" ? loadSampleData() : removeSampleData(),
-    onSuccess: () => {
+    onSuccess: (_result, action) => {
       setConfirming(false);
+      setSuccessMessage(
+        action === "load" ? "Sample data loaded." : "Sample data removed.",
+      );
       void queryClient.invalidateQueries({ queryKey: tenantKey });
     },
   });
@@ -39,6 +43,14 @@ export function SampleDataActions() {
       <p className="text-sm text-muted-foreground">
         Sample records are labelled separately from your real business records.
       </p>
+
+      {successMessage ? <p role="status">{successMessage}</p> : null}
+      {!loaded ? (
+        <p className="text-sm text-muted-foreground">
+          Loading adds clearly labelled examples for practice. It does not replace your
+          business records.
+        </p>
+      ) : null}
 
       {mutation.isError ? <ProblemSummary problem={toProblem(mutation.error)} /> : null}
 

@@ -114,6 +114,11 @@ export function DataExportPanel() {
   return (
     <section aria-label="Data export" className="flex flex-col gap-3">
       <h2>Full data export</h2>
+      <p className="text-sm text-muted-foreground">
+        Export your business records before a planned cancellation or retention purge.
+        Only records permitted for your owner account are included; the server reports
+        when the archive is ready to download.
+      </p>
       {problem ? <ProblemSummary problem={problem} /> : null}
       <div className="flex flex-wrap gap-3">
         <Button

@@ -43,6 +43,10 @@ export function ReportExportPanel({
           setStatus("Failed");
           throw new Error("Export job failed");
         }
+        if (polled.status === "Expired") {
+          setStatus("Expired");
+          throw new Error("This export expired. Start a new export to regenerate it.");
+        }
       }
       setStatus("Expired");
       throw new Error("Export job timed out");
@@ -74,7 +78,7 @@ export function ReportExportPanel({
         }}
         disabled={mutation.isPending}
       >
-        Start export
+        {status === "Expired" ? "Regenerate export" : "Start export"}
       </Button>
       <p role="status">Export status: {status}</p>
       {downloadUrl ? (

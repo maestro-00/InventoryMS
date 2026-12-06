@@ -39,6 +39,12 @@ describe("pwa provider", () => {
     expect(canRegisterServiceWorker({ DEV: true }, { serviceWorker: {} })).toBe(false);
     expect(canRegisterServiceWorker({ DEV: false }, {})).toBe(false);
     expect(canRegisterServiceWorker({ DEV: false }, { serviceWorker: {} })).toBe(true);
+    expect(
+      canRegisterServiceWorker(
+        { DEV: false, VITE_API_MOCKING: "true" },
+        { serviceWorker: {} },
+      ),
+    ).toBe(false);
   });
 
   it("notifies when a waiting worker is available and can skip waiting", () => {

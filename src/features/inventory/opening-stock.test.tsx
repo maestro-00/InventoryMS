@@ -137,6 +137,9 @@ describe("opening stock", () => {
           totalCount: 1,
         }),
       ),
+      http.get("*/api/v2/stock/version", () =>
+        HttpResponse.json({ version: "stock-v1" }, { headers: { ETag: '"stock-v1"' } }),
+      ),
     ];
   }
 
@@ -145,9 +148,12 @@ describe("opening stock", () => {
     let sent: Record<string, unknown> | null = null;
     server.use(
       ...stockHandlers(),
-      http.post("*/api/v1/stock/adjustments", async ({ request }) => {
+      http.post("*/api/v2/stock/adjustments", async ({ request }) => {
         sent = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json(adjustmentResult);
+        return HttpResponse.json(
+          { result: adjustmentResult, stockVersion: "stock-v2" },
+          { headers: { ETag: '"stock-v2"' } },
+        );
       }),
     );
 
@@ -165,7 +171,7 @@ describe("opening stock", () => {
       expect(sent).toMatchObject({
         locationId: LOCATION_ID,
         reasonCode: "Correction",
-        lines: [{ productId: PRODUCT_ID, qtyDelta: 10 }],
+        lines: [{ productId: PRODUCT_ID, quantity: 10, direction: "Increase" }],
       });
     });
     expect(await screen.findByRole("status")).toHaveTextContent(/applied/i);
@@ -193,7 +199,7 @@ describe("opening stock", () => {
     const user = userEvent.setup();
     server.use(
       ...stockHandlers(),
-      http.post("*/api/v1/stock/adjustments", () =>
+      http.post("*/api/v2/stock/adjustments", () =>
         HttpResponse.json(validationProblem, {
           status: 400,
           headers: { "Content-Type": "application/problem+json" },

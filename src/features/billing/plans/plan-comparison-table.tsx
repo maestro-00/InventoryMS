@@ -5,16 +5,22 @@ import { cn } from "@/shared/utils/cn";
 export function PlanComparisonTable({
   plans,
   highlightIndex = 1,
+  currentPlanId,
 }: {
   plans: BillingPlan[];
   highlightIndex?: number;
+  currentPlanId?: string;
 }) {
   const rows = buildComparisonRows(plans);
   if (plans.length === 0 || rows.length === 0) return null;
 
   return (
     <>
-      <PlanComparisonMobile plans={plans} highlightIndex={highlightIndex} />
+      <PlanComparisonMobile
+        plans={plans}
+        highlightIndex={highlightIndex}
+        {...(currentPlanId ? { currentPlanId } : {})}
+      />
       <div className="hidden overflow-x-auto md:block">
         <div
           className="min-w-[640px] overflow-hidden rounded-xl border border-border shadow-sm"
@@ -34,7 +40,12 @@ export function PlanComparisonTable({
                 index === highlightIndex ? "text-primary" : "text-foreground",
               )}
             >
-              {plan.name}
+              <span>{plan.name}</span>
+              {plan.id === currentPlanId ? (
+                <span className="mt-1 block text-[10px] font-semibold uppercase tracking-wide text-primary">
+                  Current plan
+                </span>
+              ) : null}
             </div>
           ))}
           {rows.map((row, index) => (
@@ -73,9 +84,11 @@ export function PlanComparisonTable({
 function PlanComparisonMobile({
   plans,
   highlightIndex,
+  currentPlanId,
 }: {
   plans: BillingPlan[];
   highlightIndex: number;
+  currentPlanId?: string;
 }) {
   const rows = buildComparisonRows(plans);
   return (
@@ -107,6 +120,9 @@ function PlanComparisonMobile({
                   }
                 >
                   {plan.name}
+                  {plan.id === currentPlanId ? (
+                    <span className="block text-primary">Current plan</span>
+                  ) : null}
                 </dt>
                 <dd className="font-semibold text-foreground">{row.values[index]}</dd>
               </div>

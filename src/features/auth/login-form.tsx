@@ -47,7 +47,20 @@ export function LoginForm({
     );
   }
 
-  const problem = toProblem(mutation.error);
+  const providerProblem = toProblem(mutation.error);
+  const problem =
+    providerProblem?.status === 401
+      ? {
+          ...providerProblem,
+          title: challenge
+            ? "Authentication code was not accepted"
+            : "Email or password is incorrect",
+          detail: challenge
+            ? "Check the six-digit code and try again."
+            : "Check your email and password and try again.",
+          fieldErrors: {},
+        }
+      : providerProblem;
 
   return (
     <div className="flex flex-col gap-4">

@@ -14,6 +14,7 @@ type Confirmation = {
   title: string;
   description?: string;
   actionLabel: string;
+  cancelLabel?: string;
   onConfirm: () => void;
   onCancel?: (() => void) | undefined;
 };
@@ -44,7 +45,9 @@ export function useConfirmDialog() {
           ) : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+          <AlertDialogCancel type="button">
+            {request?.cancelLabel ?? "Cancel"}
+          </AlertDialogCancel>
           <AlertDialogAction
             type="button"
             onClick={() => {

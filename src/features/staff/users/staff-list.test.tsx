@@ -20,7 +20,7 @@ describe("staff list", () => {
     const updated: unknown[] = [];
     sessionManager.setSession({
       ...ownerSession,
-      locationScope: [...ownerSession.locationScope],
+      locationScope: ["*"],
       accessToken: "access",
       refreshToken: "refresh",
     });
@@ -46,6 +46,7 @@ describe("staff list", () => {
             locationScope: null,
             status: "Active",
             isOwner: false,
+            allowedActions: ["deactivate"],
           },
         ]),
       ),
@@ -89,7 +90,10 @@ describe("staff list", () => {
       screen.getByLabelText(/location scope/i),
       "55555555-5555-4555-8555-555555555555",
     );
-    await user.click(screen.getByRole("button", { name: /send invitation/i }));
+    await user.click(screen.getByRole("button", { name: /review invitation/i }));
+    await user.click(
+      screen.getByRole("button", { name: /confirm and send invitation/i }),
+    );
     await waitFor(() => {
       expect(invited).toMatchObject({
         email: "new@kwame.gh",
@@ -97,7 +101,7 @@ describe("staff list", () => {
         locationScope: "55555555-5555-4555-8555-555555555555",
       });
     });
-    expect(await screen.findByRole("status")).toHaveTextContent(/invitation token/i);
+    expect(await screen.findByRole("status")).toHaveTextContent(/invitation created/i);
 
     await user.click(screen.getByRole("button", { name: /deactivate/i }));
     await user.click(
@@ -109,7 +113,7 @@ describe("staff list", () => {
     await waitFor(() => {
       expect(updated).toEqual(
         expect.arrayContaining([
-          { status: "Inactive" },
+          { status: "Deactivated" },
           { locationScope: "33333333-3333-4333-8333-333333333333" },
         ]),
       );
@@ -134,6 +138,7 @@ describe("staff list", () => {
             status: "Active",
             roleId: null,
             locationScope: "all-locations",
+            allowedActions: ["deactivate"],
           },
         ]),
       ),

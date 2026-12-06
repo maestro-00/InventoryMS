@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { server } from "../../../shared/test/msw/server";
@@ -18,6 +18,28 @@ function tenantHandlers() {
 }
 
 describe("business settings", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+  it.each([
+    { profile: { name: 123 } },
+    { valuationMethod: "Unknown" },
+    { thresholds: [] },
+  ])("ignores malformed stored business draft %j", async (draft) => {
+    server.use(...tenantHandlers());
+    sessionStorage.setItem(
+      `businessProfile:${ownerSessionRecord.tenantId}:${ownerSessionRecord.userId}`,
+      JSON.stringify(draft),
+    );
+    renderWithRouter(<BusinessSettings />);
+    expect(await screen.findByLabelText(/business name/i)).toHaveValue(
+      tenantProfile.name,
+    );
+    expect(screen.getByLabelText(/valuation method/i)).toHaveTextContent(
+      tenantProfile.valuationMethod,
+    );
+    expect(screen.queryByText(/recovered your/i)).not.toBeInTheDocument();
+  });
   it("shows the saved business profile", async () => {
     server.use(...tenantHandlers());
 
@@ -96,6 +118,30 @@ describe("business settings", () => {
     });
   });
 
+  it("saves an unchanged valuation method without claiming it changed", async () => {
+    const user = userEvent.setup();
+    let sent: Record<string, unknown> | null = null;
+    server.use(
+      ...tenantHandlers(),
+      http.patch("*/api/v1/tenant", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(tenantProfile);
+      }),
+    );
+    renderWithRouter(<BusinessSettings />);
+
+    await screen.findByLabelText(/valuation method/i);
+    await user.click(screen.getByRole("button", { name: /save valuation method/i }));
+
+    await waitFor(() => {
+      expect(sent).toEqual({
+        valuationMethod: tenantProfile.valuationMethod,
+        confirmValuationChange: false,
+      });
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("saves approval thresholds as decimal strings", async () => {
     const user = userEvent.setup();
     let sent: Record<string, unknown> | null = null;
@@ -143,5 +189,22 @@ describe("business settings", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /do not have access to this page/i,
     );
+  });
+
+  it("reports an unavailable tenant profile instead of showing blank settings", async () => {
+    server.use(
+      http.get("*/api/v1/tenant", () =>
+        HttpResponse.json(
+          { title: "Business settings unavailable", status: 503 },
+          { status: 503, headers: { "Content-Type": "application/problem+json" } },
+        ),
+      ),
+    );
+    renderWithRouter(<BusinessSettings />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /business settings unavailable/i,
+    );
+    expect(screen.queryByLabelText(/business name/i)).not.toBeInTheDocument();
   });
 });

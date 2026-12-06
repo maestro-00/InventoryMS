@@ -1,3 +1,4 @@
+import { inventoryxOrigin } from "../../../shared/api/client/inventoryx-origin";
 import { z } from "zod";
 import { authorizedFetch } from "../../../shared/api/client/authorized-fetch";
 import { inventoryxClient } from "../../../shared/api/client/inventoryx-client";
@@ -13,9 +14,7 @@ import {
   uuidSchema,
 } from "../../../shared/api/client/boundary-schema";
 
-const origin = (
-  import.meta.env.VITE_INVENTORYX_ORIGIN || "http://localhost:5088"
-).replace(/\/$/, "");
+const origin = inventoryxOrigin;
 
 function authedFetch(path: string, init?: RequestInit): Promise<Response> {
   return authorizedFetch(`${origin}${path}`, init);
@@ -98,6 +97,8 @@ const salesReportSchema = z.object({
         tax: apiDecimalSchema,
         total: apiDecimalSchema,
         status: z.string(),
+        locationName: z.string().nullish(),
+        staffName: z.string().nullish(),
       }),
     )
     .default([]),
@@ -126,6 +127,7 @@ const stockReportSchema = z.object({
         productId: uuidSchema,
         productName: z.string(),
         locationId: uuidSchema,
+        locationName: z.string().nullish(),
         onHand: apiDecimalSchema,
         unitCost: apiDecimalSchema,
         value: apiDecimalSchema,
@@ -155,6 +157,7 @@ const staffReportSchema = z.object({
     .array(
       z.object({
         staffId: z.string(),
+        staffName: z.string().nullish(),
         transactions: z.number().int(),
         sales: apiDecimalSchema,
         discounts: apiDecimalSchema,
@@ -182,9 +185,43 @@ const taxReportSchema = z.object({
 
 export type ReportKind = "sales" | "profit" | "stock" | "purchasing" | "staff" | "tax";
 
+export class ReportRequestError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+    public readonly planRestricted = false,
+  ) {
+    super(message);
+    this.name = "ReportRequestError";
+  }
+}
+
 export async function fetchReport(kind: ReportKind, filter: ReportFilter) {
   const response = await authedFetch(`/api/v1/reports/${kind}?${filterQuery(filter)}`);
-  if (!response.ok) throw new Error(`Failed to load ${kind} report`);
+  if (!response.ok) {
+    const problem: unknown = await response.json().catch(() => null);
+    const detail =
+      typeof problem === "object" &&
+      problem !== null &&
+      "detail" in problem &&
+      typeof problem.detail === "string"
+        ? problem.detail
+        : "";
+    const type =
+      typeof problem === "object" &&
+      problem !== null &&
+      "type" in problem &&
+      typeof problem.type === "string"
+        ? problem.type
+        : "";
+    const planRestricted =
+      response.status === 402 || /plan|subscription/i.test(`${type} ${detail}`);
+    throw new ReportRequestError(
+      response.status,
+      detail || `Failed to load ${kind} report`,
+      planRestricted,
+    );
+  }
   const body: unknown = await response.json();
   switch (kind) {
     case "sales":
@@ -210,6 +247,9 @@ const scheduleSchema = z.object({
   recipients: z.array(z.string()).default([]),
   nextRunAt: z.string(),
   isActive: z.boolean(),
+  isEnabled: z.boolean().optional(),
+  version: z.number().int().nonnegative().default(0),
+  timeZoneId: z.string().default("UTC"),
 });
 
 export async function fetchReportSchedules(page = 1, pageSize = 50) {
@@ -235,12 +275,35 @@ export async function createReportSchedule(input: {
   cadence: "Daily" | "Weekly" | "Monthly";
   format: string;
   recipients: string[];
+  timeZoneId?: string;
 }) {
   const response = await authedFetch("/api/v1/reports/schedules", {
     method: "POST",
     body: JSON.stringify(input),
   });
   if (!response.ok) throw new Error("Failed to create schedule");
+  return scheduleSchema.parse(await response.json());
+}
+
+export async function updateReportSchedule(
+  id: string,
+  input: {
+    expectedVersion: number;
+    reportType: string;
+    cadence: "Daily" | "Weekly" | "Monthly";
+    format: string;
+    recipients: string[];
+    timeZoneId: string;
+    isEnabled: boolean;
+  },
+) {
+  const response = await authedFetch(`/api/v1/reports/schedules/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  if (response.status === 409)
+    throw new Error("Schedule changed. Reload it and review your edits.");
+  if (!response.ok) throw new Error("Failed to update schedule");
   return scheduleSchema.parse(await response.json());
 }
 
@@ -255,13 +318,17 @@ export async function startReportExport(
   reportType: ReportKind,
   format: "csv" | "xlsx" | "pdf",
   filter: ReportFilter,
-): Promise<{ jobId: string; status: string }> {
+): Promise<{ jobId: string; status: string; expiresAt?: string | undefined }> {
   const response = await authedFetch(
     `/api/v1/reports/${reportType}/export?format=${format}&${filterQuery(filter)}`,
   );
   if (response.status === 202) {
     const body = z
-      .object({ jobId: uuidSchema, status: z.string() })
+      .object({
+        jobId: uuidSchema,
+        status: z.string(),
+        expiresAt: z.string().optional(),
+      })
       .parse(await response.json());
     return body;
   }
@@ -269,11 +336,24 @@ export async function startReportExport(
   return { jobId: crypto.randomUUID(), status: "Ready" };
 }
 
-export async function pollExportJob(
-  jobId: string,
-): Promise<{ status: "Pending" | "Ready" | "Failed"; downloadUrl?: string }> {
+export async function pollExportJob(jobId: string): Promise<{
+  status: "Pending" | "Ready" | "Failed" | "Expired";
+  downloadUrl?: string;
+  expiresAt?: string;
+}> {
   const response = await authedFetch(`/api/v1/reports/export-jobs/${jobId}`);
   if (response.status === 202) return { status: "Pending" };
+  if (response.status === 410) {
+    const body = z
+      .object({ expiresAt: z.string().nullish() })
+      .safeParse(await response.json());
+    return {
+      status: "Expired",
+      ...(body.success && body.data.expiresAt
+        ? { expiresAt: body.data.expiresAt }
+        : {}),
+    };
+  }
   if (!response.ok) return { status: "Failed" };
   return {
     status: "Ready",
@@ -291,6 +371,18 @@ export const notificationSchema = z.object({
   isRead: z.boolean(),
   lastRaisedAt: z.string(),
   resolvedAt: z.string().nullish(),
+  severity: z
+    .union([z.enum(["Information", "Warning", "Critical"]), z.number().int()])
+    .default("Information"),
+  targetKind: z
+    .union([
+      z.enum(["Product", "Location", "Batch", "Sale", "Shift", "Billing"]),
+      z.number().int(),
+    ])
+    .nullish(),
+  targetId: z.string().nullish(),
+  targetPath: z.string().nullish(),
+  fallbackMessage: z.string().nullish(),
 });
 
 function parseNotificationResponse<T>(

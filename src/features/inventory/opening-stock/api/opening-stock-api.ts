@@ -5,11 +5,13 @@ import {
   apiDecimalSchema,
   apiQuantitySchema,
   clampPageSize,
-  toApiNullish,
-  toApiNumber,
   uuidSchema,
 } from "../../../../shared/api/client/boundary-schema";
 import { quantityStringSchema } from "../../../../shared/money/decimal";
+import {
+  recordStockIntent,
+  type StockIntentOutcome,
+} from "../../adjustments/api/stock-intent-api";
 
 export const openingStockInputSchema = z.object({
   locationId: z.string().min(1, "Select a location"),
@@ -20,7 +22,10 @@ export const openingStockInputSchema = z.object({
       z.object({
         productId: z.string().min(1),
         variantId: z.string().optional(),
-        qtyDelta: quantityStringSchema,
+        qtyDelta: quantityStringSchema.refine(
+          (value) => Number(value) > 0,
+          "Enter an opening quantity greater than zero.",
+        ),
         unitCost: z.string().optional(),
       }),
     )
@@ -28,14 +33,6 @@ export const openingStockInputSchema = z.object({
 });
 
 export type OpeningStockInput = z.input<typeof openingStockInputSchema>;
-
-const adjustmentOutcomeSchema = z.object({
-  status: z.string(),
-  movementProductIds: z.array(uuidSchema).default([]),
-  adjustmentId: uuidSchema.nullish(),
-});
-
-export type AdjustmentOutcome = z.infer<typeof adjustmentOutcomeSchema>;
 
 const stockLevelSchema = z.object({
   productId: uuidSchema,
@@ -46,6 +43,7 @@ const stockLevelSchema = z.object({
   qtyOnHand: apiQuantitySchema,
   qtyInTransit: apiQuantitySchema,
   qtyQuarantine: apiQuantitySchema,
+  stockVersion: z.string().nullish(),
   /** Absent without ViewProfit (FR-078). */
   avgUnitCost: apiDecimalSchema.nullish(),
 });
@@ -67,22 +65,24 @@ export type PagedStock = z.infer<typeof pagedStockSchema>;
  */
 export async function recordOpeningStock(
   input: OpeningStockInput,
-): Promise<AdjustmentOutcome> {
+  expectedVersion: string,
+): Promise<StockIntentOutcome> {
   const parsed = openingStockInputSchema.parse(input);
-  const outcome = await inventoryxClient.POST("/api/v1/stock/adjustments", {
-    body: {
+  return recordStockIntent(
+    {
       locationId: parsed.locationId,
       reasonCode: parsed.reasonCode,
-      note: toApiNullish(parsed.note),
+      ...(parsed.note ? { note: parsed.note } : {}),
       lines: parsed.lines.map((line) => ({
         productId: line.productId,
-        variantId: toApiNullish(line.variantId),
-        qtyDelta: toApiNumber(line.qtyDelta),
-        unitCost: line.unitCost !== undefined ? toApiNumber(line.unitCost) : null,
+        ...(line.variantId ? { variantId: line.variantId } : {}),
+        quantity: line.qtyDelta,
+        direction: "Increase" as const,
+        ...(line.unitCost ? { unitCost: line.unitCost } : {}),
       })),
     },
-  });
-  return parseValue(outcome, adjustmentOutcomeSchema, "Opening stock");
+    expectedVersion,
+  );
 }
 
 export interface StockQuery {

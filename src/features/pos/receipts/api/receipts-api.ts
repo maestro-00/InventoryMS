@@ -62,18 +62,21 @@ export async function fetchReceiptTemplate(): Promise<{
 export async function saveReceiptTemplate(
   template: ReceiptTemplate,
   etag?: string,
-): Promise<ReceiptTemplate> {
+): Promise<{ template: ReceiptTemplate; etag: string | undefined }> {
   const outcome = await inventoryxClient.PUT("/api/v1/tenant/receipt-template", {
     body: { templateJson: JSON.stringify(receiptTemplateSchema.parse(template)) },
     headers: ifMatchHeaders(etag),
   });
-  const envelope = parseValue(
+  const resource = parseResource(
     outcome,
     receiptTemplateEnvelopeSchema,
     "Receipt template",
   );
-  const parsed = receiptTemplateSchema.safeParse(safeJson(envelope.templateJson));
-  return parsed.success ? parsed.data : EMPTY_RECEIPT_TEMPLATE;
+  const parsed = receiptTemplateSchema.safeParse(safeJson(resource.value.templateJson));
+  return {
+    template: parsed.success ? parsed.data : EMPTY_RECEIPT_TEMPLATE,
+    etag: resource.etag,
+  };
 }
 
 function safeJson(raw: string): unknown {

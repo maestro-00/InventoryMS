@@ -19,6 +19,7 @@ const order: PurchaseOrderRecord = {
   requiredBy: null,
   notes: null,
   total: "120.00",
+  etag: '"order-version-1"',
   lines: [],
 };
 
@@ -33,8 +34,25 @@ describe("close short form", () => {
       refreshToken: "refresh",
     });
     server.use(
-      http.post("*/api/v1/purchase-orders/:id/close-short", () =>
-        HttpResponse.json({ ...order, status: "ClosedShort" }),
+      http.get("*/api/v1/purchase-orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          supplierName: "Supplier",
+          locationName: "Main Shop",
+          version: "order-version-1",
+          lines: [],
+          history: [],
+          allowedActions: ["closeShort"],
+          receipts: [],
+          invoices: [],
+        }),
+      ),
+      http.post("*/api/v2/purchase-orders/:id/close-short", () =>
+        HttpResponse.json({
+          result: { ...order, status: "ClosedShort" },
+          version: "order-version-2",
+          operationId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        }),
       ),
     );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

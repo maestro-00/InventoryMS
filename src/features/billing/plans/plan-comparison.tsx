@@ -1,25 +1,14 @@
-import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
-import {
-  createBillingQuote,
-  useBillingPlans,
-  useBillingSubscription,
-  type BillingPlan,
-  type BillingQuote,
-} from "../api/billing-queries";
-import { Button } from "../../../shared/ui/button";
-import { ChangeQuote } from "../subscription/change-quote";
+import { useBillingPlans, useBillingSubscription } from "../api/billing-queries";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
 import { UsageMeter } from "../../marketing/plans/usage-meter";
 import { cn } from "@/shared/utils/cn";
 import { formatUtcDateTime } from "../../../shared/utils/date-time";
 import { PlanComparisonTable } from "./plan-comparison-table";
-import { PaymentMethodForm } from "../payment-method/payment-method-form";
 import {
   buildPlanFeatureBullets,
   formatPlanPrice,
   isContactSalesPlan,
-  recommendedHighlightIndex,
   salesContactHref,
   sortPlansByRank,
 } from "./plan-presentation";
@@ -33,107 +22,31 @@ const usageLabels: Record<string, string> = {
 };
 
 export function PlanComparison() {
-  const [cycle, setCycle] = useState<"monthly" | "annual">("monthly");
-  const [quote, setQuote] = useState<BillingQuote | null>(null);
-  const [showPayment, setShowPayment] = useState(false);
-  const [quoteError, setQuoteError] = useState<unknown>(null);
-  const [quotePending, setQuotePending] = useState(false);
-  const quoteController = useRef<AbortController | null>(null);
-  useEffect(() => () => quoteController.current?.abort(), []);
   const plans = useBillingPlans();
   const subscription = useBillingSubscription();
-  const problem = toProblem(plans.error ?? subscription.error ?? quoteError);
-  const [purpose, setPurpose] = useState("Initial");
+  const problem = toProblem(plans.error ?? subscription.error);
   const currentPlanName = subscription.data?.plan ?? "";
-  const subscriptionStatus = subscription.data?.status;
   const planList = sortPlansByRank(plans.data ?? []);
-  const highlightIndex = recommendedHighlightIndex(planList);
-  const billingLocked =
-    subscriptionStatus === "PastDue" || subscriptionStatus === "ReadOnly";
-  const initialPurchase =
-    subscriptionStatus === "Trialing" ||
-    subscriptionStatus === "Cancelled" ||
-    subscriptionStatus === "PurgePending" ||
-    (subscription.data?.plan === "Free" && subscriptionStatus === "Active");
-
-  function changeCycle(next: "monthly" | "annual") {
-    quoteController.current?.abort();
-    setCycle(next);
-    setQuote(null);
-    setShowPayment(false);
-    setQuoteError(null);
-    setQuotePending(false);
-  }
-
-  async function chooseInitialPlan(plan: BillingPlan, nextPurpose = "Initial") {
-    setPurpose(nextPurpose);
-    quoteController.current?.abort();
-    const controller = new AbortController();
-    quoteController.current = controller;
-    setQuote(null);
-    setShowPayment(false);
-    setQuoteError(null);
-    setQuotePending(true);
-    try {
-      const result = await createBillingQuote(
-        {
-          targetPlanId: plan.id,
-          billingCycle: cycle === "annual" ? 1 : 0,
-          purpose:
-            nextPurpose === "Upgrade"
-              ? 2
-              : nextPurpose === "Downgrade"
-                ? 5
-                : nextPurpose === "CycleSwitch"
-                  ? 6
-                  : 0,
-        },
-        crypto.randomUUID(),
-        controller.signal,
-      );
-      if (!controller.signal.aborted) setQuote(result);
-    } catch (error) {
-      if (!controller.signal.aborted) setQuoteError(error);
-    } finally {
-      if (!controller.signal.aborted) setQuotePending(false);
-    }
-  }
-
-  function planRank(plan: BillingPlan): number {
-    return plan.monthlyPrice ?? plan.annualPrice ?? 0;
-  }
-
-  function handlePlanAction(plan: BillingPlan) {
-    const current = planList.find(
-      (row) =>
-        row.name === currentPlanName ||
-        row.tier === currentPlanName ||
-        row.id === currentPlanName,
-    );
-    const currentRank = current ? planRank(current) : 0;
-    const targetRank = planRank(plan);
-    void chooseInitialPlan(
-      plan,
-      current?.id === plan.id
-        ? "CycleSwitch"
-        : targetRank < currentRank
-          ? "Downgrade"
-          : "Upgrade",
-    );
-  }
+  const currentPlan = planList.find((plan) =>
+    [plan.name, plan.tier, plan.id].includes(currentPlanName),
+  );
+  const contactPlan = planList.find(isContactSalesPlan);
 
   return (
     <section aria-label="Plans" className="space-y-6 sm:space-y-8">
-      <div>
-        <h1 className="text-xl font-bold text-foreground sm:text-2xl">
-          Plan & billing
-        </h1>
+      <header>
+        <h1 className="text-xl font-bold text-foreground sm:text-2xl">Compare plans</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage your subscription, usage, and billing details.
+          Compare published monthly and annual prices, limits, and included features
+          before reviewing a change.
         </p>
-      </div>
-      {billingLocked ? (
-        <p role="status">
+      </header>
+      {subscription.data?.status === "PastDue" ||
+      subscription.data?.status === "ReadOnly" ? (
+        <p
+          role="status"
+          className="rounded-lg border border-amber-700 bg-amber-50 p-3 text-sm"
+        >
           Recover billing before changing plans.{" "}
           <a className="underline" href="#billing-recovery">
             Go to billing recovery
@@ -141,9 +54,14 @@ export function PlanComparison() {
           .
         </p>
       ) : null}
-
+      {subscription.isPending || plans.isPending ? (
+        <p role="status">Loading current subscription and published plans…</p>
+      ) : null}
       {subscription.data ? (
-        <div className="rounded-lg bg-navy p-5 sm:p-6 md:p-7">
+        <section
+          aria-label="Current plan"
+          className="rounded-lg bg-navy p-5 sm:p-6 md:p-7"
+        >
           <p className="text-xs font-bold uppercase tracking-widest text-sky-300">
             Current plan
           </p>
@@ -155,6 +73,9 @@ export function PlanComparison() {
               · {subscription.data.status}
             </span>
           </div>
+          <p className="mt-1 text-xs text-navy-foreground/70">
+            Billing cycle: {subscription.data.billingCycle}
+          </p>
           {subscription.data.trialEndsAt ? (
             <p className="mt-1 text-xs text-navy-foreground/70">
               Trial ends {formatUtcDateTime(subscription.data.trialEndsAt)}
@@ -164,11 +85,10 @@ export function PlanComparison() {
               Period ends {formatUtcDateTime(subscription.data.currentPeriodEnd)}
             </p>
           )}
-        </div>
+        </section>
       ) : null}
-
       {subscription.data?.usage.length ? (
-        <div className="rounded-lg border border-border bg-card p-4 sm:p-6">
+        <section className="rounded-lg border border-border bg-card p-4 sm:p-6">
           <h2 className="mb-5 text-base font-semibold text-foreground">Plan usage</h2>
           <div className="flex flex-col gap-6 md:flex-row md:gap-8">
             {subscription.data.usage.map((row) => (
@@ -181,192 +101,106 @@ export function PlanComparison() {
               />
             ))}
           </div>
-        </div>
+        </section>
       ) : null}
-
       {problem ? <ProblemSummary problem={problem} /> : null}
-
-      <div>
-        <h2 className="mb-5 text-base font-semibold text-foreground">Change plan</h2>
-        {
-          <div role="group" aria-label="Billing cycle" className="mb-5 flex gap-2">
-            <Button
-              type="button"
-              variant={cycle === "monthly" ? "default" : "outline"}
-              aria-pressed={cycle === "monthly"}
-              onClick={() => {
-                changeCycle("monthly");
-              }}
-            >
-              Monthly billing
-            </Button>
-            <Button
-              type="button"
-              variant={cycle === "annual" ? "default" : "outline"}
-              aria-pressed={cycle === "annual"}
-              onClick={() => {
-                changeCycle("annual");
-              }}
-            >
-              Annual billing
-            </Button>
-          </div>
-        }
+      {planList.length ? (
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
           {planList.map((plan) => {
-            const isCurrent =
-              plan.name === currentPlanName ||
-              plan.tier === currentPlanName ||
-              plan.id === currentPlanName;
+            const isCurrent = currentPlan?.id === plan.id;
             const contactSales = isContactSalesPlan(plan);
             return (
               <article
                 key={plan.id}
                 aria-label={`Plan ${plan.name}`}
+                aria-current={isCurrent ? "true" : undefined}
                 className={cn(
                   "flex flex-col rounded-lg border p-5 sm:p-6",
                   isCurrent ? "border-primary bg-secondary" : "border-border bg-card",
                 )}
               >
-                <div className="mb-4 flex items-center justify-between">
-                  <span
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <h2
                     className={cn(
                       "text-base font-semibold",
                       isCurrent ? "text-secondary-foreground" : "text-foreground",
                     )}
                   >
                     {plan.name}
-                  </span>
+                  </h2>
                   {isCurrent ? (
                     <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">
                       Current
                     </span>
                   ) : null}
                 </div>
-                <div className="mb-5 flex items-end gap-1">
-                  <span
-                    className={cn(
-                      "text-3xl font-bold",
-                      isCurrent ? "text-secondary-foreground" : "text-foreground",
-                    )}
-                  >
-                    {contactSales ? "Custom" : formatPlanPrice(plan, cycle)}
-                  </span>
-                  {contactSales ? null : (
-                    <span className="mb-1 text-xs text-muted-foreground">
-                      / {cycle === "annual" ? "year" : "month"}
-                    </span>
-                  )}
-                </div>
-                <ul className="mb-6 flex flex-1 flex-col gap-2.5">
+                {contactSales ? (
+                  <p className="mb-4 text-2xl font-bold">Custom pricing</p>
+                ) : (
+                  <dl className="mb-5 grid grid-cols-2 gap-3 rounded-md border p-3 text-sm">
+                    <div>
+                      <dt className="text-muted-foreground">Monthly</dt>
+                      <dd className="font-semibold">
+                        {formatPlanPrice(plan, "monthly")}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-muted-foreground">Annual</dt>
+                      <dd className="font-semibold">
+                        {formatPlanPrice(plan, "annual")}
+                      </dd>
+                    </div>
+                    {plan.annualSavings && plan.annualSavings > 0 ? (
+                      <div className="col-span-2 text-xs text-success">
+                        Save GHS {plan.annualSavings.toLocaleString("en-GH")} per year
+                        with annual billing.
+                      </div>
+                    ) : null}
+                  </dl>
+                )}
+                <ul className="mb-5 flex flex-1 flex-col gap-2.5">
                   {buildPlanFeatureBullets(plan).map((feature) => (
-                    <li key={feature} className="flex items-center gap-2">
+                    <li key={feature} className="flex items-start gap-2">
                       <Check
-                        className={cn(
-                          "size-[13px] shrink-0",
-                          isCurrent ? "text-secondary-foreground" : "text-success",
-                        )}
+                        className="mt-0.5 size-[13px] shrink-0 text-success"
                         aria-hidden
                       />
-                      <span
-                        className={cn(
-                          "text-sm",
-                          isCurrent ? "text-secondary-foreground" : "text-foreground",
-                        )}
-                      >
-                        {feature}
-                      </span>
+                      <span className="text-sm">{feature}</span>
                     </li>
                   ))}
                 </ul>
-                {billingLocked ? (
-                  <div className="rounded-md border border-border py-2.5 text-center text-sm text-muted-foreground">
-                    Recover billing first
-                  </div>
-                ) : isCurrent &&
-                  !initialPurchase &&
-                  subscription.data?.billingCycle.toLowerCase() === cycle ? (
-                  <div className="rounded-md border border-primary py-2.5 text-center text-sm font-medium text-secondary-foreground">
-                    Active plan
-                  </div>
-                ) : contactSales ? (
-                  <a
-                    href={salesContactHref()}
-                    className="inline-flex min-h-touch items-center justify-center rounded-md border border-border py-2.5 text-center text-sm font-medium text-foreground hover:border-primary"
-                  >
-                    Contact sales to change
-                  </a>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full"
-                    disabled={quotePending}
-                    onClick={() => {
-                      if (initialPurchase) void chooseInitialPlan(plan);
-                      else handlePlanAction(plan);
-                    }}
-                  >
-                    {quotePending
-                      ? "Updating…"
-                      : `${initialPurchase ? "Choose" : "Switch to"} ${plan.name}`}
-                  </Button>
-                )}
+                {isCurrent ? (
+                  <p className="rounded-md border border-primary py-2.5 text-center text-sm font-medium">
+                    Current plan
+                  </p>
+                ) : null}
               </article>
             );
           })}
         </div>
-        {quote ? (
-          <div
-            className="mt-5 rounded-lg border border-border bg-card p-5"
-            aria-label="Purchase quote"
-          >
-            <h3 className="font-semibold">Your quote</h3>
-            <p>
-              Plan price: {quote.currency} {quote.baseAmount.toLocaleString("en-GH")}
-            </p>
-            <p>
-              Tax: {quote.currency} {quote.taxAmount.toLocaleString("en-GH")}
-            </p>
-            <p className="font-semibold">
-              Total: {quote.currency} {quote.totalAmount.toLocaleString("en-GH")}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              Payment activates the plan only after confirmation.
-            </p>
-            <p>
-              Effective {formatUtcDateTime(quote.effectiveAt)}; next renewal{" "}
-              {formatUtcDateTime(quote.nextRenewalAt)} at {quote.nextRenewalTotal}{" "}
-              {quote.currency}.
-            </p>
-            {purpose !== "Initial" ? (
-              <ChangeQuote key={quote.quoteId} quote={quote} purpose={purpose} />
-            ) : showPayment ? (
-              <PaymentMethodForm quote={quote} />
-            ) : (
-              <Button
-                type="button"
-                onClick={() => {
-                  setShowPayment(true);
-                }}
-              >
-                Continue to payment
-              </Button>
-            )}
-          </div>
-        ) : null}
-      </div>
-
+      ) : null}
+      {contactPlan ? (
+        <p className="text-sm text-muted-foreground">
+          Need a tailored plan?{" "}
+          <a href={salesContactHref()} className="font-medium text-primary underline">
+            Contact sales about {contactPlan.name}
+          </a>
+          .
+        </p>
+      ) : null}
       {planList.length > 0 ? (
-        <div>
-          <h2 className="mb-5 text-base font-semibold text-foreground">
-            Compare all features
+        <section aria-labelledby="plan-feature-comparison">
+          <h2
+            id="plan-feature-comparison"
+            className="mb-5 text-base font-semibold text-foreground"
+          >
+            Compare features and limits
           </h2>
           <PlanComparisonTable
             plans={planList}
-            highlightIndex={Math.min(highlightIndex, Math.max(planList.length - 1, 0))}
+            {...(currentPlan ? { currentPlanId: currentPlan.id } : {})}
           />
-        </div>
+        </section>
       ) : null}
     </section>
   );

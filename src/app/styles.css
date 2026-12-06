@@ -39,12 +39,19 @@
   --navy-light: oklch(0.28 0.025 248.5103);
   --navy-foreground: oklch(0.95 0.005 248.5103);
   --success: #007a56;
+  --success-foreground: #ffffff;
   --warning: oklch(0.75 0.15 82.5337);
+  --warning-foreground: oklch(0.22 0.02 70);
   --font-sans: "Open Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Menlo, monospace;
   --radius: 1.3rem;
   --spacing-touch: 44px;
+  --app-page-title-size: 1.625rem;
+  --app-section-title-size: 1.125rem;
+  --app-page-gutter: 1.5rem;
+  --app-section-gap: 1.25rem;
+  --app-border-subtle: color-mix(in oklch, var(--border) 82%, transparent);
   --app-page-background: oklch(0.985 0.001 248);
   --app-scrollbar-navy-thumb: color-mix(
     in oklch,
@@ -82,6 +89,9 @@
   --navy: oklch(0.15 0.0128 248.5103);
   --navy-light: oklch(0.22 0.02 248.5103);
   --navy-foreground: oklch(0.9328 0.0025 228.7857);
+  --success: oklch(0.72 0.14 160);
+  --success-foreground: oklch(0.16 0.02 160);
+  --warning-foreground: oklch(0.2 0.02 70);
 }
 
 @theme inline {
@@ -121,8 +131,16 @@
   --color-navy-light: var(--navy-light);
   --color-navy-foreground: var(--navy-foreground);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-app-page-background: var(--app-page-background);
+  --color-app-border-subtle: var(--app-border-subtle);
+
+  --text-page-title: var(--app-page-title-size);
+  --text-section-title: var(--app-section-title-size);
+  --spacing-page: var(--app-page-gutter);
+  --spacing-section: var(--app-section-gap);
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
@@ -266,7 +284,7 @@ html {
   }
 
   .app-surface-card {
-    border: 1px solid var(--border);
+    border: 1px solid var(--app-border-subtle);
     background-color: var(--card);
   }
 

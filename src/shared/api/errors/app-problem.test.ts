@@ -74,6 +74,35 @@ describe("AppProblem", () => {
     expect(problem.retryAfterSeconds).toBe(12);
   });
 
+  it("preserves only safe pending operation identity and relative status location", () => {
+    const id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const problem = problemFor(
+      202,
+      {
+        operationId: id,
+        pollAfterSeconds: 1,
+        code: "operation_in_progress",
+        providerToken: "secret",
+      },
+      new Headers({ Location: `/api/v2/operations/${id}` }),
+    );
+    expect(problem.kind).toBe("operationPending");
+    expect(problem.extensions).toEqual({
+      operationId: id,
+      pollAfterSeconds: 1,
+      code: "operation_in_progress",
+      operationLocation: `/api/v2/operations/${id}`,
+    });
+    expect(JSON.stringify(problem)).not.toContain("secret");
+
+    const unsafe = problemFor(
+      202,
+      { operationId: id },
+      new Headers({ Location: "https://outside.test/" }),
+    );
+    expect(unsafe.extensions).not.toHaveProperty("operationLocation");
+  });
+
   it("parses HTTP-date Retry-After values and ignores invalid headers", () => {
     const later = new Date(Date.now() + 8_000).toUTCString();
     const fromDate = problemFor(

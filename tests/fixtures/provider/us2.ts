@@ -5,8 +5,7 @@ export const OIL_ID = "46444444-4444-4444-8444-444444444444";
 export const HELD_SALE_ID = "c8888888-8888-4888-8888-888888888888";
 export const RETURN_ID = "f1111111-1111-4111-8111-111111111111";
 export const EXCHANGE_ID = "f2222222-2222-4222-8222-222222222222";
-export const SALE_LINE_ID =
-  us1.completedSale.lines[0]?.id ?? "d9999999-9999-4999-8999-999999999999";
+export const SALE_LINE_ID = us1.completedSale.lines[0].id;
 
 export const riceRecord = {
   id: RICE_ID,

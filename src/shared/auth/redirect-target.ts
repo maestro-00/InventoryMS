@@ -38,6 +38,42 @@ export interface RedirectTarget {
   search: Record<string, string>;
 }
 
+export interface AccountEntryIntent {
+  plan?: string;
+  cycle?: "monthly" | "annual";
+  redirect?: string;
+}
+
+/** Keep only a published-plan identifier, supported cycle, and same-app destination. */
+export function parseAccountEntryIntent(
+  search: Record<string, unknown>,
+): AccountEntryIntent {
+  const planValue = search["plan"];
+  const cycleValue = search["cycle"];
+  const redirectValue = search["redirect"];
+  const plan =
+    typeof planValue === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(planValue)
+      ? planValue
+      : undefined;
+  const cycle =
+    cycleValue === "monthly" || cycleValue === "annual" ? cycleValue : undefined;
+  const redirect =
+    typeof redirectValue === "string"
+      ? (internalRedirectTarget(redirectValue) ?? undefined)
+      : undefined;
+  return {
+    ...(plan ? { plan } : {}),
+    ...(cycle ? { cycle } : {}),
+    ...(redirect ? { redirect } : {}),
+  };
+}
+
+export function planIntentReturnTarget(intent: AccountEntryIntent): string | null {
+  if (!intent.plan || !intent.cycle) return null;
+  const query = new URLSearchParams({ plan: intent.plan, cycle: intent.cycle });
+  return `/settings/billing/plans?${query.toString()}`;
+}
+
 /**
  * Splits a saved location into the parts the router navigates with. A stored target keeps
  * its query string, and the router only reads search params from a separate object.

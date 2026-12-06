@@ -38,12 +38,14 @@ export function ImportWizard({ onCommitted }: { onCommitted?: () => void } = {})
   const [job, setJob] = useState<ImportJob | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [clientErrors, setClientErrors] = useState<string[]>([]);
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const markOnboardingStep = useMarkOnboardingStep();
 
   const upload = useMutation({
     mutationFn: uploadProductImport,
     onSuccess: (uploaded) => {
       setJob(uploaded);
+      setReviewConfirmed(false);
       setMapping(
         Object.fromEntries(uploaded.detectedColumns.map((column) => [column, ""])),
       );
@@ -73,6 +75,7 @@ export function ImportWizard({ onCommitted }: { onCommitted?: () => void } = {})
       setJob(null);
       setFile(null);
       setMapping({});
+      setReviewConfirmed(false);
     },
   });
 
@@ -120,11 +123,16 @@ export function ImportWizard({ onCommitted }: { onCommitted?: () => void } = {})
           />
         ) : null}
         {problem ? <ProblemSummary problem={problem} /> : null}
+        <p className="text-sm text-muted-foreground">
+          Upload a CSV or XLSX product file with a header row. The file is sent to the
+          inventory provider for column detection and preview; it is not stored in your
+          session draft.
+        </p>
         <TextField
           label="Spreadsheet file"
           type="file"
           accept=".csv,.xlsx"
-          hint="Nothing is saved until you review the full preview and confirm."
+          hint="Nothing is saved until you map columns, review every row, and confirm."
           onChange={chooseFile}
         />
         <Button type="submit" disabled={upload.isPending}>
@@ -151,6 +159,10 @@ export function ImportWizard({ onCommitted }: { onCommitted?: () => void } = {})
             value={mapping[column] ?? ""}
             onChange={(event) => {
               const value = event.target.value;
+              setReviewConfirmed(false);
+              setJob((current) =>
+                current ? { ...current, preview: undefined } : current,
+              );
               setMapping((current) => ({ ...current, [column]: value }));
             }}
           />
@@ -216,9 +228,31 @@ export function ImportWizard({ onCommitted }: { onCommitted?: () => void } = {})
             {validRows} of {rows.length} rows can be imported. Nothing has been saved
             yet.
           </p>
+          <p>
+            {rows.length - validRows} rows have validation errors and will be excluded
+            from this commit.
+          </p>
+          {rows.some((row) => !row.isValid) ? (
+            <p role="note">
+              Correct the values in the named rows in your source file, abandon this
+              preview, and upload the corrected file. Invalid rows will not be
+              committed.
+            </p>
+          ) : null}
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={reviewConfirmed}
+              onChange={(event) => {
+                setReviewConfirmed(event.target.checked);
+              }}
+            />
+            I reviewed the row values and validation errors and want to commit the valid
+            rows.
+          </label>
           <Button
             type="button"
-            disabled={commit.isPending || validRows === 0}
+            disabled={commit.isPending || validRows === 0 || !reviewConfirmed}
             onClick={() => {
               commit.mutate(job.id);
             }}

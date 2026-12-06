@@ -1,5 +1,6 @@
+import { inventoryxOrigin } from "../../../shared/api/client/inventoryx-origin";
 import { useMutation } from "@tanstack/react-query";
-import { useSyncExternalStore, useState, type FormEvent } from "react";
+import { memo, useSyncExternalStore, useState, type FormEvent } from "react";
 import { exchangeRegisterPin } from "../../auth/api/auth-api";
 import { prepareRegister } from "../../offline-sync/prepare-register";
 import { setPosPreparedShiftActive } from "../../pos/pos-location-guard-store";
@@ -16,10 +17,6 @@ import { lockRegisterPartitionMeta } from "../../../shared/db/register-partition
 import { Button } from "../../../shared/ui/button";
 import { TextField } from "../../../shared/ui/forms/form-field";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
-
-const inventoryxOrigin = (
-  import.meta.env.VITE_INVENTORYX_ORIGIN || "http://localhost:5088"
-).replace(/\/$/, "");
 
 /**
  * Snapshot requires a register-scoped bearer token. Fetch with the exchanged PIN
@@ -71,7 +68,7 @@ function asPrepareProblem(error: unknown): ProblemError {
   });
 }
 
-export function RegisterPinUnlock({
+export const RegisterPinUnlock = memo(function RegisterPinUnlock({
   registerId,
   shiftId,
   shiftClosesAt,
@@ -194,4 +191,4 @@ export function RegisterPinUnlock({
       </Button>
     </form>
   );
-}
+});

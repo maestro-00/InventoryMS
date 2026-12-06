@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { memo, useEffect, useRef, useState, type FormEvent } from "react";
 import { BrowserMultiFormatReader } from "@zxing/browser";
 import { Button } from "../../../shared/ui/button";
 import { TextField } from "../../../shared/ui/forms/form-field";
@@ -13,10 +13,16 @@ function nativeDetector(): BarcodeDetectorLike | null {
   return Ctor ? new Ctor() : null;
 }
 
-export function CameraScanner({ onScan }: { onScan: (barcode: string) => void }) {
+export const CameraScanner = memo(function CameraScanner({
+  onScan,
+}: {
+  onScan: (barcode: string) => void;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const [denied, setDenied] = useState(false);
+  const [recovery, setRecovery] = useState<"denied" | "missing" | "unavailable" | null>(
+    null,
+  );
   const [typed, setTyped] = useState("");
   const [running, setRunning] = useState(false);
 
@@ -29,11 +35,11 @@ export function CameraScanner({ onScan }: { onScan: (barcode: string) => void })
   }, []);
 
   useEffect(() => {
-    if (denied) document.getElementById("typed-barcode")?.focus();
-  }, [denied]);
+    if (recovery) document.getElementById("typed-barcode")?.focus();
+  }, [recovery]);
 
   async function startCamera() {
-    setDenied(false);
+    setRecovery(null);
     const detector = nativeDetector();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -42,7 +48,11 @@ export function CameraScanner({ onScan }: { onScan: (barcode: string) => void })
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => undefined);
+        try {
+          await videoRef.current.play();
+        } catch {
+          // Scanning still works when autoplay is blocked; camera access is separate.
+        }
       }
       setRunning(true);
       if (detector) {
@@ -64,22 +74,12 @@ export function CameraScanner({ onScan }: { onScan: (barcode: string) => void })
       if (result.getText()) onScan(result.getText());
       stopCamera();
     } catch (error) {
-      if (detector) {
-        try {
-          const found = await detector.detect(document.createElement("video"));
-          const value = found.find((item) => item.rawValue)?.rawValue;
-          if (value) {
-            onScan(value);
-            return;
-          }
-        } catch {
-          // Fall through to permission handling.
-        }
-      }
+      stopCamera();
       const name = error instanceof Error ? error.name : "";
-      if (name === "NotAllowedError" || name === "NotFoundError") {
-        setDenied(true);
-      }
+      if (name === "NotAllowedError" || name === "SecurityError") setRecovery("denied");
+      else if (name === "NotFoundError" || name === "OverconstrainedError")
+        setRecovery("missing");
+      else setRecovery("unavailable");
     }
   }
 
@@ -106,9 +106,15 @@ export function CameraScanner({ onScan }: { onScan: (barcode: string) => void })
         className={running ? "h-40 w-full rounded-md" : "hidden"}
         muted
       />
-      {denied ? (
+      {recovery ? (
         <form className="flex flex-col gap-2" onSubmit={submitTyped}>
-          <p>Camera permission was denied. Type the barcode instead.</p>
+          <p role="status">
+            {recovery === "denied"
+              ? "Camera permission was denied. Allow camera access or type the barcode instead."
+              : recovery === "missing"
+                ? "No usable camera was found. Connect a camera or type the barcode instead."
+                : "The camera could not start. Check that it is available, or type the barcode instead."}
+          </p>
           <TextField
             id="typed-barcode"
             label="Type the barcode"
@@ -125,4 +131,4 @@ export function CameraScanner({ onScan }: { onScan: (barcode: string) => void })
       ) : null}
     </div>
   );
-}
+});

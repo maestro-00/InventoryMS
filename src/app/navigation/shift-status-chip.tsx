@@ -40,7 +40,7 @@ export function ShiftStatusChip() {
     <Link
       to="/pos"
       search={{ shiftId: entry.shift.id }}
-      className="text-xs text-muted-foreground underline"
+      className="text-xs text-navy-foreground underline"
     >
       {entry.registerName} · open since{" "}
       {new Date(entry.shift.openedAt).toLocaleTimeString([], {

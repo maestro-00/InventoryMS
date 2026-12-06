@@ -7,7 +7,9 @@ export const appProblemKindSchema = z.enum([
   "planLimit",
   "readOnly",
   "stale",
+  "uncertain",
   "approvalRequired",
+  "operationPending",
   "rateLimited",
   "transient",
   "notFound",
@@ -31,6 +33,7 @@ export type AppProblem = z.infer<typeof appProblemSchema>;
 
 export interface ProblemInput {
   status: number;
+  method?: string;
   body?: unknown;
   headers?: Headers;
 }
@@ -45,6 +48,8 @@ const rfc7807Schema = z.looseObject({
   errors: z.record(z.string(), z.array(z.string())).optional(),
   upgradeHint: z.string().optional(),
   readOnly: z.boolean().optional(),
+  operationId: z.uuid().optional(),
+  pollAfterSeconds: z.number().int().nonnegative().optional(),
 });
 
 const ALLOWED_EXTENSIONS = new Set([
@@ -54,11 +59,15 @@ const ALLOWED_EXTENSIONS = new Set([
   "readOnly",
   "limit",
   "current",
+  "operationId",
+  "pollAfterSeconds",
+  "operationLocation",
 ]);
 
 function kindForStatus(
   status: number,
   body: z.infer<typeof rfc7807Schema>,
+  method?: string,
 ): AppProblemKind {
   if (status === 400) return "validation";
   if (status === 401) return "unauthenticated";
@@ -72,8 +81,15 @@ function kindForStatus(
     return "planLimit";
   }
   if (status === 403) return "forbidden";
+  if (status === 202 && body.operationId) return "operationPending";
   if (status === 404) return "notFound";
-  if (status === 409) return "stale";
+  if (status === 409 || status === 412) return "stale";
+  if (
+    status >= 500 &&
+    method &&
+    !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())
+  )
+    return "uncertain";
   if (status === 423) return "approvalRequired";
   if (status === 429) return "rateLimited";
   if (status >= 500) return "transient";
@@ -100,9 +116,17 @@ export function parseAppProblem(input: ProblemInput): AppProblem {
       extensions[key] = value;
     }
   }
+  if (input.status === 202) {
+    const location = input.headers?.get("Location");
+    const safeLocation = location?.match(/^\/api\/v2\/operations\/([0-9a-f-]{36})$/i);
+    if (safeLocation && z.uuid().safeParse(safeLocation[1]).success) {
+      extensions.operationLocation = safeLocation[0];
+      if (!body.operationId) extensions.operationId = safeLocation[1];
+    }
+  }
 
   const problem: AppProblem = {
-    kind: kindForStatus(input.status, body),
+    kind: kindForStatus(input.status, body, input.method),
     status: input.status,
     title: body.title ?? "Request failed",
     fieldErrors,

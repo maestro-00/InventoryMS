@@ -53,6 +53,21 @@ export function AlertsPanel() {
             <p className="font-medium">
               {alert.type}: {alert.title}
             </p>
+            <div className="flex flex-wrap gap-3 text-sm">
+              <a className="underline" href="/inventory/stock">
+                Review stock
+              </a>
+              {alert.type === "Expiry" ? (
+                <a className="underline" href="/inventory/batches">
+                  Review expiring batches
+                </a>
+              ) : null}
+              {alert.type === "LowStock" || alert.type === "OutOfStock" ? (
+                <a className="underline" href="/inventory/reorder">
+                  Review replenishment
+                </a>
+              ) : null}
+            </div>
             {alert.body ? (
               <p className="text-sm text-muted-foreground">{alert.body}</p>
             ) : null}

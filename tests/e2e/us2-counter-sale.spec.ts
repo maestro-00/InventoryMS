@@ -59,6 +59,15 @@ async function seedTill(page: Page) {
   await expect(page.getByRole("status").filter({ hasText: /applied/i })).toBeVisible({
     timeout: 15_000,
   });
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.values(sessionStorage).some(
+          (value) => typeof value === "string" && value.includes('"quantity":"10"'),
+        ),
+      ),
+    )
+    .toBe(false);
 
   await navigateApp(page, "Sell");
   const registerName = page.getByLabel(/register name/i);
@@ -91,6 +100,10 @@ test("@critical a cashier can scan, search, favourite, hold, split pay, and retu
   await signIn(page);
   await seedTill(page);
 
+  await page.getByLabel(/register pin/i).fill("1234");
+  await page.getByRole("button", { name: /unlock till/i }).click();
+  await expect(page.getByRole("combobox", { name: /search products/i })).toBeVisible();
+
   await scanBarcode(page, "6001234567890");
   await expect(page.getByLabel(/quantity for sugar 1kg/i)).toBeVisible();
 
@@ -100,7 +113,7 @@ test("@critical a cashier can scan, search, favourite, hold, split pay, and retu
   await page.getByRole("button", { name: /add cooking oil 1l/i }).click();
 
   await page.getByRole("button", { name: /hold this sale/i }).click();
-  await expect(page.getByRole("button", { name: /recall held sale/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /resume held sale/i })).toBeVisible();
 
   await page.getByRole("button", { name: /add sugar 1kg/i }).click();
   await page.getByLabel(/cash received/i).fill("100.00");
@@ -110,7 +123,8 @@ test("@critical a cashier can scan, search, favourite, hold, split pay, and retu
   });
   await page.getByRole("button", { name: /start a new sale/i }).click();
 
-  await page.getByRole("button", { name: /recall held sale/i }).click();
+  await page.getByRole("button", { name: /resume held sale/i }).click();
+  await page.getByText(/more payment methods/i).click();
   await page.getByLabel(/cash amount/i).fill("50.00");
   await page.getByRole("button", { name: /add card tender/i }).click();
   await page.getByLabel(/card amount/i).fill("35.00");
@@ -128,7 +142,12 @@ test("@critical a cashier can scan, search, favourite, hold, split pay, and retu
   await page.getByRole("tab", { name: /returns/i }).click();
   await page.getByLabel(/receipt number/i).fill("RCP-000001");
   await page.getByRole("button", { name: /find sale/i }).click();
+  await page.getByRole("checkbox", { name: /select sugar 1kg for return/i }).check();
   await page.getByLabel(/return quantity for sugar 1kg/i).fill("1");
-  await page.getByRole("button", { name: /confirm return/i }).click();
+  await page.getByRole("button", { name: /review return for sugar 1kg/i }).click();
+  await expect(page.getByRole("region", { name: "After-sale review" })).toContainText(
+    /1 × sugar 1kg/i,
+  );
+  await page.getByRole("button", { name: /confirm reviewed return/i }).click();
   await expect(page.getByText(/refund/i)).toBeVisible();
 });

@@ -32,7 +32,7 @@ jobs:
       - run: pnpm build
 
   browsers:
-    name: P1-P3 critical browsers
+    name: Required browser journeys and visual checks
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: quality
@@ -53,5 +53,44 @@ jobs:
         run: pnpm test:e2e:critical
       - name: Hard a11y (keyboard, reflow, CTA — not axe)
         run: pnpm test:a11y
+      - name: Complete E2E and visual suites (axe advisory excluded)
+        run: pnpm exec playwright test tests/e2e tests/visual --grep-invert @axe-advisory
+      - name: Retain browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-results
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+
+  performance:
+    name: Required production performance checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: quality
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:performance
-        continue-on-error: true
+      - name: Rendered production interaction budgets
+        if: success() || failure()
+        run: pnpm exec playwright test -c playwright.performance.config.ts tests/performance/ux-interactions.spec.ts --project=chromium-production
+      - name: Retain performance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-results
+          path: |
+            .lighthouseci/
+            test-results/
+          if-no-files-found: warn

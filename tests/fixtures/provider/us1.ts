@@ -181,7 +181,7 @@ export const completedSale = {
       taxComponents: '[{"name":"VAT","amount":3}]',
       note: null,
     },
-  ],
+  ] satisfies [unknown, ...unknown[]],
   payments: [{ tender: "Cash", amount: 25, reference: null }],
 };
 

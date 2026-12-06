@@ -206,4 +206,29 @@ describe("tenders and duplicate completion", () => {
       },
     ]);
   });
+
+  it("keeps variants as separate cart lines and preserves the selected variant in sale lines", () => {
+    const small = {
+      ...sugar,
+      variantId: "55555555-5555-4555-8555-555555555551",
+      variantLabel: "Size: Small",
+      productName: "Shirt · Size: Small",
+    };
+    const large = {
+      ...sugar,
+      variantId: "55555555-5555-4555-8555-555555555552",
+      variantLabel: "Size: Large",
+      productName: "Shirt · Size: Large",
+    };
+    let cart = cartReducer(createCart(), scanProduct(small));
+    cart = cartReducer(cart, scanProduct(large));
+    cart = cartReducer(cart, setQuantity(small.productId, "3", small.variantId));
+    cart = cartReducer(cart, removeLine(large.productId, large.variantId));
+
+    expect(cart.lines).toHaveLength(1);
+    expect(cart.lines[0]?.variantId).toBe(small.variantId);
+    expect(toSaleLines(cart)).toEqual([
+      { productId: small.productId, variantId: small.variantId, qty: "3" },
+    ]);
+  });
 });
