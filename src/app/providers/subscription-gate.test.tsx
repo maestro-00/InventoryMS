@@ -34,7 +34,7 @@ function renderBanner(session = ownerSessionRecord) {
 }
 
 describe("subscription banner", () => {
-  it("stays out of the way for an active owner subscription", async () => {
+  it("stays out of the way for an active owner subscription", () => {
     server.use(
       http.get("*/api/v2/billing/subscription", () =>
         HttpResponse.json(subscriptionBody),
