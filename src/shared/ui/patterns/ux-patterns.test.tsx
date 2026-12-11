@@ -161,6 +161,7 @@ describe("shared journey and form patterns", () => {
       <>
         <PageHeader
           title="Stock transfers"
+          eyebrow="Inventory"
           description="Move stock between approved locations."
           actions={<button>New transfer</button>}
           breadcrumbs={
@@ -213,7 +214,7 @@ describe("shared journey and form patterns", () => {
   it("keeps list loading and error states distinct and renders optional toolbar actions", () => {
     const { rerender } = render(
       <>
-        <ListToolbar>
+        <ListToolbar onSearchChange={vi.fn()}>
           <button type="button">Create location</button>
         </ListToolbar>
         <DataList
@@ -227,6 +228,7 @@ describe("shared journey and form patterns", () => {
     );
 
     expect(screen.getByRole("button", { name: "Create location" })).toBeVisible();
+    expect(screen.getByRole("searchbox", { name: "Search records" })).toHaveValue("");
     expect(screen.getByText("Loading locations").parentElement).toHaveAttribute(
       "data-list-state",
       "loading",
@@ -271,8 +273,13 @@ describe("shared journey and form patterns", () => {
       <>
         <ReviewSummary
           title="Review transfer"
+          description="Check the destination and quantity before submitting."
           items={[
-            { label: "Destination", value: "North shop" },
+            {
+              label: "Destination",
+              value: "North shop",
+              detail: "Primary receiving location",
+            },
             { label: "Units", value: "8" },
           ]}
         />
@@ -282,6 +289,10 @@ describe("shared journey and form patterns", () => {
 
     expect(screen.getByRole("heading", { name: "Review transfer" })).toBeVisible();
     expect(screen.getByText("North shop")).toBeVisible();
+    expect(
+      screen.getByText("Check the destination and quantity before submitting."),
+    ).toBeVisible();
+    expect(screen.getByText("Primary receiving location")).toBeVisible();
     expect(screen.getByText("Review").closest("li")).toHaveAttribute(
       "aria-current",
       "step",
