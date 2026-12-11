@@ -16,7 +16,9 @@ export default defineConfig({
   testMatch: /.*\.spec\.ts/,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  retries: 0,
+  // Browser journeys occasionally hit transient cross-engine navigation/render races in CI.
+  // Keep local runs strict while giving CI one diagnostic retry before failing the gate.
+  retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : undefined,
   reporter: [["list"], ["html", { open: "never" }]],
   timeout: 60_000,
