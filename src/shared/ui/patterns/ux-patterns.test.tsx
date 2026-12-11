@@ -19,6 +19,7 @@ import {
   BreadcrumbPage,
 } from "../breadcrumb";
 import { DataList, ListToolbar } from "./data-list";
+import { DomainHelp } from "./domain-help";
 import { HelpDisclosure } from "./help-disclosure";
 import { PageHeader } from "./page-header";
 import { ReviewSummary, StepIndicator } from "./review-summary";
@@ -207,6 +208,62 @@ describe("shared journey and form patterns", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: "No locations" })).toBeVisible();
+  });
+
+  it("keeps list loading and error states distinct and renders optional toolbar actions", () => {
+    const { rerender } = render(
+      <>
+        <ListToolbar>
+          <button type="button">Create location</button>
+        </ListToolbar>
+        <DataList
+          items={[]}
+          getKey={(item: { id: string }) => item.id}
+          renderItem={(item) => <span>{item.id}</span>}
+          empty={<span>No locations</span>}
+          loading={<span>Loading locations</span>}
+        />
+      </>,
+    );
+
+    expect(screen.getByRole("button", { name: "Create location" })).toBeVisible();
+    expect(screen.getByText("Loading locations").parentElement).toHaveAttribute(
+      "data-list-state",
+      "loading",
+    );
+
+    rerender(
+      <DataList
+        items={[]}
+        getKey={(item: { id: string }) => item.id}
+        renderItem={(item) => <span>{item.id}</span>}
+        empty={<span>No locations</span>}
+        error="Could not load locations"
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveAttribute("data-list-state", "error");
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load locations");
+  });
+
+  it("shows topic-specific domain help and allows contextual content overrides", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <DomainHelp topic="proration" />
+        <DomainHelp topic="float">Opening cash for this register.</DomainHelp>
+      </>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "How proration works" }));
+    expect(
+      await screen.findByText(
+        /adjusted for the unused time in the current billing period/i,
+      ),
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "What is the opening float?" }),
+    );
+    expect(await screen.findByText("Opening cash for this register.")).toBeVisible();
   });
 
   it("summarizes reviewed values and marks the current journey step", () => {
