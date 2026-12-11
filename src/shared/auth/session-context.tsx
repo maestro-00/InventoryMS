@@ -56,7 +56,14 @@ export function SessionProvider({
   );
   // Public pages have no guard to await the restore, so start it here to settle `status`.
   useEffect(() => {
-    void manager.restore();
+    const restore = () => void manager.restore();
+    const mocksReady = window.inventoryMocksReady;
+    if (!mocksReady) {
+      restore();
+      return;
+    }
+
+    void mocksReady.catch(() => undefined).then(restore);
   }, [manager]);
   const value = useMemo(
     () => ({

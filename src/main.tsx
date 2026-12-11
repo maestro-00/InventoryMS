@@ -1,6 +1,12 @@
 import { createRoot } from "react-dom/client";
 import "./app/styles.css";
 
+declare global {
+  interface Window {
+    inventoryMocksReady?: Promise<void>;
+  }
+}
+
 const root = document.getElementById("root");
 if (!root) {
   throw new Error("Root element #root is required");
@@ -19,14 +25,18 @@ async function startMocks(): Promise<void> {
   await setupWorker(...us1ScenarioHandlers).start({ onUnhandledRequest: "bypass" });
 }
 
-void startMocks().then(() => {
-  // Let the meaningful HTML boot screen paint before pulling in the full SPA
-  // provider graph and authenticated route tree.
-  window.requestAnimationFrame(() => {
-    window.setTimeout(() => {
-      void import("./app/providers/app-providers").then(({ AppProviders }) => {
-        createRoot(root).render(<AppProviders />);
-      });
-    }, 0);
-  });
+window.inventoryMocksReady = startMocks();
+void window.inventoryMocksReady.catch((error: unknown) => {
+  console.error("Failed to start the API mock worker", error);
+});
+
+// Start loading the SPA independently of the mock worker's service-worker
+// activation. App effects (including session restoration) run after the initial
+// render, giving MSW time to become ready without holding the public landing route.
+window.requestAnimationFrame(() => {
+  window.setTimeout(() => {
+    void import("./app/providers/app-providers").then(({ AppProviders }) => {
+      createRoot(root).render(<AppProviders />);
+    });
+  }, 0);
 });
