@@ -21,9 +21,8 @@ export async function navigateApp(page: Page, label: string | RegExp) {
     const destination = new URL(href, page.url()).pathname;
     if (trusted) {
       await Promise.all([
-        page.waitForURL((url) => url.pathname === destination, {
+        expect(page).toHaveURL((url) => url.pathname === destination, {
           timeout: 15_000,
-          waitUntil: "commit",
         }),
         link.click({ force: true }),
       ]);
@@ -34,9 +33,8 @@ export async function navigateApp(page: Page, label: string | RegExp) {
         }, 0);
       });
       if (new URL(page.url()).pathname !== destination) {
-        await page.waitForURL((url) => url.pathname === destination, {
+        await expect(page).toHaveURL((url) => url.pathname === destination, {
           timeout: 15_000,
-          waitUntil: "commit",
         });
       }
     }
