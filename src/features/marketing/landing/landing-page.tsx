@@ -19,7 +19,8 @@ export function LandingPage() {
   return (
     <MarketingShell>
       <MarketingAtmosphere
-        backgroundImage="/images/marketing/landing-hero.webp"
+        backgroundImage="/images/marketing/landing-hero-1280.webp"
+        backgroundImageSrcSet="/images/marketing/landing-hero-768.webp 768w, /images/marketing/landing-hero-1280.webp 1280w"
         imagePosition="center 48%"
         imageClassName="scale-[1.02]"
         imageFetchPriority="high"

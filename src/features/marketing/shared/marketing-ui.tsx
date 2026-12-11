@@ -8,6 +8,7 @@ export function MarketingAtmosphere({
   className,
   variant = "navy",
   backgroundImage,
+  backgroundImageSrcSet,
   imagePosition = "center",
   imageClassName,
   imageFetchPriority = "auto",
@@ -17,6 +18,7 @@ export function MarketingAtmosphere({
   className?: string;
   variant?: "navy" | "light";
   backgroundImage?: string;
+  backgroundImageSrcSet?: string;
   imagePosition?: string;
   imageClassName?: string;
   imageFetchPriority?: "high" | "low" | "auto";
@@ -34,6 +36,8 @@ export function MarketingAtmosphere({
         <>
           <img
             src={backgroundImage}
+            srcSet={backgroundImageSrcSet}
+            sizes={backgroundImageSrcSet ? "100vw" : undefined}
             alt=""
             role="presentation"
             className={cn(
