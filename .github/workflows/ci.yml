@@ -94,3 +94,4 @@ jobs:
             .lighthouseci/
             test-results/
           if-no-files-found: warn
+          include-hidden-files: true
