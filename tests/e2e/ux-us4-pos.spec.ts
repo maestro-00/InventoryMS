@@ -91,7 +91,7 @@ test("@critical scanner adds the same barcode as one editable line and payment r
     .locator("details")
     .filter({ hasText: /more payment methods/i });
   await splitPaymentOptions.locator("summary").click();
-  await expect(splitPaymentOptions).toHaveAttribute("open", "");
+  await expect(splitPaymentOptions).toHaveJSProperty("open", true);
   await expect(page.getByRole("region", { name: "Split payment" })).toBeVisible();
   await expect(page.getByText(/references are recorded here/i)).toBeVisible();
   await page.getByRole("button", { name: /add card tender/i }).click();
