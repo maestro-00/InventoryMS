@@ -1,5 +1,4 @@
 import { createRoot } from "react-dom/client";
-import { AppProviders } from "./app/providers/app-providers";
 import "./app/styles.css";
 
 const root = document.getElementById("root");
@@ -21,5 +20,13 @@ async function startMocks(): Promise<void> {
 }
 
 void startMocks().then(() => {
-  createRoot(root).render(<AppProviders />);
+  // Let the meaningful HTML boot screen paint before pulling in the full SPA
+  // provider graph and authenticated route tree.
+  window.requestAnimationFrame(() => {
+    window.setTimeout(() => {
+      void import("./app/providers/app-providers").then(({ AppProviders }) => {
+        createRoot(root).render(<AppProviders />);
+      });
+    }, 0);
+  });
 });
