@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -16,6 +17,15 @@ import {
 } from "../shared/marketing-ui";
 
 export function LandingPage() {
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("boot-brand")?.remove();
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
     <MarketingShell>
       <MarketingAtmosphere

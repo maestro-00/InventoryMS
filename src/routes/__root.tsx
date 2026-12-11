@@ -1,5 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { Outlet, createRootRouteWithContext } from "@tanstack/react-router";
+import {
+  Outlet,
+  createRootRouteWithContext,
+  useRouterState,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { SessionSnapshot } from "../shared/auth/access-policy";
 import type { SessionManager } from "../shared/auth/session-manager";
@@ -23,9 +27,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function RootLayout() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+
   useEffect(() => {
-    document.getElementById("boot-brand")?.remove();
-  }, []);
+    if (pathname !== "/") document.getElementById("boot-brand")?.remove();
+  }, [pathname]);
 
   return (
     <RouteErrorBoundary>
