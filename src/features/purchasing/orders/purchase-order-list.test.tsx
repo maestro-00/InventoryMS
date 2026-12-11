@@ -156,9 +156,17 @@ describe("purchase order workspace", () => {
       ],
     };
     server.use(
-      http.get("*/api/v1/purchase-orders", () =>
-        HttpResponse.json({ items: [listed], page: 1, pageSize: 50, totalCount: 1 }),
-      ),
+      http.get("*/api/v1/purchase-orders", ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get("status")).toBe("Sent");
+        expect(url.searchParams.get("supplierId")).toBe(supplierId);
+        return HttpResponse.json({
+          items: [listed],
+          page: 1,
+          pageSize: 50,
+          totalCount: 1,
+        });
+      }),
       http.get(`*/api/v1/purchase-orders/${orderId}/document`, () =>
         HttpResponse.json({
           orderId,
@@ -175,8 +183,16 @@ describe("purchase order workspace", () => {
           locations={[{ id: locationId, name: "Makola" }]}
           products={[{ id: productId, name: "Sugar" }]}
           onSelectOrder={onSelectOrder}
+          initialStatus="Sent"
+          initialSupplierFilter={supplierId}
         />
       </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByRole("link", { name: /open saved order/i }),
+    ).toHaveAttribute(
+      "href",
+      `/purchasing/orders/${orderId}?tab=orders&status=Sent&supplierId=${supplierId}`,
     );
     await user.click(await screen.findByRole("button", { name: orderId.slice(0, 8) }));
     expect(onSelectOrder).toHaveBeenCalledWith(
