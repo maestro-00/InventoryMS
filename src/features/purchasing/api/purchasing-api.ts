@@ -53,7 +53,9 @@ const purchaseOrderStatusSchema = z
       .min(0)
       .max(API_PO_STATUSES.length - 1),
   ])
-  .transform((value) => (typeof value === "number" ? API_PO_STATUSES[value]! : value));
+  .transform((value) =>
+    typeof value === "number" ? (API_PO_STATUSES[value] ?? "Unknown") : value,
+  );
 
 const purchaseOrderOriginSchema = z
   .union([
