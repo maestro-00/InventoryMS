@@ -73,6 +73,7 @@ export function SaleDetail({
           </p>
           <Link
             to="/registers"
+            search={{ tab: "overview" }}
             className="mt-2 inline-flex min-h-11 items-center underline"
           >
             Open registers

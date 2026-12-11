@@ -24,7 +24,6 @@ export function PosPrerequisiteWizard({
       description: ONBOARDING_STEPS.find(
         (step: { key: string }) => step.key === "register",
       )?.description,
-      to: "/registers",
       done: hasRegister,
     },
     {
@@ -33,7 +32,6 @@ export function PosPrerequisiteWizard({
       description: ONBOARDING_STEPS.find(
         (step: { key: string }) => step.key === "firstSale",
       )?.description,
-      to: "/registers?tab=shift",
       done: hasOpenShift,
     },
   ] as const;
@@ -65,9 +63,19 @@ export function PosPrerequisiteWizard({
               <p className="font-medium">{step.label}</p>
               <p className="text-sm text-muted-foreground">{step.description}</p>
               {!step.done ? (
-                <Link className="text-sm underline" to={step.to}>
-                  {step.label}
-                </Link>
+                step.key === "location" ? (
+                  <Link className="text-sm underline" to="/locations">
+                    {step.label}
+                  </Link>
+                ) : (
+                  <Link
+                    className="text-sm underline"
+                    to="/registers"
+                    search={{ tab: step.key === "shift" ? "shift" : "overview" }}
+                  >
+                    {step.label}
+                  </Link>
+                )
               ) : (
                 <p className="text-sm text-muted-foreground">Complete</p>
               )}
