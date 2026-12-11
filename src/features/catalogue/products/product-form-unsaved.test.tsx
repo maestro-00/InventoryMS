@@ -30,12 +30,15 @@ vi.mock("../../../shared/location/use-active-location", () => ({
 }));
 vi.mock("../categories/api/categories-api", () => ({
   fetchCategories: () => Promise.resolve([]),
-  createCategory: vi.fn().mockResolvedValue({
-    id: "category-new",
-    name: "Food",
-    parentId: null,
-    children: [],
-  }),
+  createCategory: vi
+    .fn()
+    .mockRejectedValueOnce(new Error("Category service unavailable"))
+    .mockResolvedValue({
+      id: "category-new",
+      name: "Food",
+      parentId: null,
+      children: [],
+    }),
 }));
 vi.mock("./api/products-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./api/products-api")>();
@@ -69,9 +72,12 @@ describe("product form unsaved work guard", () => {
     await user.type(screen.getByRole("textbox", { name: "New category name" }), "Food");
     expect(saveCategory).toBeEnabled();
     await user.click(saveCategory);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save category" }));
 
     await waitFor(() => {
-      expect(createCategory).toHaveBeenCalledWith({ name: "Food", parentId: null });
+      expect(createCategory).toHaveBeenCalledTimes(2);
+      expect(createCategory).toHaveBeenLastCalledWith({ name: "Food", parentId: null });
       expect(screen.queryByRole("textbox", { name: "New category name" })).toBeNull();
     });
 
