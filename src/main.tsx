@@ -22,5 +22,4 @@ async function startMocks(): Promise<void> {
 
 void startMocks().then(() => {
   createRoot(root).render(<AppProviders />);
-  document.getElementById("boot-brand")?.remove();
 });
