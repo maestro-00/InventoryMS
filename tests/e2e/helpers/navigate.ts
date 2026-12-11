@@ -15,29 +15,16 @@ export async function navigateApp(page: Page, label: string | RegExp) {
     typeof label === "string"
       ? scope.getByRole("link", { name: label, exact: true })
       : scope.getByRole("link", { name: label });
-  const clickLink = async (link: ReturnType<typeof navLink>, trusted = false) => {
+  const clickLink = async (link: ReturnType<typeof navLink>) => {
     const href = await link.getAttribute("href");
     if (!href) throw new Error(`Navigation link for ${String(label)} has no href`);
     const destination = new URL(href, page.url()).pathname;
-    if (trusted) {
-      await Promise.all([
-        expect(page).toHaveURL((url) => url.pathname === destination, {
-          timeout: 15_000,
-        }),
-        link.click({ force: true }),
-      ]);
-    } else {
-      await link.evaluate((element: HTMLAnchorElement) => {
-        window.setTimeout(() => {
-          element.click();
-        }, 0);
-      });
-      if (new URL(page.url()).pathname !== destination) {
-        await expect(page).toHaveURL((url) => url.pathname === destination, {
-          timeout: 15_000,
-        });
-      }
-    }
+    await Promise.all([
+      expect(page).toHaveURL((url) => url.pathname === destination, {
+        timeout: 15_000,
+      }),
+      link.click({ force: true }),
+    ]);
     if (
       typeof label === "string" &&
       ["Locations", "Products", "Sell"].includes(label)
@@ -82,7 +69,7 @@ export async function navigateApp(page: Page, label: string | RegExp) {
     ).toBeVisible();
     return;
   }
-  await clickLink(link, true);
+  await clickLink(link);
 }
 
 function isTransientNavigationError(error: unknown): boolean {
