@@ -87,7 +87,11 @@ test("@critical scanner adds the same barcode as one editable line and payment r
   await scanBarcode(page, "6001234567890");
   await expect(page.getByLabel(/quantity for sugar 1kg/i)).toHaveValue("2");
 
-  await page.getByText(/more payment methods/i).click();
+  const splitPaymentOptions = page
+    .locator("details")
+    .filter({ hasText: /more payment methods/i });
+  await splitPaymentOptions.locator("summary").click();
+  await expect(splitPaymentOptions).toHaveAttribute("open", "");
   await expect(page.getByRole("region", { name: "Split payment" })).toBeVisible();
   await expect(page.getByText(/references are recorded here/i)).toBeVisible();
   await page.getByRole("button", { name: /add card tender/i }).click();
