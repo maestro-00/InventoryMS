@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProductForm } from "./product-form";
 import { hasUnsavedWorkForLocation } from "../../../shared/forms/unsaved-work-store";
 import { createProduct, updateProduct } from "./api/products-api";
+import { createCategory } from "../categories/api/categories-api";
 import { selectRadixOption } from "../../../shared/test/select-radix";
 
 vi.mock("../../../shared/auth/session-context", () => ({
@@ -29,6 +30,12 @@ vi.mock("../../../shared/location/use-active-location", () => ({
 }));
 vi.mock("../categories/api/categories-api", () => ({
   fetchCategories: () => Promise.resolve([]),
+  createCategory: vi.fn().mockResolvedValue({
+    id: "category-new",
+    name: "Food",
+    parentId: null,
+    children: [],
+  }),
 }));
 vi.mock("./api/products-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./api/products-api")>();
@@ -48,6 +55,40 @@ afterEach(() => {
 });
 
 describe("product form unsaved work guard", () => {
+  it("creates a category inline and lets the user cancel category creation", async () => {
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ProductForm onCreated={vi.fn()} onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Add category" }));
+    const saveCategory = screen.getByRole("button", { name: "Save category" });
+    expect(saveCategory).toBeDisabled();
+    await user.type(screen.getByRole("textbox", { name: "New category name" }), "Food");
+    expect(saveCategory).toBeEnabled();
+    await user.click(saveCategory);
+
+    await waitFor(() => {
+      expect(createCategory).toHaveBeenCalledWith({ name: "Food", parentId: null });
+      expect(screen.queryByRole("textbox", { name: "New category name" })).toBeNull();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Add category" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "New category name" }),
+      "Waste",
+    );
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("textbox", { name: "New category name" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Close the product form" }));
+    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => {
+      expect(hasUnsavedWorkForLocation("location-a")).toBe(false);
+    });
+  });
+
   it("registers dirty fields and discards them only after explicit confirmation", async () => {
     const onClose = vi.fn();
     render(
