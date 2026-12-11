@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "./alert";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Input } from "./input";
+import { FieldError } from "./field";
 import { Label } from "./label";
 import { Progress } from "./progress";
 import { Separator } from "./separator";
@@ -14,6 +15,14 @@ import { Textarea } from "./textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
 
 describe("audited primitives", () => {
+  it("renders field errors only when validation text is present", () => {
+    const { rerender } = render(<FieldError />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    rerender(<FieldError>Email is required</FieldError>);
+    expect(screen.getByRole("alert")).toHaveTextContent("Email is required");
+  });
+
   it("renders stable accessible controls", () => {
     render(
       <div>
