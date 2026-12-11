@@ -28,19 +28,52 @@
   </head>
 
   <body>
-    <p
+    <main
       id="boot-brand"
       style="
-        margin: 2rem 1.5rem;
-        font:
-          700 2rem/1.2 system-ui,
-          sans-serif;
-        color: #111;
-        min-height: 3rem;
+        position: relative;
+        display: grid;
+        min-height: 100svh;
+        align-items: center;
+        overflow: hidden;
+        padding: 3rem 1.5rem;
+        background: #101b2d;
+        color: #fff;
+        font-family: system-ui, sans-serif;
       "
     >
-      InventoryMS
-    </p>
+      <img
+        src="/images/marketing/landing-hero.webp"
+        alt=""
+        fetchpriority="high"
+        style="
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          opacity: 0.2;
+        "
+      />
+      <div style="position: relative; max-width: 52rem; margin: 0 auto">
+        <p style="margin: 0 0 1rem; color: #65d6a6; font-size: 0.8rem">
+          Inventory and point of sale for Ghana retailers
+        </p>
+        <h1
+          style="
+            margin: 0 0 1rem;
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            line-height: 1.05;
+          "
+        >
+          Inventory, POS, and reports for Ghana retailers.
+        </h1>
+        <p style="max-width: 38rem; color: #d0d7e2; line-height: 1.6">
+          Real-time stock, counter sales, and reporting across every location, including
+          offline POS when connectivity is unreliable.
+        </p>
+      </div>
+    </main>
     <div id="root"></div>
     <script src="/trusted-types-bootstrap.js"></script>
     <script type="module" src="/src/main.tsx"></script>
