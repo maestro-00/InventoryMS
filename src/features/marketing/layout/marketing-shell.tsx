@@ -7,10 +7,12 @@ import { MarketingNav } from "../shared/marketing-nav";
 export function MarketingShell({
   activePage = "",
   children,
+  hideNav = false,
   showMobileCta = true,
 }: {
   activePage?: string;
   children: ReactNode;
+  hideNav?: boolean;
   showMobileCta?: boolean;
 }) {
   return (
@@ -21,7 +23,7 @@ export function MarketingShell({
       >
         Skip to main content
       </a>
-      <MarketingNav activePage={activePage} />
+      {!hideNav ? <MarketingNav activePage={activePage} /> : null}
       <main
         id="main-content"
         className={cn("flex-1", showMobileCta ? "pb-24 md:pb-0" : undefined)}
