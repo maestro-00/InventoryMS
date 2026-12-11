@@ -422,7 +422,9 @@ export function ProductForm({
                 type="button"
                 variant="outline"
                 className="self-start"
-                onClick={() => setShowCategoryCreator(true)}
+                onClick={() => {
+                  setShowCategoryCreator(true);
+                }}
               >
                 Add category
               </Button>
@@ -432,7 +434,9 @@ export function ProductForm({
                   label="New category name"
                   required
                   value={newCategoryName}
-                  onChange={(event) => setNewCategoryName(event.target.value)}
+                  onChange={(event) => {
+                    setNewCategoryName(event.target.value);
+                  }}
                 />
                 {categoryMutations.create.isError ? (
                   <ProblemSummary problem={toProblem(categoryMutations.create.error)} />

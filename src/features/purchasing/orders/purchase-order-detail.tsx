@@ -60,7 +60,7 @@ export function PurchaseOrderDetail({
     id: order.id,
     supplierId: order.supplierId,
     deliverToLocationId: order.deliverToLocationId,
-    status: order.status as PurchaseOrderRecord["status"],
+    status: order.status,
     origin: order.origin,
     originReferenceId: order.originReferenceId,
     requiredBy: order.requiredBy,
@@ -200,7 +200,9 @@ export function PurchaseOrderDetail({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setEditing((value) => !value)}
+                onClick={() => {
+                  setEditing((value) => !value);
+                }}
               >
                 {editing ? "Close editor" : "Edit draft"}
               </Button>
@@ -209,7 +211,9 @@ export function PurchaseOrderDetail({
               <Button
                 type="button"
                 disabled={action.isPending}
-                onClick={() => action.mutate("submit")}
+                onClick={() => {
+                  action.mutate("submit");
+                }}
               >
                 Submit for approval
               </Button>
@@ -219,19 +223,23 @@ export function PurchaseOrderDetail({
                 <TextField
                   label="Cancellation reason"
                   value={cancelReason}
-                  onChange={(event) => setCancelReason(event.target.value)}
+                  onChange={(event) => {
+                    setCancelReason(event.target.value);
+                  }}
                 />
                 <Button
                   type="button"
                   variant="outline"
                   disabled={action.isPending || !cancelReason.trim()}
-                  onClick={() =>
+                  onClick={() => {
                     confirm({
                       title: "Cancel this purchase order?",
                       actionLabel: "Cancel order",
-                      onConfirm: () => action.mutate("cancel"),
-                    })
-                  }
+                      onConfirm: () => {
+                        action.mutate("cancel");
+                      },
+                    });
+                  }}
                 >
                   Cancel order
                 </Button>

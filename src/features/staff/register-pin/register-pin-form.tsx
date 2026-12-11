@@ -23,7 +23,9 @@ export function RegisterPinForm({ userId }: { userId: string }) {
   const markOnboardingStep = useMarkOnboardingStep();
   const mutation = useMutation({
     mutationFn: () => setRegisterPin(userId, pin),
-    onSuccess: () => markOnboardingStep(REGISTER_PIN_STEP),
+    onSuccess: () => {
+      markOnboardingStep(REGISTER_PIN_STEP);
+    },
   });
   const problem = toProblem(mutation.error);
 
