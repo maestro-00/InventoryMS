@@ -168,8 +168,7 @@ test("a stock draft with an older version is shown for review before it can be u
     await fetch("/__test__/us8/bump-stock-version", { method: "POST" });
   });
   await page.reload();
-  await signIn(page);
-  await openInventoryTask(page, /Adjustments Correct stock/);
+  await signIn(page, "/inventory/adjustments");
   await selectFieldOption(page, /^location/i, { label: "Main Shop" });
   await expect(page.getByRole("alert")).toContainText(/earlier stock version/i);
   await page.getByRole("button", { name: /review saved adjustment/i }).click();
@@ -202,8 +201,7 @@ test("a transfer supports a second delivery and reopens with both receipts after
   await page.getByRole("button", { name: "Save receipt", exact: true }).click();
   await expect(page.locator('span[role="status"]')).toContainText(/received/i);
   await page.reload();
-  await signIn(page);
-  await openInventoryTask(page, /^Transfers Move stock between locations/);
+  await signIn(page, "/inventory/transfers");
   await page.getByRole("button", { name: /open received transfer/i }).click();
   await expect(
     page.getByText(/4 received; 6 outstanding after this delivery/i),

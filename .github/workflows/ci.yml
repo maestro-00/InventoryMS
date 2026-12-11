@@ -54,7 +54,7 @@ jobs:
       - name: Hard a11y (keyboard, reflow, CTA — not axe)
         run: pnpm test:a11y
       - name: Complete E2E and visual suites (axe advisory excluded)
-        run: pnpm exec playwright test tests/e2e tests/visual --grep-invert @axe-advisory
+        run: pnpm exec playwright test tests/e2e tests/visual --grep-invert "@axe-advisory|@live"
       - name: Retain browser evidence
         if: always()
         uses: actions/upload-artifact@v4

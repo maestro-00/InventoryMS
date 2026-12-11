@@ -91,8 +91,8 @@ test.describe("shared UX surfaces @responsive @visual", () => {
           scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
         };
       });
-      expect(motion.animationDuration).toBe("1e-05s");
-      expect(motion.transitionDuration).toBe("1e-05s");
+      expect(Number.parseFloat(motion.animationDuration)).toBeCloseTo(0.00001, 8);
+      expect(Number.parseFloat(motion.transitionDuration)).toBeCloseTo(0.00001, 8);
       expect(motion.scrollBehavior).toBe("auto");
     }
   });
