@@ -29,15 +29,30 @@ export function PurchaseOrderDetail({
   const [editing, setEditing] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const { confirm, dialog } = useConfirmDialog();
-  const suppliers = useQuery({ queryKey: ["purchasing", "suppliers"], queryFn: fetchSuppliers, enabled: editing });
-  const locations = useQuery({ queryKey: ["inventory", "locations"], queryFn: fetchLocations, enabled: editing });
-  const products = useQuery({ queryKey: ["catalogue", "products", "purchase-order-editor"], queryFn: () => fetchProducts({ pageSize: 200 }), enabled: editing });
+  const suppliers = useQuery({
+    queryKey: ["purchasing", "suppliers"],
+    queryFn: fetchSuppliers,
+    enabled: editing,
+  });
+  const locations = useQuery({
+    queryKey: ["inventory", "locations"],
+    queryFn: fetchLocations,
+    enabled: editing,
+  });
+  const products = useQuery({
+    queryKey: ["catalogue", "products", "purchase-order-editor"],
+    queryFn: () => fetchProducts({ pageSize: 200 }),
+    enabled: editing,
+  });
   const action = useMutation({
-    mutationFn: async (kind: "submit" | "cancel") => kind === "submit"
-      ? submitPurchaseOrder(order.id)
-      : cancelPurchaseOrder(order.id, cancelReason.trim()),
+    mutationFn: async (kind: "submit" | "cancel") =>
+      kind === "submit"
+        ? submitPurchaseOrder(order.id)
+        : cancelPurchaseOrder(order.id, cancelReason.trim()),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["purchasing", "order", order.id] });
+      await queryClient.invalidateQueries({
+        queryKey: ["purchasing", "order", order.id],
+      });
       await queryClient.invalidateQueries({ queryKey: ["purchasing", "orders"] });
     },
   });
@@ -52,9 +67,27 @@ export function PurchaseOrderDetail({
     notes: order.notes,
     total: order.total,
     etag: `"${order.version}"`,
-    lines: order.lines.map(({ id, productId, variantId, description, orderedQty, receivedQty, damagedQty, unitCost }) => ({
-      id, productId, variantId, description, orderedQty, receivedQty, damagedQty, unitCost,
-    })),
+    lines: order.lines.map(
+      ({
+        id,
+        productId,
+        variantId,
+        description,
+        orderedQty,
+        receivedQty,
+        damagedQty,
+        unitCost,
+      }) => ({
+        id,
+        productId,
+        variantId,
+        description,
+        orderedQty,
+        receivedQty,
+        damagedQty,
+        unitCost,
+      }),
+    ),
   };
   const returnSearch = {
     tab: "orders" as const,
@@ -164,23 +197,42 @@ export function PurchaseOrderDetail({
           {action.error ? <ProblemSummary problem={toProblem(action.error)} /> : null}
           <div className="flex flex-wrap gap-2">
             {order.allowedActions.includes("edit") ? (
-              <Button type="button" variant="outline" onClick={() => setEditing((value) => !value)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditing((value) => !value)}
+              >
                 {editing ? "Close editor" : "Edit draft"}
               </Button>
             ) : null}
             {order.allowedActions.includes("submit") ? (
-              <Button type="button" disabled={action.isPending} onClick={() => action.mutate("submit")}>
+              <Button
+                type="button"
+                disabled={action.isPending}
+                onClick={() => action.mutate("submit")}
+              >
                 Submit for approval
               </Button>
             ) : null}
             {order.allowedActions.includes("cancel") ? (
               <>
-                <TextField label="Cancellation reason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} />
-                <Button type="button" variant="outline" disabled={action.isPending || !cancelReason.trim()} onClick={() => confirm({
-                  title: "Cancel this purchase order?",
-                  actionLabel: "Cancel order",
-                  onConfirm: () => action.mutate("cancel"),
-                })}>
+                <TextField
+                  label="Cancellation reason"
+                  value={cancelReason}
+                  onChange={(event) => setCancelReason(event.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={action.isPending || !cancelReason.trim()}
+                  onClick={() =>
+                    confirm({
+                      title: "Cancel this purchase order?",
+                      actionLabel: "Cancel order",
+                      onConfirm: () => action.mutate("cancel"),
+                    })
+                  }
+                >
                   Cancel order
                 </Button>
               </>
@@ -194,16 +246,25 @@ export function PurchaseOrderDetail({
               products={products.data.items.map(({ id, name }) => ({ id, name }))}
               onSaved={async () => {
                 setEditing(false);
-                await queryClient.invalidateQueries({ queryKey: ["purchasing", "order", order.id] });
-                await queryClient.invalidateQueries({ queryKey: ["purchasing", "orders"] });
+                await queryClient.invalidateQueries({
+                  queryKey: ["purchasing", "order", order.id],
+                });
+                await queryClient.invalidateQueries({
+                  queryKey: ["purchasing", "orders"],
+                });
               }}
             />
           ) : null}
           {editing && (suppliers.isError || locations.isError || products.isError) ? (
-            <p role="alert">Could not load the data needed to edit this draft. Close the editor and try again.</p>
+            <p role="alert">
+              Could not load the data needed to edit this draft. Close the editor and
+              try again.
+            </p>
           ) : null}
         </section>
-      ) : <p>No further actions are available for this order.</p>}
+      ) : (
+        <p>No further actions are available for this order.</p>
+      )}
       {dialog}
       <Link to="/purchasing" search={returnSearch}>
         Back to purchasing

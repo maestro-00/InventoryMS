@@ -229,10 +229,7 @@ function ScopedRecoveryPanel({
       <h2>Recover billing</h2>
       <p>
         Outstanding balance:{" "}
-        {amount == null
-          ? "Unavailable"
-          : formatGhanaMoney(String(amount), "GHS")}
-        .
+        {amount == null ? "Unavailable" : formatGhanaMoney(String(amount), "GHS")}.
       </p>
       <p>
         {subscription.data.status === "PastDue" && subscription.data.graceExpiresAt

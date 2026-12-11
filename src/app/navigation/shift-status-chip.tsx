@@ -27,10 +27,7 @@ export function ShiftStatusChip() {
   }
   if (entries.length === 0) {
     return (
-      <Link
-        to="/registers"
-        className="text-xs text-navy-foreground underline"
-      >
+      <Link to="/registers" className="text-xs text-navy-foreground underline">
         No open shift
       </Link>
     );

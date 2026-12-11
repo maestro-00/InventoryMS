@@ -113,7 +113,8 @@ export function ChangeQuote({
   }, [client, payment.data?.intentId, session, status.data?.status]);
 
   const problem = toProblem(schedule.error ?? payment.error ?? status.error);
-  const authorizationUrl = status.data?.authorizationUrl ?? payment.data?.authorizationUrl;
+  const authorizationUrl =
+    status.data?.authorizationUrl ?? payment.data?.authorizationUrl;
   const safeCheckout = checkoutUrl(authorizationUrl);
   const invalidCheckout = Boolean(authorizationUrl && !safeCheckout);
   const expiresAt = preview.expiresAt ? Date.parse(preview.expiresAt) : Number.NaN;
@@ -237,7 +238,10 @@ export function ChangeQuote({
           ) : ["pending", "awaiting_approval"].includes(
               status.data?.status ?? payment.data.status,
             ) ? (
-            <>The provider is processing the payment. Do not start another payment; this page will update when its status is confirmed. </>
+            <>
+              The provider is processing the payment. Do not start another payment; this
+              page will update when its status is confirmed.{" "}
+            </>
           ) : null}
           {status.data?.status === "succeeded" || payment.data.status === "succeeded"
             ? "The plan change will be applied after confirmation."

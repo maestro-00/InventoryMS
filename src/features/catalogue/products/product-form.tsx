@@ -6,7 +6,10 @@ import { SelectField, TextField } from "../../../shared/ui/forms/form-field";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
 import { PRODUCT_STEP } from "../../onboarding/completion";
 import { useMarkOnboardingStep } from "../../onboarding/mark-onboarding-step";
-import { useCategories, useCategoryMutations } from "../categories/api/category-queries";
+import {
+  useCategories,
+  useCategoryMutations,
+} from "../categories/api/category-queries";
 import { flattenCategories } from "../categories/category-tree";
 import { useSession } from "../../../shared/auth/session-context";
 import { hasPermission } from "../../../shared/auth/access-policy";
@@ -437,7 +440,10 @@ export function ProductForm({
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
-                    disabled={categoryMutations.create.isPending || newCategoryName.trim().length < 2}
+                    disabled={
+                      categoryMutations.create.isPending ||
+                      newCategoryName.trim().length < 2
+                    }
                     onClick={() => {
                       categoryMutations.create.mutate(
                         { name: newCategoryName.trim(), parentId: null },

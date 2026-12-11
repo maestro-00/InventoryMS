@@ -44,19 +44,27 @@ const API_PO_STATUSES = [
 ] as const;
 const API_PO_ORIGINS = ["Manual", "ReorderSuggestion", "LowStockAlert"] as const;
 
-const purchaseOrderStatusSchema = z.union([
-  z.string(),
-  z.number().int().min(0).max(API_PO_STATUSES.length - 1),
-]).transform((value) =>
-  typeof value === "number" ? API_PO_STATUSES[value] : value,
-);
+const purchaseOrderStatusSchema = z
+  .union([
+    z.string(),
+    z
+      .number()
+      .int()
+      .min(0)
+      .max(API_PO_STATUSES.length - 1),
+  ])
+  .transform((value) => (typeof value === "number" ? API_PO_STATUSES[value] : value));
 
-const purchaseOrderOriginSchema = z.union([
-  z.string(),
-  z.number().int().min(0).max(API_PO_ORIGINS.length - 1),
-]).transform((value) =>
-  typeof value === "number" ? API_PO_ORIGINS[value] : value,
-);
+const purchaseOrderOriginSchema = z
+  .union([
+    z.string(),
+    z
+      .number()
+      .int()
+      .min(0)
+      .max(API_PO_ORIGINS.length - 1),
+  ])
+  .transform((value) => (typeof value === "number" ? API_PO_ORIGINS[value] : value));
 
 export const supplierSchema = z.object({
   id: uuidSchema,

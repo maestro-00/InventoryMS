@@ -36,9 +36,7 @@ function isRegisterAuthActive(deadline: string | null): boolean {
 export const Route = createFileRoute("/_authenticated/registers/")({
   validateSearch: (search: Record<string, unknown>) => ({
     tab:
-      search["tab"] === "manage" ||
-      search["tab"] === "shift" ||
-      search["tab"] === "pin"
+      search["tab"] === "manage" || search["tab"] === "shift" || search["tab"] === "pin"
         ? search["tab"]
         : "overview",
   }),
