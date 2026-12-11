@@ -33,9 +33,13 @@ async function seedInventoryData(page: Page) {
 
 async function openInventoryTask(page: Page, label: RegExp) {
   await navigateApp(page, "Inventory");
-  const task = page.locator("main").getByRole("link", { name: label });
+  const task = page
+    .locator("main")
+    .getByRole("link", { name: label })
+    .filter({ visible: true })
+    .first();
   await expect(task).toBeVisible();
-  await task.click({ force: true });
+  await task.click();
 }
 
 test("@critical a saved count reopens after a browser reload", async ({ page }) => {

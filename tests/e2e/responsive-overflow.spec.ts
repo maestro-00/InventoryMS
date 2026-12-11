@@ -16,7 +16,9 @@ const criticalNav = [
 ] as const;
 
 async function signIn(page: Page) {
-  await page.goto("/login");
+  if (new URL(page.url()).pathname !== "/login") {
+    await page.goto("/login", { waitUntil: "domcontentloaded" });
+  }
   await page.getByLabel(/email/i).fill("owner@kwame.gh");
   await page.getByLabel(/password/i).fill("correct-horse-battery");
   await page.getByRole("button", { name: /^sign in$/i }).click();

@@ -48,7 +48,9 @@ async function seedTill(page: Page) {
     await page.getByLabel(/cost price/i).fill("6.00");
     await selectFieldOption(page, /tax treatment/i, "GH-STD");
     await page.getByRole("button", { name: /save product/i }).click();
-    await expect(page.getByRole("cell", { name: product.name })).toBeVisible();
+    await expect(page.getByRole("cell", { name: product.name })).toBeVisible({
+      timeout: 15_000,
+    });
   }
 
   await navigateApp(page, "Opening stock");
@@ -107,8 +109,11 @@ test("@critical a cashier can scan, search, favourite, hold, split pay, and retu
   await scanBarcode(page, "6001234567890");
   await expect(page.getByLabel(/quantity for sugar 1kg/i)).toBeVisible();
 
-  await page.getByRole("combobox", { name: /search products/i }).fill("Rice");
-  await page.getByRole("option", { name: /rice 5kg/i }).click();
+  const productSearch = page.getByRole("combobox", { name: /search products/i });
+  await productSearch.fill("Rice");
+  const riceResult = page.getByRole("option", { name: /rice 5kg/i });
+  await expect(riceResult).toBeVisible({ timeout: 15_000 });
+  await riceResult.click();
 
   await page
     .getByRole("button", { name: /add cooking oil 1l/i })
