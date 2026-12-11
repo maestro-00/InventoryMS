@@ -1,9 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { ReportFilters } from "../../../features/reports/filters/report-filters";
 import { StandardReportTable } from "../../../features/reports/standard-reports/report-table";
-import { ReportChart } from "../../../features/reports/charts/report-chart";
 import { ReportExportPanel } from "../../../features/reports/exports/export-panel";
 import { ReportSchedulesPanel } from "../../../features/reports/schedules/schedules-panel";
 import {
@@ -16,6 +15,12 @@ import { reportKindName } from "../../../features/reports/standard-reports/repor
 import { fetchLocations } from "../../../features/inventory/locations/api/locations-api";
 
 const KINDS: ReportKind[] = ["sales", "profit", "stock", "purchasing", "staff", "tax"];
+
+const ReportChart = lazy(async () => {
+  const { ReportChart: Chart } =
+    await import("../../../features/reports/charts/report-chart");
+  return { default: Chart };
+});
 
 type ReportsSearch = {
   kind?: ReportKind;
@@ -81,9 +86,13 @@ function ReportsPage() {
   const chartPoints =
     kind === "sales" && report.data
       ? (
-          (report.data as { rows?: Array<{ occurredAt: string; total: string }> })
-            .rows ?? []
+          (
+            report.data as {
+              rows?: Array<{ saleId: string; occurredAt: string; total: string }>;
+            }
+          ).rows ?? []
         ).map((row) => ({
+          id: row.saleId,
           label: new Intl.DateTimeFormat(undefined, {
             month: "short",
             day: "numeric",
@@ -161,7 +170,11 @@ function ReportsPage() {
             data={report.data}
             canViewProfit={canViewProfit}
           />
-          {kind === "sales" ? <ReportChart points={chartPoints} /> : null}
+          {kind === "sales" ? (
+            <Suspense fallback={<p role="status">Loading chart…</p>}>
+              <ReportChart points={chartPoints} />
+            </Suspense>
+          ) : null}
           <ReportExportPanel kind={kind} filter={filter} />
         </>
       ) : null}

@@ -16,7 +16,7 @@ export async function selectFieldOption(
   fieldLabel: string | RegExp,
   option: SelectFieldChoice,
 ) {
-  const trigger = page.getByLabel(fieldLabel);
+  const trigger = page.getByRole("combobox", { name: fieldLabel });
   await expect(trigger).toBeVisible({ timeout: 15_000 });
 
   const isNativeSelect = await trigger.evaluate(
@@ -31,7 +31,8 @@ export async function selectFieldOption(
     return;
   }
 
-  await trigger.click();
+  await trigger.focus();
+  await trigger.press("ArrowDown");
   const listbox = page.getByRole("listbox");
   await expect(listbox).toBeVisible();
 
@@ -40,7 +41,10 @@ export async function selectFieldOption(
     name: new RegExp(escapeRegExp(needle), "i"),
   });
   if ((await byName.count()) > 0) {
-    await byName.first().click();
+    await byName.first().focus();
+    await byName.first().press("Enter");
+    if (await listbox.isVisible()) await page.keyboard.press("Escape");
+    await expect(listbox).toBeHidden();
     return;
   }
 
@@ -48,5 +52,8 @@ export async function selectFieldOption(
     `[data-option-value="${needle}"], [data-value="${needle}"]`,
   );
   await expect(byValue.first()).toBeVisible();
-  await byValue.first().click();
+  await byValue.first().focus();
+  await byValue.first().press("Enter");
+  if (await listbox.isVisible()) await page.keyboard.press("Escape");
+  await expect(listbox).toBeHidden();
 }

@@ -9,6 +9,27 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/dashboard/);
 }
 
+test("report chart and accessible table render without duplicate React keys", async ({
+  page,
+}) => {
+  const duplicateKeyErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("same key")) {
+      duplicateKeyErrors.push(message.text());
+    }
+  });
+
+  await signIn(page);
+  await navigateApp(page, "Reports");
+  await expect(
+    page.getByRole("img", { name: "Sales trend bar chart", exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("table", { name: "Accessible chart equivalent" }),
+  ).toBeVisible();
+  expect(duplicateKeyErrors).toEqual([]);
+});
+
 test("report schedules can be reviewed, edited, disabled, and show their next run", async ({
   page,
 }) => {

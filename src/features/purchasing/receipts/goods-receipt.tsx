@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
   fetchPurchaseOrderDetail,
@@ -58,8 +58,18 @@ export function GoodsReceiptForm({
   order: PurchaseOrderRecord;
   locationId: string;
   requireExpiry?: boolean;
-  onReceived?: (receiptId: string) => void;
+  onReceived?: (
+    receiptId: string,
+    status: string,
+    version: string,
+    lines: Array<{
+      purchaseOrderLineId: string;
+      qtyReceived: number;
+      qtyDamaged: number;
+    }>,
+  ) => void;
 }) {
+  const queryClient = useQueryClient();
   const session = sessionManager.getSnapshot();
   const scope = useMemo(
     () => ({
@@ -155,13 +165,24 @@ export function GoodsReceiptForm({
           recordGoodsReceiptGuarded(payload, orderEtag, identity.idempotencyKey),
         operationScope,
       );
-      return result.result;
+      return result;
     },
-    onSuccess: (receipt) => {
+    onSuccess: async (response, input) => {
       if (operationRef.current) clearMutationHandle(operationRef.current);
       operationRef.current = null;
       formDraft.clear();
-      onReceived?.(receipt.id);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["stock-levels"] }),
+        queryClient.invalidateQueries({ queryKey: ["stock-movements"] }),
+        queryClient.invalidateQueries({ queryKey: ["purchasing", "orders"] }),
+        queryClient.invalidateQueries({ queryKey: ["purchasing", "order", order.id] }),
+      ]);
+      onReceived?.(
+        response.result.id,
+        response.result.purchaseOrderStatus,
+        response.version,
+        input.lines,
+      );
     },
   });
   const problem = toProblem(mutation.error);
@@ -312,8 +333,8 @@ export function GoodsReceiptForm({
       ) : null}
       {mutation.data ? (
         <p>
-          Receipt {mutation.data.receiptNumber} · order now{" "}
-          {mutation.data.purchaseOrderStatus}
+          Receipt {mutation.data.result.receiptNumber} · order now{" "}
+          {mutation.data.result.purchaseOrderStatus}
         </p>
       ) : null}
     </form>

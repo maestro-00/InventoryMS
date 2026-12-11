@@ -161,8 +161,7 @@ function ScopedRecoveryPanel({
       </p>
     ) : null;
   if (!subscription.data) return problem ? <ProblemSummary problem={problem} /> : null;
-  const amount =
-    subscription.data.outstandingAmount ?? subscription.data.nextRenewalAmount;
+  const amount = subscription.data.outstandingAmount;
   const savedCard = subscription.data.methodSummary?.kind.toLowerCase() === "card";
   const lockedAction = action && !failed && !succeeded && !ended;
   const methodKind = lockedAction ? action.methodKind : channel;
@@ -231,14 +230,16 @@ function ScopedRecoveryPanel({
       <p>
         Outstanding balance:{" "}
         {amount == null
-          ? "Loading payment price…"
+          ? "Unavailable"
           : formatGhanaMoney(String(amount), "GHS")}
         .
       </p>
       <p>
         {subscription.data.status === "PastDue" && subscription.data.graceExpiresAt
           ? `Paid actions remain available until ${formatUtcDateTime(subscription.data.graceExpiresAt)}.`
-          : "Paid actions are locked until the current period is recovered."}
+          : amount === 0
+            ? "There is no payable balance for the current period. Contact support if paid actions remain locked."
+            : "Paid actions are locked until the current period is recovered."}
       </p>
       {problem ? <ProblemSummary problem={problem} /> : null}
       {priceChanged || ended ? (

@@ -71,6 +71,45 @@ describe("pwa provider", () => {
     expect(skip).toHaveBeenCalled();
   });
 
+  it("waits for the page load before registering the service worker", async () => {
+    const register = vi
+      .spyOn(Workbox.prototype, "register")
+      .mockResolvedValue(undefined);
+    const previousServiceWorker = Object.getOwnPropertyDescriptor(
+      navigator,
+      "serviceWorker",
+    );
+    vi.stubEnv("DEV", false);
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+    });
+
+    try {
+      render(
+        <PwaProvider>
+          <WaitingLabel />
+        </PwaProvider>,
+      );
+      expect(register).not.toHaveBeenCalled();
+      window.dispatchEvent(new Event("load"));
+      await vi.waitFor(() => {
+        expect(register).toHaveBeenCalledOnce();
+      });
+    } finally {
+      if (previousServiceWorker) {
+        Object.defineProperty(navigator, "serviceWorker", previousServiceWorker);
+      } else {
+        Reflect.deleteProperty(navigator, "serviceWorker");
+      }
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    }
+  });
+
   it("exposes deferral controls to the tree", async () => {
     const user = userEvent.setup();
     render(

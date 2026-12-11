@@ -9,6 +9,8 @@ import { ChangePlanForm } from "./subscription/change-plan";
 import { renderWithProviders } from "../../shared/test/render";
 import { billingPlansFixture } from "../../../tests/fixtures/billing-plans";
 import { selectRadixOption } from "../../shared/test/select-radix";
+import { billingPaymentIntentStorageKey } from "../../shared/auth/billing-recovery-storage";
+import { ownerSessionRecord } from "../../shared/test/render";
 
 const terms = {
   planId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -221,6 +223,39 @@ describe("published plan change selection", () => {
       methodKind: "card",
     });
     expect(screen.getByRole("button", { name: /pay now/i })).toBeDisabled();
+  });
+
+  it("persists an unresolved plan payment so Billing can recover it after navigation", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post("*/api/v2/billing/payment-intents", () =>
+        HttpResponse.json({
+          intentId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+          status: "pending",
+          authorizationUrl: null,
+          approvalMessage: "Waiting for card authorization",
+          pollAfterSeconds: 30,
+        }),
+      ),
+      http.get("*/api/v2/billing/payment-intents/:id", () =>
+        HttpResponse.json({
+          intentId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+          status: "pending",
+          pollAfterSeconds: 30,
+        }),
+      ),
+    );
+    renderWithProviders(
+      <ChangeQuote preview={reviewPayload()} onBack={() => undefined} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /pay now/i }));
+    expect(
+      await screen.findByText(/payment pending.*waiting for card authorization/i),
+    ).toBeInTheDocument();
+    expect(
+      sessionStorage.getItem(billingPaymentIntentStorageKey(ownerSessionRecord)),
+    ).toBe("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee");
   });
 
   it("explains unsupported reviews and unavailable quote values", () => {

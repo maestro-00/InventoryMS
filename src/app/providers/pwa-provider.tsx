@@ -43,11 +43,23 @@ export function PwaProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!canRegisterServiceWorker()) return;
-    const worker = registerAppServiceWorker(Workbox, () => {
-      setWaiting(true);
-    });
-    workerRef.current = worker;
+    const register = () => {
+      workerRef.current = registerAppServiceWorker(Workbox, () => {
+        setWaiting(true);
+      });
+    };
+
+    if (document.readyState === "complete") {
+      const timeoutId = window.setTimeout(register, 0);
+      return () => {
+        window.clearTimeout(timeoutId);
+        workerRef.current = null;
+      };
+    }
+
+    window.addEventListener("load", register, { once: true });
     return () => {
+      window.removeEventListener("load", register);
       workerRef.current = null;
     };
   }, []);

@@ -16,7 +16,7 @@ async function signIn(page: Page) {
   await page.getByLabel(/email/i).fill("owner@kwame.gh");
   await page.getByLabel(/password/i).fill("correct-horse-battery");
   await page.getByRole("button", { name: /^sign in$/i }).click();
-  await expect(page).toHaveURL(/dashboard/);
+  await expect(page).toHaveURL((url) => url.pathname === "/dashboard");
 }
 
 async function submitNamedButton(page: Page, name: RegExp) {

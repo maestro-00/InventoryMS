@@ -151,9 +151,29 @@ export function PurchasingPage({
                 key={`${order.id}:${order.etag ?? ""}`}
                 order={order}
                 locationId={order.deliverToLocationId}
-                onReceived={(receiptId) => {
+                onReceived={(receiptId, status, version, receivedLines) => {
                   setReceipt({ orderId: order.id, receiptId });
-                  setOrder({ ...order, status: "PartiallyReceived" });
+                  setOrder({
+                    ...order,
+                    status,
+                    etag: `"${version}"`,
+                    lines: order.lines.map((line) => {
+                      const received = receivedLines.find(
+                        (item) => item.purchaseOrderLineId === line.id,
+                      );
+                      return received
+                        ? {
+                            ...line,
+                            receivedQty: String(
+                              Number(line.receivedQty) + received.qtyReceived,
+                            ),
+                            damagedQty: String(
+                              Number(line.damagedQty) + received.qtyDamaged,
+                            ),
+                          }
+                        : line;
+                    }),
+                  });
                 }}
               />
               <CloseShortForm

@@ -35,10 +35,12 @@ export default defineConfig({
     // No live InventoryX is assumed in CI, so the journey runs against the in-browser
     // mock provider. Provider verification is a separate, explicit gate.
     // Offline bridge enables IndexedDB Scenario D harnesses for US4 browser/quality specs.
-    command: `VITE_API_MOCKING=true VITE_INVENTORYX_ORIGIN=${testOrigin} VITE_E2E_OFFLINE_BRIDGE=true pnpm dev --host 127.0.0.1 --port ${String(testPort)}`,
+    // Run browser acceptance against the same production bundle users receive. In dev,
+    // a page reload can cancel a lazy MSW chunk and surface an unhandled import rejection.
+    command: `VITE_API_MOCKING=true VITE_INVENTORYX_ORIGIN=${testOrigin} VITE_E2E_OFFLINE_BRIDGE=true pnpm build && pnpm preview --host 127.0.0.1 --port ${String(testPort)}`,
     url: testOrigin,
     reuseExistingServer: false,
-    timeout: 120_000,
+    timeout: 300_000,
   },
   projects: [
     {

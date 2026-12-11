@@ -1,5 +1,20 @@
 import { Link } from "@tanstack/react-router";
-import type { fetchPurchaseOrderDetail } from "../api/purchasing-api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import {
+  cancelPurchaseOrder,
+  fetchPurchaseOrderDetail,
+  fetchSuppliers,
+  submitPurchaseOrder,
+  type PurchaseOrderRecord,
+} from "../api/purchasing-api";
+import { fetchProducts } from "../../catalogue/products/api/products-api";
+import { fetchLocations } from "../../inventory/locations/api/locations-api";
+import { PurchaseOrderDraftEditor } from "./purchase-order-draft-editor";
+import { Button } from "../../../shared/ui/button";
+import { TextField } from "../../../shared/ui/forms/form-field";
+import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
+import { useConfirmDialog } from "../../../shared/ui/use-confirm-dialog";
 
 export function PurchaseOrderDetail({
   order,
@@ -10,6 +25,37 @@ export function PurchaseOrderDetail({
   statusFilter?: string;
   supplierFilter?: string;
 }) {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const { confirm, dialog } = useConfirmDialog();
+  const suppliers = useQuery({ queryKey: ["purchasing", "suppliers"], queryFn: fetchSuppliers, enabled: editing });
+  const locations = useQuery({ queryKey: ["inventory", "locations"], queryFn: fetchLocations, enabled: editing });
+  const products = useQuery({ queryKey: ["catalogue", "products", "purchase-order-editor"], queryFn: () => fetchProducts({ pageSize: 200 }), enabled: editing });
+  const action = useMutation({
+    mutationFn: async (kind: "submit" | "cancel") => kind === "submit"
+      ? submitPurchaseOrder(order.id)
+      : cancelPurchaseOrder(order.id, cancelReason.trim()),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["purchasing", "order", order.id] });
+      await queryClient.invalidateQueries({ queryKey: ["purchasing", "orders"] });
+    },
+  });
+  const draftRecord: PurchaseOrderRecord = {
+    id: order.id,
+    supplierId: order.supplierId,
+    deliverToLocationId: order.deliverToLocationId,
+    status: order.status as PurchaseOrderRecord["status"],
+    origin: order.origin,
+    originReferenceId: order.originReferenceId,
+    requiredBy: order.requiredBy,
+    notes: order.notes,
+    total: order.total,
+    etag: `"${order.version}"`,
+    lines: order.lines.map(({ id, productId, variantId, description, orderedQty, receivedQty, damagedQty, unitCost }) => ({
+      id, productId, variantId, description, orderedQty, receivedQty, damagedQty, unitCost,
+    })),
+  };
   const returnSearch = {
     tab: "orders" as const,
     ...(statusFilter ? { status: statusFilter } : {}),
@@ -112,12 +158,53 @@ export function PurchaseOrderDetail({
           ))}
         </ol>
       </section>
-      <p>
-        Available actions:{" "}
-        {order.allowedActions.length
-          ? order.allowedActions.join(", ")
-          : "No further actions"}
-      </p>
+      {order.allowedActions.length ? (
+        <section aria-label="Purchase order actions" className="space-y-3">
+          <h2 className="text-lg font-medium">Actions</h2>
+          {action.error ? <ProblemSummary problem={toProblem(action.error)} /> : null}
+          <div className="flex flex-wrap gap-2">
+            {order.allowedActions.includes("edit") ? (
+              <Button type="button" variant="outline" onClick={() => setEditing((value) => !value)}>
+                {editing ? "Close editor" : "Edit draft"}
+              </Button>
+            ) : null}
+            {order.allowedActions.includes("submit") ? (
+              <Button type="button" disabled={action.isPending} onClick={() => action.mutate("submit")}>
+                Submit for approval
+              </Button>
+            ) : null}
+            {order.allowedActions.includes("cancel") ? (
+              <>
+                <TextField label="Cancellation reason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} />
+                <Button type="button" variant="outline" disabled={action.isPending || !cancelReason.trim()} onClick={() => confirm({
+                  title: "Cancel this purchase order?",
+                  actionLabel: "Cancel order",
+                  onConfirm: () => action.mutate("cancel"),
+                })}>
+                  Cancel order
+                </Button>
+              </>
+            ) : null}
+          </div>
+          {editing && suppliers.data && locations.data && products.data ? (
+            <PurchaseOrderDraftEditor
+              order={draftRecord}
+              suppliers={suppliers.data.map(({ id, name }) => ({ id, name }))}
+              locations={locations.data.map(({ id, name }) => ({ id, name }))}
+              products={products.data.items.map(({ id, name }) => ({ id, name }))}
+              onSaved={async () => {
+                setEditing(false);
+                await queryClient.invalidateQueries({ queryKey: ["purchasing", "order", order.id] });
+                await queryClient.invalidateQueries({ queryKey: ["purchasing", "orders"] });
+              }}
+            />
+          ) : null}
+          {editing && (suppliers.isError || locations.isError || products.isError) ? (
+            <p role="alert">Could not load the data needed to edit this draft. Close the editor and try again.</p>
+          ) : null}
+        </section>
+      ) : <p>No further actions are available for this order.</p>}
+      {dialog}
       <Link to="/purchasing" search={returnSearch}>
         Back to purchasing
       </Link>

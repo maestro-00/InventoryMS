@@ -846,6 +846,111 @@ export const us1ScenarioHandlers = [
       usage: [],
     });
   }),
+  http.post("*/api/v2/billing/plan-change-previews", async ({ request }) => {
+    const body = (await request.json()) as {
+      targetPlanId: string;
+      billingCycle: number;
+    };
+    const billingState = request.headers.get("x-e2e-billing-state");
+    const plans = [
+      {
+        id: "aaaaaaaa-0000-4000-8000-000000000001",
+        name: "Free",
+        tier: "Free",
+        monthlyPrice: 0,
+        annualPrice: 0,
+      },
+      {
+        id: "aaaaaaaa-0000-4000-8000-000000000002",
+        name: "Standard",
+        tier: "Standard",
+        monthlyPrice: 249,
+        annualPrice: 2390,
+      },
+      {
+        id: "aaaaaaaa-0000-4000-8000-000000000003",
+        name: "Professional",
+        tier: "Professional",
+        monthlyPrice: 499,
+        annualPrice: 4790,
+      },
+    ];
+    const currentName =
+      billingState === "trial"
+        ? "Professional"
+        : billingState === "grace" || billingState === "readonly"
+          ? "Standard"
+          : "Free";
+    const current = plans.find((plan) => plan.name === currentName);
+    const target = plans.find((plan) => plan.id === body.targetPlanId);
+    if (!current || !target) {
+      return HttpResponse.json(
+        { message: "The requested plan change is unavailable." },
+        { status: 404 },
+      );
+    }
+    const annual = body.billingCycle === 1;
+    const currentAmount = current.monthlyPrice;
+    const targetAmount = annual ? target.annualPrice : target.monthlyPrice;
+    const now = new Date();
+    const nextRenewal = new Date(now.getTime() + 30 * 86_400_000).toISOString();
+    const terms = (plan: (typeof plans)[number], cycle: "Monthly" | "Annual") => ({
+      planId: plan.id,
+      planName: plan.name,
+      tier: plan.tier,
+      billingCycle: cycle,
+      publishedAmount: cycle === "Annual" ? plan.annualPrice : plan.monthlyPrice,
+      currency: "GHS",
+      features: {},
+    });
+    if (current.name === target.name && !annual) {
+      return HttpResponse.json({
+        selectionStatus: "no_change",
+        resolvedPurpose: null,
+        currentTerms: terms(current, "Monthly"),
+        targetTerms: terms(target, "Monthly"),
+        quoteId: null,
+        expiresAt: null,
+        baseAmount: null,
+        taxAmount: null,
+        prorationCredit: null,
+        totalAmount: null,
+        effectiveAt: null,
+        nextRenewalAt: null,
+        nextRenewalTotal: null,
+        exceededLimits: null,
+        requiresAcknowledgement: null,
+        commitAction: null,
+        commitOperation: null,
+        reasonCode: null,
+        alternatives: null,
+        contactAction: null,
+      });
+    }
+    return HttpResponse.json({
+      selectionStatus: "reviewable",
+      resolvedPurpose: current.name === "Free" ? "NewSubscription" : "Upgrade",
+      currentTerms: terms(current, "Monthly"),
+      targetTerms: terms(target, annual ? "Annual" : "Monthly"),
+      quoteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      expiresAt: new Date(now.getTime() + 15 * 60_000).toISOString(),
+      baseAmount: targetAmount,
+      taxAmount: 0,
+      prorationCredit: 0,
+      totalAmount: targetAmount,
+      effectiveAt: now.toISOString(),
+      nextRenewalAt: nextRenewal,
+      nextRenewalTotal: targetAmount,
+      exceededLimits: [],
+      requiresAcknowledgement: false,
+      commitAction: targetAmount >= currentAmount ? "pay" : "schedule",
+      commitOperation:
+        targetAmount >= currentAmount ? "create_payment_intent" : "schedule_change",
+      reasonCode: null,
+      alternatives: null,
+      contactAction: null,
+    });
+  }),
   http.get("*/api/v2/billing/payment-methods", () =>
     HttpResponse.json([
       {
@@ -1119,6 +1224,16 @@ export const us1ScenarioHandlers = [
       pageSize: 50,
       totalCount: items.length,
     });
+  }),
+  http.get("*/api/v1/products/:id", ({ params }) => {
+    const product = state.products.find((item) => item["id"] === params["id"]);
+    if (!product) {
+      return HttpResponse.json(
+        { title: "Product not found", status: 404 },
+        { status: 404, headers: { "Content-Type": "application/problem+json" } },
+      );
+    }
+    return HttpResponse.json(product, { headers: { ETag: '"product-v1"' } });
   }),
   http.get("*/api/v1/products/barcode/:barcode", ({ params }) => {
     const match = state.products.find(
@@ -1944,6 +2059,17 @@ export const us1ScenarioHandlers = [
     persistUs8TestState();
     return etaggedCount(count);
   }),
+  http.post("*/api/v2/counts/:id/approve", async ({ params, request }) => {
+    const count = state.v2Counts.find((item) => item["id"] === params["id"]);
+    if (!count) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    const body = (await request.json()) as { reason: string };
+    count["status"] = "Approved";
+    count["approvedAt"] = new Date().toISOString();
+    count["reviewerReason"] = body.reason;
+    count["version"] = String(Number(count["version"]) + 1);
+    persistUs8TestState();
+    return etaggedCount(count);
+  }),
   http.get("*/api/v2/transfers", ({ request }) => {
     restoreUs8TestState();
     const url = new URL(request.url);
@@ -2455,7 +2581,7 @@ export const us1ScenarioHandlers = [
         requiredBy: order.requiredBy,
         notes: order.notes,
         total: order.total,
-        version: "e2e-order-version",
+        version: (order.etag ?? '"po-v1"').replace(/^W?"|"$/g, ""),
         lines: order.lines.map((line) => ({
           ...line,
           outstandingQty: Math.max(
@@ -2487,6 +2613,51 @@ export const us1ScenarioHandlers = [
     );
   }),
   http.get("*/api/v1/goods-receipts/:id", ({ params }) => {
+    const created = state.goodsReceipts.find((item) => item.id === params["id"]);
+    if (created) {
+      const order = state.purchaseOrders.find(
+        (item) => item.id === created.purchaseOrderId,
+      );
+      const receiptVersion = "e2e-receipt-v1";
+      return HttpResponse.json(
+        {
+          id: created.id,
+          receiptNumber: created.receiptNumber,
+          purchaseOrderId: created.purchaseOrderId,
+          purchaseOrderNumber: created.purchaseOrderId.slice(0, 8),
+          supplierId: order?.supplierId ?? state.suppliers[0]?.id,
+          supplierName:
+            state.suppliers.find((item) => item.id === order?.supplierId)?.name ??
+            "Tema Wholesale",
+          locationId: created.locationId,
+          locationName:
+            state.locations.find((item) => item.id === created.locationId)?.name ??
+            "Main Shop",
+          receivedAt: new Date().toISOString(),
+          receivedBy: "owner@kwame.gh",
+          notes: null,
+          version: receiptVersion,
+          lines: created.lines.map((line) => ({
+            ...line,
+            purchaseOrderLineId: line["purchaseOrderLineId"],
+            productId:
+              line["productId"] ??
+              order?.lines.find((item) => item.id === line["purchaseOrderLineId"])
+                ?.productId,
+            productName: "Sugar 1kg",
+            variantId: null,
+            batchId: null,
+            expiresAt: line["expiresAt"] ?? null,
+            receivedQty: String(Number(line["qtyReceived"] ?? 0)),
+            damagedQty: String(Number(line["qtyDamaged"] ?? 0)),
+            acceptedQty: String(Number(line["qtyReceived"] ?? 0)),
+            unitCost: String(Number(line["unitCost"] ?? 0)),
+          })),
+          invoices: [],
+        },
+        { headers: { ETag: `W/"${receiptVersion}"` } },
+      );
+    }
     if (params["id"] !== "dddddddd-dddd-4ddd-8ddd-dddddddddddd") {
       return HttpResponse.json(
         { title: "Goods receipt not found", status: 404 },
@@ -2726,6 +2897,53 @@ export const us1ScenarioHandlers = [
     state.goodsReceipts.push(receipt);
     return HttpResponse.json(receipt);
   }),
+  http.post("*/api/v2/purchase-orders/:id/receipts", async ({ params, request }) => {
+    const order = state.purchaseOrders.find((row) => row.id === params["id"]);
+    if (!order) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    const currentEtag = order.etag ?? '"po-v1"';
+    if (request.headers.get("If-Match") !== currentEtag) {
+      return HttpResponse.json({ title: "Precondition Failed" }, { status: 412 });
+    }
+    const body = (await request.json()) as {
+      locationId: string;
+      lines: Array<{
+        purchaseOrderLineId: string;
+        qtyReceived: number;
+        qtyDamaged: number;
+        unitCost: number;
+        batchNumber?: string;
+        expiresAt?: string;
+      }>;
+    };
+    for (const incoming of body.lines) {
+      const line = order.lines.find((row) => row.id === incoming.purchaseOrderLineId);
+      if (!line) continue;
+      line.receivedQty += incoming.qtyReceived;
+      line.damagedQty += incoming.qtyDamaged;
+      state.qtyOnHand += incoming.qtyReceived;
+    }
+    const complete = order.lines.every(
+      (line) => line.receivedQty + line.damagedQty >= line.orderedQty,
+    );
+    order.status = complete ? "FullyReceived" : "PartiallyReceived";
+    const versionNumber = Number.parseInt(currentEtag.replace(/\D/g, ""), 10) + 1;
+    const version = `po-v${String(Number.isFinite(versionNumber) ? versionNumber : 2)}`;
+    order.etag = `"${version}"`;
+    const receipt = {
+      id: crypto.randomUUID(),
+      receiptNumber: `GR-${String(state.goodsReceipts.length + 1)}`,
+      purchaseOrderId: order.id,
+      locationId: body.locationId,
+      purchaseOrderStatus: order.status,
+      lines: body.lines.map((line) => ({ id: crypto.randomUUID(), ...line })),
+    };
+    state.goodsReceipts.push(receipt);
+    return HttpResponse.json({
+      result: receipt,
+      version,
+      operationId: crypto.randomUUID(),
+    });
+  }),
   http.post("*/api/v1/purchase-orders/:id/close-short", async ({ params, request }) => {
     const body = (await request.json()) as { reason?: string };
     if (!body.reason?.trim()) {
@@ -2735,6 +2953,27 @@ export const us1ScenarioHandlers = [
     if (!order) return HttpResponse.json({ title: "Not found" }, { status: 404 });
     order.status = "Closed";
     return HttpResponse.json(order);
+  }),
+  http.post("*/api/v2/purchase-orders/:id/close-short", async ({ params, request }) => {
+    const order = state.purchaseOrders.find((row) => row.id === params["id"]);
+    if (!order) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    const body = (await request.json()) as { reason?: string };
+    if (!body.reason?.trim()) {
+      return HttpResponse.json({ title: "Reason required" }, { status: 400 });
+    }
+    const currentEtag = order.etag ?? '"po-v1"';
+    if (request.headers.get("If-Match") !== currentEtag) {
+      return HttpResponse.json({ title: "Precondition Failed" }, { status: 412 });
+    }
+    const currentVersion = Number.parseInt(currentEtag.replace(/\D/g, ""), 10);
+    const version = String(Number.isFinite(currentVersion) ? currentVersion + 1 : 2);
+    order.status = "ClosedShort";
+    order.etag = `"po-v${version}"`;
+    return HttpResponse.json({
+      result: order,
+      version: `po-v${version}`,
+      operationId: crypto.randomUUID(),
+    });
   }),
   http.post("*/api/v1/supplier-invoices", async ({ request }) => {
     const body = (await request.json()) as {
@@ -2759,6 +2998,76 @@ export const us1ScenarioHandlers = [
       invoiceNumber: body.invoiceNumber,
       hasPriceVariance: lines.some((line) => line.hasVariance),
       lines,
+    });
+  }),
+  http.post("*/api/v2/supplier-invoices", async ({ request }) => {
+    const body = (await request.json()) as {
+      supplierId: string;
+      purchaseOrderId: string;
+      invoiceNumber: string;
+      invoiceDate: string;
+      lines: Array<{ productId: string; qty: number; unitPrice: number }>;
+    };
+    const order = state.purchaseOrders.find((item) => item.id === body.purchaseOrderId);
+    if (!order)
+      return HttpResponse.json({ title: "Purchase order not found" }, { status: 404 });
+    const currentEtag = order.etag ?? '"po-v1"';
+    if (request.headers.get("If-Match") !== currentEtag) {
+      return HttpResponse.json({ title: "Precondition Failed" }, { status: 412 });
+    }
+    const lines = body.lines.map((line) => {
+      const orderedUnitCost =
+        order.lines.find((item) => item.productId === line.productId)?.unitCost ?? null;
+      return {
+        productId: line.productId,
+        unitPrice: line.unitPrice,
+        orderedUnitCost,
+        hasVariance: orderedUnitCost !== null && orderedUnitCost !== line.unitPrice,
+      };
+    });
+    const versionNumber = Number.parseInt(currentEtag.replace(/\D/g, ""), 10) + 1;
+    const version = `po-v${String(Number.isFinite(versionNumber) ? versionNumber : 2)}`;
+    order.etag = `"${version}"`;
+    return HttpResponse.json({
+      result: {
+        id: crypto.randomUUID(),
+        invoiceNumber: body.invoiceNumber,
+        hasPriceVariance: lines.some((line) => line.hasVariance),
+        lines,
+      },
+      version,
+      operationId: crypto.randomUUID(),
+    });
+  }),
+  http.post("*/api/v2/goods-receipts/:id/landed-costs", async ({ params, request }) => {
+    const body = (await request.json()) as { totalAmount: number };
+    const receipt = state.goodsReceipts.find((item) => item.id === params["id"]);
+    if (!receipt) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    const first = receipt.lines[0];
+    if (!first)
+      return HttpResponse.json({ title: "Receipt has no lines" }, { status: 400 });
+    const quantity = Number(first["qtyReceived"] ?? 1) || 1;
+    const baseCost = Number(first["unitCost"] ?? 6);
+    const version = "e2e-receipt-v2";
+    return HttpResponse.json({
+      result: {
+        goodsReceiptId: receipt.id,
+        lines: [
+          {
+            goodsReceiptLineId: first["id"],
+            productId:
+              first["productId"] ??
+              state.purchaseOrders
+                .find((order) => order.id === receipt.purchaseOrderId)
+                ?.lines.find((line) => line.id === first["purchaseOrderLineId"])
+                ?.productId,
+            allocatedAmount: body.totalAmount,
+            newUnitCost: Number((baseCost + body.totalAmount / quantity).toFixed(4)),
+          },
+        ],
+      },
+      version,
+      operationId: crypto.randomUUID(),
     });
   }),
   http.post("*/api/v1/goods-receipts/:id/landed-costs", async ({ params, request }) => {
@@ -2819,8 +3128,8 @@ export const us1ScenarioHandlers = [
   ),
   http.get("*/api/v1/reports/sales", () =>
     HttpResponse.json({
-      totalSales: 120,
-      transactions: 1,
+      totalSales: 140,
+      transactions: 2,
       rows: [
         {
           saleId: SALE_ID,
@@ -2831,6 +3140,17 @@ export const us1ScenarioHandlers = [
           discount: 0,
           tax: 20,
           total: 120,
+          status: "Completed",
+        },
+        {
+          saleId: "a8888888-8888-4888-8888-888888888888",
+          occurredAt: new Date().toISOString(),
+          locationId: LOCATION_ID,
+          staffId: USER_ID,
+          subtotal: 10,
+          discount: 0,
+          tax: 0,
+          total: 10,
           status: "Completed",
         },
       ],
@@ -3044,6 +3364,13 @@ export const us1ScenarioHandlers = [
     );
   }),
 
+  http.post("*/__test__/us9/seed-active-staff", () => {
+    const cashier = state.staffUsers.find((user) => user.email === "cashier@kwame.gh");
+    if (!cashier) return HttpResponse.json({ title: "Not found" }, { status: 404 });
+    cashier.status = "Active";
+    cashier.allowedActions = ["deactivate"];
+    return HttpResponse.json({ seeded: true });
+  }),
   http.get("*/api/v1/users", () => HttpResponse.json(state.staffUsers)),
   http.get("*/api/v1/roles", () => HttpResponse.json(state.roles)),
   http.post("*/api/v1/users/invitations", async ({ request }) => {

@@ -34,10 +34,19 @@ function isRegisterAuthActive(deadline: string | null): boolean {
 }
 
 export const Route = createFileRoute("/_authenticated/registers/")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    tab:
+      search["tab"] === "manage" ||
+      search["tab"] === "shift" ||
+      search["tab"] === "pin"
+        ? search["tab"]
+        : "overview",
+  }),
   component: RegistersPage,
 });
 
 function RegistersPage() {
+  const { tab } = Route.useSearch();
   const queryClient = useQueryClient();
   const { session } = useSession();
   const canSell = session?.permissions.includes("Sell") === true;
@@ -138,7 +147,7 @@ function RegistersPage() {
         <ProblemSummary problem={toProblem(openShiftsLoadError)} />
       ) : null}
 
-      <Tabs defaultValue="overview">
+      <Tabs defaultValue={tab}>
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="manage">Manage tills</TabsTrigger>

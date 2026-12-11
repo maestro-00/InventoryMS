@@ -6,7 +6,7 @@ import { SelectField, TextField } from "../../../shared/ui/forms/form-field";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
 import { PRODUCT_STEP } from "../../onboarding/completion";
 import { useMarkOnboardingStep } from "../../onboarding/mark-onboarding-step";
-import { fetchCategories } from "../categories/api/categories-api";
+import { useCategories, useCategoryMutations } from "../categories/api/category-queries";
 import { flattenCategories } from "../categories/category-tree";
 import { useSession } from "../../../shared/auth/session-context";
 import { hasPermission } from "../../../shared/auth/access-policy";
@@ -55,7 +55,8 @@ export function ProductForm({
   initialProduct?: ProductRecord;
   etag?: string;
 }) {
-  const categories = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
+  const categories = useCategories();
+  const categoryMutations = useCategoryMutations();
   const taxTreatments = useQuery({
     queryKey: ["tax-treatments"],
     queryFn: fetchTaxTreatments,
@@ -68,6 +69,8 @@ export function ProductForm({
   const [sellingPrice, setSellingPrice] = useState(initialProduct?.sellingPrice ?? "");
   const [costPrice, setCostPrice] = useState(initialProduct?.costPrice ?? "");
   const [categoryId, setCategoryId] = useState(initialProduct?.categoryId ?? "");
+  const [showCategoryCreator, setShowCategoryCreator] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
   const [taxTreatmentCode, setTaxTreatmentCode] = useState(
     initialProduct?.taxTreatmentCode ?? "",
   );
@@ -402,14 +405,68 @@ export function ProductForm({
               }}
             />
           ) : null}
-          <SelectField
-            label="Category"
-            options={categoryOptions}
-            value={categoryId}
-            onChange={(event) => {
-              setCategoryId(event.target.value);
-            }}
-          />
+          <div className="flex flex-col gap-2">
+            <SelectField
+              label="Category"
+              options={categoryOptions}
+              value={categoryId}
+              onChange={(event) => {
+                setCategoryId(event.target.value);
+              }}
+            />
+            {!showCategoryCreator ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="self-start"
+                onClick={() => setShowCategoryCreator(true)}
+              >
+                Add category
+              </Button>
+            ) : (
+              <div className="flex flex-col gap-2 rounded-md border p-3">
+                <TextField
+                  label="New category name"
+                  required
+                  value={newCategoryName}
+                  onChange={(event) => setNewCategoryName(event.target.value)}
+                />
+                {categoryMutations.create.isError ? (
+                  <ProblemSummary problem={toProblem(categoryMutations.create.error)} />
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    disabled={categoryMutations.create.isPending || newCategoryName.trim().length < 2}
+                    onClick={() => {
+                      categoryMutations.create.mutate(
+                        { name: newCategoryName.trim(), parentId: null },
+                        {
+                          onSuccess: (created) => {
+                            setCategoryId(created.id);
+                            setNewCategoryName("");
+                            setShowCategoryCreator(false);
+                          },
+                        },
+                      );
+                    }}
+                  >
+                    Save category
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setShowCategoryCreator(false);
+                      setNewCategoryName("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
           <SelectField
             label="Tax treatment"
             options={taxOptions}

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSessionFormDraft } from "../../../shared/forms/use-session-form-draft";
 import { useSession } from "../../../shared/auth/session-context";
 import { hasPermission } from "../../../shared/auth/access-policy";
@@ -89,6 +89,44 @@ export function AdjustmentForm() {
     queryFn: () => fetchStock({ locationId, productId, pageSize: 200 }),
     enabled: Boolean(locationId && productId),
   });
+  const saveDraft = (values: Record<string, unknown>) =>
+    draft.save({
+      ...values,
+      ...(typeof draft.values?.baseVersion === "string"
+        ? { baseVersion: draft.values.baseVersion }
+        : stockVersion.data
+          ? { baseVersion: stockVersion.data }
+          : {}),
+    });
+
+  useEffect(() => {
+    if (
+      !productId ||
+      !stockVersion.data ||
+      typeof draft.values?.baseVersion === "string"
+    )
+      return;
+    draft.save({
+      locationId,
+      productId,
+      quantity,
+      direction,
+      reason: reasonCode,
+      note,
+      baseVersion: stockVersion.data,
+    });
+  }, [
+    draft,
+    draft.save,
+    draft.values?.baseVersion,
+    direction,
+    locationId,
+    note,
+    productId,
+    quantity,
+    reasonCode,
+    stockVersion.data,
+  ]);
 
   const submit = useMutation({
     mutationFn: () => {
@@ -148,16 +186,15 @@ export function AdjustmentForm() {
   const nextStock =
     currentStock +
     (direction === "Increase" ? Number(quantity || 0) : -Number(quantity || 0));
-  const saveDraft = () =>
-    draft.save({
-      locationId,
-      productId,
-      quantity,
-      direction,
-      reason: reasonCode,
-      note,
-    });
-
+  const savedBaseVersion = draft.values?.baseVersion;
+  const staleValues =
+    draft.staleValues ??
+    (draft.values &&
+    typeof savedBaseVersion === "string" &&
+    stockVersion.data &&
+    savedBaseVersion !== stockVersion.data
+      ? draft.values
+      : null);
   return (
     <section className="flex flex-col gap-3" aria-label="Stock adjustment">
       <SelectField
@@ -201,7 +238,7 @@ export function AdjustmentForm() {
         value={quantity}
         onChange={(event) => {
           setQuantity(event.target.value);
-          draft.save({
+          saveDraft({
             locationId,
             productId,
             quantity: event.target.value,
@@ -222,7 +259,7 @@ export function AdjustmentForm() {
         onChange={(event) => {
           const next = event.target.value as "Increase" | "Decrease";
           setDirection(next);
-          draft.save({
+          saveDraft({
             locationId,
             productId,
             quantity,
@@ -242,7 +279,7 @@ export function AdjustmentForm() {
         }))}
         onChange={(event) => {
           setReasonCode(event.target.value);
-          draft.save({
+          saveDraft({
             locationId,
             productId,
             quantity,
@@ -257,7 +294,7 @@ export function AdjustmentForm() {
         value={note}
         onChange={(event) => {
           setNote(event.target.value);
-          draft.save({
+          saveDraft({
             locationId,
             productId,
             quantity,
@@ -273,7 +310,7 @@ export function AdjustmentForm() {
           validates the final stock.
         </p>
       ) : null}
-      {draft.staleValues ? (
+      {staleValues ? (
         <div role="alert" className="flex flex-wrap items-center gap-2">
           <span>
             This saved adjustment uses an earlier stock version. Review the values
@@ -283,7 +320,7 @@ export function AdjustmentForm() {
             type="button"
             variant="outline"
             onClick={() => {
-              const values = draft.staleValues ?? {};
+              const values = staleValues;
               if (typeof values.productId === "string") setProductId(values.productId);
               if (typeof values.quantity === "string") setQuantity(values.quantity);
               if (values.direction === "Increase" || values.direction === "Decrease")
@@ -316,7 +353,20 @@ export function AdjustmentForm() {
       >
         Submit adjustment
       </Button>
-      <Button type="button" variant="outline" onClick={saveDraft}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() =>
+          saveDraft({
+            locationId,
+            productId,
+            quantity,
+            direction,
+            reason: reasonCode,
+            note,
+          })
+        }
+      >
         Save adjustment form for later
       </Button>
       {pendingId ? <p role="status">Adjustment pending approval.</p> : null}

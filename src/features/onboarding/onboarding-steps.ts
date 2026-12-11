@@ -40,8 +40,15 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     key: "register",
     label: "Create a register",
     description: "A register is the till a cashier sells from.",
-    to: "/registers",
+    to: "/registers?tab=manage",
     requiredPermission: "Sell",
+  },
+  {
+    key: "registerPin",
+    label: "Set your register PIN",
+    description: "Create a private numeric PIN to unlock the till before selling.",
+    to: "/staff",
+    requiredPermission: "ManageUsers",
   },
   {
     key: "firstSale",

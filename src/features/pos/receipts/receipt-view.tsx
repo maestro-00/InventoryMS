@@ -20,6 +20,9 @@ export function ReceiptView({
   const receipt = useQuery({
     queryKey: ["receipt", sale.id],
     queryFn: () => fetchReceipt(sale.id),
+    // Once a sale is recorded, always try loading its receipt so a network-state
+    // transition cannot leave the completed sale stuck in a paused loading state.
+    networkMode: "always",
   });
 
   const completedNotice = (

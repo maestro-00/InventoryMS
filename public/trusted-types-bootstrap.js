@@ -4,6 +4,20 @@
  * error boundary renders. Load this classic script before the module bundle.
  */
 (function bootstrapTrustedTypes() {
+  const fontStylesheet = document.querySelector(
+    'link[rel="stylesheet"][media="print"][data-async-fonts]',
+  );
+  if (fontStylesheet instanceof HTMLLinkElement) {
+    const applyFontStylesheet = () => {
+      fontStylesheet.media = "all";
+    };
+    if (document.readyState === "complete") {
+      applyFontStylesheet();
+    } else {
+      window.addEventListener("load", applyFontStylesheet, { once: true });
+    }
+  }
+
   if (typeof window === "undefined" || !window.trustedTypes?.createPolicy) {
     return;
   }

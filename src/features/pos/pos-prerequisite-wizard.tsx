@@ -33,7 +33,7 @@ export function PosPrerequisiteWizard({
       description: ONBOARDING_STEPS.find(
         (step: { key: string }) => step.key === "firstSale",
       )?.description,
-      to: "/registers",
+      to: "/registers?tab=shift",
       done: hasOpenShift,
     },
   ] as const;

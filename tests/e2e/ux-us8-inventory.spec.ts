@@ -2,12 +2,25 @@ import { expect, test, type Page } from "@playwright/test";
 import { navigateApp } from "./helpers/navigate";
 import { selectFieldOption } from "./helpers/select-field";
 
-async function signIn(page: Page) {
-  await page.goto("/login");
-  await page.getByLabel(/email/i).fill("owner@kwame.gh");
-  await page.getByLabel(/password/i).fill("correct-horse-battery");
+async function signIn(page: Page, destination = "/dashboard") {
+  const pathname = new URL(page.url()).pathname;
+  if (pathname !== "/login") {
+    if (pathname.startsWith("/inventory/")) {
+      await expect(page).toHaveURL((url) => url.pathname === "/login", {
+        timeout: 15_000,
+      });
+    } else {
+      await page.goto("/login");
+    }
+  }
+  const email = page.getByLabel(/email/i);
+  await expect(email).toBeVisible({ timeout: 15_000 });
+  await email.fill("owner@kwame.gh");
+  await page.getByLabel(/password/i).fill("correct-horse-battery", { timeout: 15_000 });
   await page.getByRole("button", { name: /^sign in$/i }).click();
-  await expect(page).toHaveURL(/dashboard/);
+  await expect(page).toHaveURL((url) => url.pathname === destination, {
+    timeout: 15_000,
+  });
 }
 
 async function seedInventoryData(page: Page) {
@@ -20,10 +33,24 @@ async function seedInventoryData(page: Page) {
 
 async function openInventoryTask(page: Page, label: RegExp) {
   await navigateApp(page, "Inventory");
-  await page.getByRole("link", { name: label }).click();
+  const task = page.locator("main").getByRole("link", { name: label });
+  await expect(task).toBeVisible();
+  await task.click({ force: true });
 }
 
 test("@critical a saved count reopens after a browser reload", async ({ page }) => {
+  const moduleLoadFailures: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("module script failed")) {
+      moduleLoadFailures.push(message.text());
+    }
+  });
+  page.on("requestfailed", (request) => {
+    const errorText = request.failure()?.errorText ?? "failed";
+    if (/\.js(?:\?|$)/i.test(request.url()) && !/cancel|abort/i.test(errorText)) {
+      moduleLoadFailures.push(`${request.url()}: ${errorText}`);
+    }
+  });
   await signIn(page);
   await seedInventoryData(page);
   await openInventoryTask(page, /Counts Count stock/);
@@ -43,16 +70,19 @@ test("@critical a saved count reopens after a browser reload", async ({ page }) 
   await expect(
     page.getByRole("heading", { name: "Stock count", exact: true }),
   ).toBeVisible();
+  const savedCountPath = new URL(page.url()).pathname;
+  await page.waitForLoadState("networkidle");
   await page.reload();
-  await signIn(page);
-  await openInventoryTask(page, /Counts Count stock/);
-  await selectFieldOption(page, /^location/i, { label: "Main Shop" });
-  await page.getByRole("link", { name: /reopen full count/i }).click();
+  await signIn(page, savedCountPath);
 
+  await expect(
+    page.getByRole("heading", { name: "Stock count", exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: /submit count/i })).toBeVisible();
   await expect(page.getByText(/full count · open/i)).toBeVisible();
   await expect(page.getByLabel(/counted quantity for sugar 1kg/i)).toHaveValue("0");
   await expect(page.getByLabel(/counted quantity for rice 5kg/i)).toHaveValue("12");
+  expect(moduleLoadFailures).toEqual([]);
   await page.getByRole("button", { name: /submit count/i }).click();
   await expect(page.getByLabel(/reviewer reason/i)).toBeVisible();
 });
@@ -67,8 +97,10 @@ test("@critical opening stock draft restores after reload without submitting", a
   await selectFieldOption(page, /^product/i, { label: "Sugar 1kg" });
   await page.getByLabel(/opening quantity/i).fill("17");
   await page.reload();
-  await signIn(page);
-  await navigateApp(page, "Opening stock");
+  await signIn(page, "/inventory/opening-stock");
+  await expect(
+    page.getByRole("heading", { name: "Opening stock", exact: true }),
+  ).toBeVisible();
   await selectFieldOption(page, /^location/i, { label: "Main Shop" });
 
   await expect(page.getByLabel(/opening quantity/i)).toHaveValue("17");
@@ -87,9 +119,9 @@ test("@critical adjustment draft restores after reload without submitting", asyn
   await selectFieldOption(page, /^product/i, { label: "Sugar 1kg" });
   await page.getByLabel(/^quantity/i).fill("-2");
   await selectFieldOption(page, /^reason/i, { label: "Damage" });
+  const adjustmentPath = new URL(page.url()).pathname;
   await page.reload();
-  await signIn(page);
-  await openInventoryTask(page, /Adjustments Correct stock/);
+  await signIn(page, adjustmentPath);
   await selectFieldOption(page, /^location/i, { label: "Main Shop" });
 
   await expect(page.getByLabel(/^quantity/i)).toHaveValue("-2");
@@ -106,7 +138,8 @@ test("location form draft restores after reload and clears after save", async ({
   await page.getByLabel(/location name/i).fill("Recovery Store");
   await page.getByLabel(/^address$/i).fill("Accra North");
   await page.reload();
-  await signIn(page);
+  await expect(page).toHaveURL(/\/login/);
+  await signIn(page, "/locations");
   await navigateApp(page, "Locations");
   await expect(page.getByLabel(/location name/i)).toHaveValue("Recovery Store");
   await expect(page.getByLabel(/^address$/i)).toHaveValue("Accra North");
@@ -186,7 +219,9 @@ test("batch, movement, alert, and reorder tasks load from the inventory task hub
   await signIn(page);
   await seedInventoryData(page);
   await openInventoryTask(page, /Batches and expiry/);
-  await expect(page.getByRole("heading", { name: "Batches" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Batches", exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: /BATCH-1 expires/ })).toBeVisible();
   await openInventoryTask(page, /Movements Review stock activity/);
   await expect(page.getByRole("heading", { name: "Stock movements" })).toBeVisible();

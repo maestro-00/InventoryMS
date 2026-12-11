@@ -46,7 +46,7 @@ function BreadcrumbLink({ className, children, ...props }: ComponentProps<"a">) 
       )}
       {...props}
     >
-      {children ?? <span className="sr-only">Breadcrumb link</span>}
+      {children || <span className="sr-only">Breadcrumb link</span>}
     </a>
   );
 }

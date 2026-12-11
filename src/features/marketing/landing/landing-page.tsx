@@ -22,6 +22,7 @@ export function LandingPage() {
         backgroundImage="/images/marketing/landing-hero.webp"
         imagePosition="center 48%"
         imageClassName="scale-[1.02]"
+        imageFetchPriority="high"
         overlayClassName="bg-gradient-to-r from-navy/96 via-navy/88 to-navy/70"
         className="px-4 py-10 sm:py-16 md:px-16 md:py-24"
       >

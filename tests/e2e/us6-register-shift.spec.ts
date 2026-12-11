@@ -6,7 +6,7 @@ async function signIn(page: Page) {
   await page.getByLabel(/email/i).fill("owner@kwame.gh");
   await page.getByLabel(/password/i).fill("correct-horse-battery");
   await page.getByRole("button", { name: /^sign in$/i }).click();
-  await expect(page).toHaveURL(/dashboard/);
+  await expect(page).toHaveURL((url) => url.pathname === "/dashboard");
 }
 
 test("@critical register shift open, cash movement, close, and Z-report", async ({
@@ -20,7 +20,7 @@ test("@critical register shift open, cash movement, close, and Z-report", async 
   await page.getByRole("button", { name: /save location/i }).click();
   await expect(page.getByRole("button", { name: /select main shop/i })).toBeVisible();
 
-  await navigateApp(page, "Tills");
+  await navigateApp(page, "Tills and shifts");
   await expect(page.getByRole("heading", { name: /tills and shifts/i })).toBeVisible();
 
   await page.getByRole("tab", { name: /manage tills/i }).click();
@@ -39,7 +39,5 @@ test("@critical register shift open, cash movement, close, and Z-report", async 
     timeout: 15_000,
   });
   await expect(page.getByRole("form", { name: /close shift/i })).toBeVisible();
-  await expect(
-    page.getByRole("article", { name: /z report/i }).or(page.getByText(/z report/i)),
-  ).toBeVisible();
+  await expect(page.getByRole("article", { name: "Z report" })).toBeVisible();
 });

@@ -10,6 +10,7 @@ export function MarketingAtmosphere({
   backgroundImage,
   imagePosition = "center",
   imageClassName,
+  imageFetchPriority = "auto",
   overlayClassName,
 }: {
   children: ReactNode;
@@ -18,6 +19,7 @@ export function MarketingAtmosphere({
   backgroundImage?: string;
   imagePosition?: string;
   imageClassName?: string;
+  imageFetchPriority?: "high" | "low" | "auto";
   overlayClassName?: string;
 }) {
   return (
@@ -38,6 +40,7 @@ export function MarketingAtmosphere({
               "pointer-events-none absolute inset-0 size-full object-cover",
               imageClassName,
             )}
+            fetchPriority={imageFetchPriority}
             style={{ objectPosition: imagePosition }}
           />
           <div

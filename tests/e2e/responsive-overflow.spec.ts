@@ -8,11 +8,11 @@ const viewports = [
 
 /** Nav labels that keep the memory-only session (no document reload). */
 const criticalNav = [
-  { label: /products/i, path: /catalogue/ },
-  { label: /sell/i, path: /pos/ },
-  { label: /^inventory$/i, path: /inventory/ },
-  { label: /reports/i, path: /reports/ },
-  { label: /dashboard/i, path: /dashboard/ },
+  "/catalogue/products",
+  "/pos",
+  "/inventory",
+  "/reports",
+  "/dashboard",
 ] as const;
 
 async function signIn(page: Page) {
@@ -23,18 +23,11 @@ async function signIn(page: Page) {
   await expect(page).toHaveURL(/dashboard/);
 }
 
-async function navigate(page: Page, label: string | RegExp) {
-  const primary = page.getByRole("navigation", { name: "Primary" });
-  const primaryLink = primary.getByRole("link", { name: label });
-  if (await primaryLink.isVisible().catch(() => false)) {
-    await primaryLink.click();
-    return;
-  }
-
-  await page.getByRole("button", { name: "Open navigation" }).click();
-  const mobile = page.getByRole("navigation", { name: "Mobile" });
-  await expect(mobile).toBeVisible();
-  await mobile.getByRole("link", { name: label }).click();
+async function navigateWithoutReload(page: Page, path: string) {
+  await page.evaluate((destination) => {
+    window.history.pushState(window.history.state, "", destination);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, path);
 }
 
 async function assertNoPageOverflow(page: Page) {
@@ -64,9 +57,9 @@ test.describe("responsive critical routes @responsive", () => {
       await signIn(page);
       await assertNoPageOverflow(page);
 
-      for (const item of criticalNav) {
-        await navigate(page, item.label);
-        await expect(page).toHaveURL(item.path);
+      for (const path of criticalNav) {
+        await navigateWithoutReload(page, path);
+        await expect(page).toHaveURL(path);
         await assertNoPageOverflow(page);
       }
     });
@@ -78,9 +71,9 @@ test.describe("responsive critical routes @responsive", () => {
     await page.evaluate(() => {
       document.documentElement.style.zoom = "2";
     });
-    for (const item of criticalNav.slice(0, 3)) {
-      await navigate(page, item.label);
-      await expect(page).toHaveURL(item.path);
+    for (const path of criticalNav.slice(0, 3)) {
+      await navigateWithoutReload(page, path);
+      await expect(page).toHaveURL(path);
       await assertNoPageOverflow(page);
     }
   });

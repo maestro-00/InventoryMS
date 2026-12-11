@@ -8,7 +8,9 @@ async function signInOwner(page: Page) {
   await page.getByLabel(/email/i).fill("owner@kwame.gh");
   await page.getByLabel(/password/i).fill("correct-horse-battery");
   await page.getByRole("button", { name: /^sign in$/i }).click();
-  await expect(page).toHaveURL(/dashboard/);
+  await expect(page).toHaveURL((url) => url.pathname === "/dashboard", {
+    timeout: 15_000,
+  });
 }
 
 test("@critical owner finds Transfers from Inventory and browser Back returns to the parent", async ({
@@ -17,8 +19,12 @@ test("@critical owner finds Transfers from Inventory and browser Back returns to
   await signInOwner(page);
   await navigateApp(page, "Inventory");
   await expect(page.getByRole("heading", { name: "Inventory" })).toBeVisible();
-  await page.getByRole("link", { name: /Transfers/ }).click();
-  await expect(page.getByRole("heading", { name: "Transfers" })).toBeVisible();
+  const transfers = page.locator("main").getByRole("link", { name: /Transfers/ });
+  await expect(transfers).toBeVisible();
+  await transfers.click();
+  await expect(
+    page.getByRole("heading", { name: "Transfers", exact: true }),
+  ).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Inventory" })).toBeVisible();
 });
@@ -47,7 +53,15 @@ test("@critical owner reaches the required destinations at responsive widths", a
     ]) {
       if (destination === "Transfers") {
         await navigateApp(page, "Inventory");
-        await page.getByRole("link", { name: /Transfers/ }).click();
+        const transfers = page.locator("main").getByRole("link", { name: /Transfers/ });
+        await expect(transfers).toBeVisible();
+        await Promise.all([
+          page.waitForURL((url) => url.pathname === "/inventory/transfers", {
+            timeout: 15_000,
+            waitUntil: "commit",
+          }),
+          transfers.click(),
+        ]);
       } else {
         await navigateApp(page, destination);
       }

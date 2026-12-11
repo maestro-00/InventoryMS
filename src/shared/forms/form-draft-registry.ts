@@ -35,6 +35,7 @@ export const FORM_DRAFT_ALLOWLISTS = {
     "direction",
     "reason",
     "note",
+    "baseVersion",
   ],
   internalUse: [
     "productId",

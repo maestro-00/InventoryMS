@@ -17,9 +17,26 @@ import { Button } from "../../../shared/ui/button";
 import { Checkbox } from "../../../shared/ui/checkbox";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
 import { formatUtcDateTime } from "../../../shared/utils/date-time";
+import { useSession } from "../../../shared/auth/session-context";
+import { billingPaymentIntentStorageKey } from "../../../shared/auth/billing-recovery-storage";
 
 function amount(value: number | null, currency: string): string {
   return value === null ? "Unavailable" : `${String(value)} ${currency}`;
+}
+
+function checkoutUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      (url.hostname === "paystack.com" || url.hostname.endsWith(".paystack.com"))
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function expiryStore(deadline: number) {
@@ -59,6 +76,7 @@ export function ChangeQuote({
 }) {
   const acknowledgementId = useId();
   const [acknowledged, setAcknowledged] = useState(false);
+  const { session } = useSession();
   const key = useRef(crypto.randomUUID());
   const client = useQueryClient();
   const schedule = useMutation({
@@ -79,13 +97,25 @@ export function ChangeQuote({
   });
   const status = usePaymentIntentStatus(payment.data?.intentId ?? null);
   useEffect(() => {
-    if (status.data?.status === "succeeded")
+    const outcome = status.data?.status;
+    if (outcome === "succeeded")
       void client.invalidateQueries({
         predicate: (q) => q.queryKey[4] === "billing-subscription",
       });
-  }, [client, status.data?.status]);
+    const intentId = payment.data?.intentId;
+    if (!session || !intentId) return;
+    const key = billingPaymentIntentStorageKey(session);
+    if (["succeeded", "failed", "cancelled", "superseded"].includes(outcome ?? "")) {
+      if (sessionStorage.getItem(key) === intentId) sessionStorage.removeItem(key);
+    } else {
+      sessionStorage.setItem(key, intentId);
+    }
+  }, [client, payment.data?.intentId, session, status.data?.status]);
 
   const problem = toProblem(schedule.error ?? payment.error ?? status.error);
+  const authorizationUrl = status.data?.authorizationUrl ?? payment.data?.authorizationUrl;
+  const safeCheckout = checkoutUrl(authorizationUrl);
+  const invalidCheckout = Boolean(authorizationUrl && !safeCheckout);
   const expiresAt = preview.expiresAt ? Date.parse(preview.expiresAt) : Number.NaN;
   const expiry = useMemo(() => expiryStore(expiresAt), [expiresAt]);
   const expired = useSyncExternalStore(
@@ -201,7 +231,30 @@ export function ChangeQuote({
       {payment.data ? (
         <p role="status">
           Payment {status.data?.status ?? payment.data.status}.{" "}
-          {payment.data.approvalMessage} The plan changes only after confirmed payment.
+          {status.data?.approvalMessage ?? payment.data.approvalMessage ?? ""}{" "}
+          {safeCheckout ? (
+            <>Continue to the secure provider checkout below to authorize payment. </>
+          ) : ["pending", "awaiting_approval"].includes(
+              status.data?.status ?? payment.data.status,
+            ) ? (
+            <>The provider is processing the payment. Do not start another payment; this page will update when its status is confirmed. </>
+          ) : null}
+          {status.data?.status === "succeeded" || payment.data.status === "succeeded"
+            ? "The plan change will be applied after confirmation."
+            : "The plan changes only after confirmed payment."}
+        </p>
+      ) : null}
+      {safeCheckout && payment.data ? (
+        <Button asChild>
+          <a href={safeCheckout} referrerPolicy="no-referrer">
+            Continue to secure checkout
+          </a>
+        </Button>
+      ) : null}
+      {invalidCheckout ? (
+        <p role="alert">
+          The payment provider returned an invalid checkout address. Do not retry this
+          payment; contact support and provide the payment status reference.
         </p>
       ) : null}
       {schedule.isSuccess ? (

@@ -18,6 +18,20 @@ async function submitNamedButton(page: Page, name: RegExp) {
   });
 }
 
+test("dashboard sales chart renders without duplicate React keys", async ({ page }) => {
+  const duplicateKeyErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("same key")) {
+      duplicateKeyErrors.push(message.text());
+    }
+  });
+  await signIn(page);
+  await expect(
+    page.getByRole("img", { name: "Sales trend bar chart", exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
+  expect(duplicateKeyErrors).toEqual([]);
+});
+
 test("@critical dashboard links through filtered sales report, export, schedule, and notifications", async ({
   page,
 }) => {

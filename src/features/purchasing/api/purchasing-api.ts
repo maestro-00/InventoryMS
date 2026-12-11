@@ -31,6 +31,33 @@ export const PO_STATUSES = [
 
 export type PurchaseOrderStatus = (typeof PO_STATUSES)[number];
 
+// ASP.NET serializes these enums as integers unless string-enum serialization is
+// enabled. Accept both wire formats and normalize numeric values at the boundary.
+const API_PO_STATUSES = [
+  "Draft",
+  "AwaitingApproval",
+  "Sent",
+  "PartiallyReceived",
+  "FullyReceived",
+  "Closed",
+  "Cancelled",
+] as const;
+const API_PO_ORIGINS = ["Manual", "ReorderSuggestion", "LowStockAlert"] as const;
+
+const purchaseOrderStatusSchema = z.union([
+  z.string(),
+  z.number().int().min(0).max(API_PO_STATUSES.length - 1),
+]).transform((value) =>
+  typeof value === "number" ? API_PO_STATUSES[value] : value,
+);
+
+const purchaseOrderOriginSchema = z.union([
+  z.string(),
+  z.number().int().min(0).max(API_PO_ORIGINS.length - 1),
+]).transform((value) =>
+  typeof value === "number" ? API_PO_ORIGINS[value] : value,
+);
+
 export const supplierSchema = z.object({
   id: uuidSchema,
   name: z.string(),
@@ -69,8 +96,8 @@ const purchaseOrderBaseSchema = z.object({
   id: uuidSchema,
   supplierId: uuidSchema,
   deliverToLocationId: uuidSchema,
-  status: z.string(),
-  origin: z.string(),
+  status: purchaseOrderStatusSchema,
+  origin: purchaseOrderOriginSchema,
   originReferenceId: uuidSchema.nullish(),
   requiredBy: z.string().nullish(),
   notes: z.string().nullish(),
@@ -116,8 +143,8 @@ const detailedOrderSchema = z
     supplierName: z.string(),
     deliverToLocationId: uuidSchema,
     locationName: z.string(),
-    status: z.string(),
-    origin: z.string(),
+    status: purchaseOrderStatusSchema,
+    origin: purchaseOrderOriginSchema,
     originReferenceId: uuidSchema.nullish(),
     requiredBy: z.string().nullish(),
     notes: z.string().nullish(),
@@ -651,7 +678,7 @@ export async function recordGoodsReceipt(input: {
       receiptNumber: z.string(),
       purchaseOrderId: uuidSchema,
       locationId: uuidSchema,
-      purchaseOrderStatus: z.string(),
+      purchaseOrderStatus: purchaseOrderStatusSchema,
       lines: z.array(z.record(z.string(), z.unknown())).default([]),
     })
     .parse(await response.json());
@@ -762,7 +789,7 @@ const receiptWriteResultSchema = z.object({
   receiptNumber: z.string(),
   purchaseOrderId: uuidSchema,
   locationId: uuidSchema,
-  purchaseOrderStatus: z.string(),
+  purchaseOrderStatus: purchaseOrderStatusSchema,
   lines: z.array(z.record(z.string(), z.unknown())).default([]),
 });
 

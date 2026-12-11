@@ -7,7 +7,7 @@ async function signInOwner(page: Page) {
   await page.getByLabel(/email/i).fill("owner@kwame.gh");
   await page.getByLabel(/password/i).fill("correct-horse-battery");
   await page.getByRole("button", { name: /^sign in$/i }).click();
-  await expect(page).toHaveURL(/dashboard/);
+  await expect(page).toHaveURL((url) => url.pathname === "/dashboard");
 }
 
 async function seedReadyPos(page: Page) {
@@ -28,6 +28,10 @@ async function seedReadyPos(page: Page) {
   await page.getByRole("button", { name: /create register/i }).click();
   await page.getByLabel(/opening float/i).fill("100.00");
   await page.getByRole("button", { name: /open shift/i }).click();
+  const registerPin = page.getByLabel(/register pin/i);
+  await expect(registerPin).toBeVisible();
+  await registerPin.fill("1234", { force: true });
+  await page.getByRole("button", { name: /unlock till/i }).click({ force: true });
   await expect(page.getByRole("combobox", { name: /search products/i })).toBeVisible();
 }
 
@@ -49,6 +53,9 @@ test("@critical POS puts prerequisites and the normal cash path before mixed ten
 }) => {
   await signInOwner(page);
   await navigateApp(page, "Sell");
+  await expect(page.getByRole("heading", { name: "Sell", exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
   const prerequisites = page.getByRole("heading", { name: "Before you can sell" });
   const cash = page.getByLabel(/cash received/i);
   await expect(prerequisites.or(cash)).toBeVisible();

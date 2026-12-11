@@ -101,7 +101,12 @@ describe("goods receipt form", () => {
     await user.type(screen.getByLabelText(/expiry/i), "2027-01-01");
     await user.click(screen.getByRole("button", { name: /record receipt/i }));
     await vi.waitFor(() => {
-      expect(onReceived).toHaveBeenCalledWith("dddddddd-dddd-4ddd-8ddd-dddddddddddd");
+      expect(onReceived).toHaveBeenCalledWith(
+        "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "PartiallyReceived",
+        "order-2",
+        expect.any(Array),
+      );
     });
   });
 
@@ -201,7 +206,12 @@ describe("goods receipt form", () => {
     await user.click(screen.getByRole("button", { name: /record receipt/i }));
 
     await vi.waitFor(() => {
-      expect(onReceived).toHaveBeenCalledWith("dddddddd-dddd-4ddd-8ddd-dddddddddddd");
+      expect(onReceived).toHaveBeenCalledWith(
+        "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "PartiallyReceived",
+        "order-2",
+        expect.any(Array),
+      );
     });
   });
 

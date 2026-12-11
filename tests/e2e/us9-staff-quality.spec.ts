@@ -44,21 +44,35 @@ test("staff invite and PIN controls are keyboard reachable", async ({ page }) =>
   await navigate(page, "Staff");
   await page.getByLabel(/invite email/i).focus();
   await expect(page.getByLabel(/invite email/i)).toBeFocused();
-  await page.getByLabel(/new pin/i).focus();
-  await expect(page.getByLabel(/new pin/i)).toBeFocused();
+  const pinForm = page.getByRole("form", { name: "Register PIN" });
+  const newPin = pinForm.getByLabel("New PIN");
+  await newPin.focus();
+  await expect(newPin).toBeFocused();
 });
 
 test("deactivate requires confirmation", async ({ page }) => {
   await signIn(page);
-  await navigate(page, "Staff");
-  let asked = false;
-  page.once("dialog", (dialog) => {
-    asked = true;
-    void dialog.dismiss();
+  const seeded = await page.evaluate(async () => {
+    const response = await fetch("/__test__/us9/seed-active-staff", { method: "POST" });
+    return response.status;
   });
-  await page.getByRole("button", { name: /deactivate/i }).click();
-  expect(asked).toBe(true);
-  await expect(
-    page.getByRole("heading", { name: /staff administration/i }),
-  ).toBeVisible();
+  expect(seeded).toBe(200);
+  await navigate(page, "Staff");
+  const cashier = page.getByRole("listitem").filter({ hasText: "cashier@kwame.gh" });
+  await expect(cashier).toContainText(/active/i);
+  await cashier.getByRole("button", { name: /^deactivate$/i }).click();
+
+  let confirmation = page.getByRole("alertdialog", {
+    name: /deactivate cashier@kwame\.gh/i,
+  });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole("button", { name: /cancel/i }).click();
+  await expect(cashier).toContainText(/active/i);
+
+  await cashier.getByRole("button", { name: /^deactivate$/i }).click();
+  confirmation = page.getByRole("alertdialog", {
+    name: /deactivate cashier@kwame\.gh/i,
+  });
+  await confirmation.getByRole("button", { name: /^deactivate user$/i }).click();
+  await expect(cashier).toContainText(/deactivated/i);
 });

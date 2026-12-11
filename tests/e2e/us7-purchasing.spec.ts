@@ -46,13 +46,13 @@ test("@critical replenishment through receipt, close-short, invoice variance, an
   await expect(orders.getByRole("combobox", { name: /^supplier$/i })).toContainText(
     /tema wholesale/i,
   );
-  await expect(orders.getByRole("combobox", { name: /^product$/i })).toContainText(
-    /sugar 1kg/i,
-  );
+  await expect(
+    orders.getByRole("combobox", { name: /^product line 1$/i }),
+  ).toContainText(/sugar 1kg/i);
   await orders.getByLabel(/ordered qty/i).fill("20");
   await orders.getByLabel(/unit cost/i).fill("6.00");
   const createDraft = orders.getByRole("button", {
-    name: /^create one draft order$/i,
+    name: /^create draft purchase order$/i,
   });
   await expect(createDraft).toBeVisible();
   await createDraft.evaluate((el: HTMLButtonElement) => {
@@ -78,7 +78,9 @@ test("@critical replenishment through receipt, close-short, invoice variance, an
   await receipt.getByLabel(/batch number/i).fill("BATCH-1");
   await receipt.getByLabel(/expiry date/i).fill("2027-01-01");
   await receipt.getByRole("button", { name: /record receipt/i }).click();
-  await expect(page.getByText(/partiallyreceived/i)).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: /review quantities that will remain unreceived/i }),
+  ).toContainText(/Sugar 1kg: 9/);
 
   await page
     .getByLabel(/close-short reason/i)
@@ -102,5 +104,5 @@ test("@critical replenishment through receipt, close-short, invoice variance, an
   const landed = page.getByRole("form", { name: /landed costs/i });
   await landed.getByLabel(/total amount/i).fill("50");
   await landed.getByRole("button", { name: /^allocate$/i }).click();
-  await expect(page.getByText(/new true cost on first line/i)).toBeVisible();
+  await expect(page.getByText(/new true cost 11 \(allocated 50\)/i)).toBeVisible();
 });

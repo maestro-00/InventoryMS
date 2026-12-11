@@ -116,14 +116,16 @@ export function PlanComparison() {
                 aria-current={isCurrent ? "true" : undefined}
                 className={cn(
                   "flex flex-col rounded-lg border p-5 sm:p-6",
-                  isCurrent ? "border-primary bg-secondary" : "border-border bg-card",
+                  isCurrent
+                    ? "border-primary bg-card text-card-foreground ring-1 ring-primary/20"
+                    : "border-border bg-card text-card-foreground",
                 )}
               >
                 <div className="mb-4 flex items-center justify-between gap-2">
                   <h2
                     className={cn(
                       "text-base font-semibold",
-                      isCurrent ? "text-secondary-foreground" : "text-foreground",
+                      isCurrent ? "text-card-foreground" : "text-foreground",
                     )}
                   >
                     {plan.name}

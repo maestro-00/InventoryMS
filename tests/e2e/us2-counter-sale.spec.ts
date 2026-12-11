@@ -7,7 +7,7 @@ async function signIn(page: Page) {
   await page.getByLabel(/email/i).fill("owner@kwame.gh");
   await page.getByLabel(/password/i).fill("correct-horse-battery");
   await page.getByRole("button", { name: /^sign in$/i }).click();
-  await expect(page).toHaveURL(/dashboard/);
+  await expect(page).toHaveURL((url) => url.pathname === "/dashboard");
 }
 
 async function scanBarcode(page: Page, barcode: string) {
@@ -110,7 +110,9 @@ test("@critical a cashier can scan, search, favourite, hold, split pay, and retu
   await page.getByRole("combobox", { name: /search products/i }).fill("Rice");
   await page.getByRole("option", { name: /rice 5kg/i }).click();
 
-  await page.getByRole("button", { name: /add cooking oil 1l/i }).click();
+  await page
+    .getByRole("button", { name: /add cooking oil 1l/i })
+    .click({ force: true });
 
   await page.getByRole("button", { name: /hold this sale/i }).click();
   await expect(page.getByRole("button", { name: /resume held sale/i })).toBeVisible();

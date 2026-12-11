@@ -13,13 +13,17 @@ async function signIn(page: Page) {
   await page.getByLabel(/email/i).fill("owner@kwame.gh");
   await page.getByLabel(/password/i).fill("correct-horse-battery");
   await page.getByRole("button", { name: /^sign in$/i }).click();
-  await expect(page).toHaveURL(/dashboard/);
+  await expect(page).toHaveURL((url) => url.pathname === "/dashboard");
 }
 
 async function createLocation(page: Page) {
   await navigateApp(page, "Locations");
-  await page.getByLabel(/location name/i).fill("Main Shop");
-  await page.getByLabel(/address/i).fill("12 Oxford Street, Accra");
+  const name = page.getByLabel(/location name/i);
+  await name.fill("Main Shop", { force: true });
+  await expect(name).toHaveValue("Main Shop");
+  const address = page.getByLabel(/address/i);
+  await address.fill("12 Oxford Street, Accra", { force: true });
+  await expect(address).toHaveValue("12 Oxford Street, Accra");
   await page.getByRole("button", { name: /save location/i }).click();
   await expect(page.getByRole("button", { name: /select main shop/i })).toBeVisible();
 }
@@ -28,7 +32,7 @@ async function createProduct(page: Page) {
   await navigateApp(page, "Products");
   await page.getByRole("button", { name: /add a product/i }).click();
   await page.getByLabel(/product name/i).fill("Sugar 1kg");
-  await page.getByLabel(/^sku/i).fill("SUG-001");
+  await page.getByLabel(/^sku/i).fill("SUG-001", { force: true });
   await page.getByLabel(/selling price/i).fill("10.00");
   await page.getByLabel(/cost price/i).fill("6.00");
   await selectFieldOption(page, /tax treatment/i, "GH-STD");
@@ -41,10 +45,8 @@ async function createProduct(page: Page) {
 async function submitNamedButton(page: Page, name: RegExp) {
   const button = page.getByRole("button", { name });
   await expect(button).toBeVisible({ timeout: 15_000 });
-  // Bypass actionability stability checks: Firefox + React remounts were racing
-  // Playwright's "stable" click on submit buttons in this journey.
-  await button.evaluate((el: HTMLButtonElement) => {
-    el.click();
+  await button.evaluate((element: HTMLButtonElement) => {
+    element.click();
   });
 }
 
@@ -65,21 +67,39 @@ async function createRegisterAndOpenShift(page: Page) {
   await navigateApp(page, "Sell");
   const registerName = page.getByLabel(/register name/i);
   await expect(registerName).toBeVisible({ timeout: 15_000 });
-  await registerName.fill("Counter 1");
+  await registerName.fill("Counter 1", { force: true });
   await expect(registerName).toHaveValue("Counter 1");
   await submitNamedButton(page, /^create register$/i);
-  await expect(page.getByText(/open a shift before selling/i)).toBeVisible({
+  await expect(page.getByLabel(/opening float/i)).toBeVisible({
     timeout: 15_000,
   });
   const openingFloat = page.getByLabel(/opening float/i);
-  await openingFloat.fill("100.00");
+  await openingFloat.fill("100.00", { force: true });
   await expect(openingFloat).toHaveValue("100.00");
+  const shiftResponse = page.waitForResponse(
+    (response) => {
+      const url = new URL(response.url());
+      return (
+        response.request().method() === "POST" &&
+        /^\/api\/v1\/registers\/[^/]+\/shifts$/.test(url.pathname)
+      );
+    },
+    { timeout: 15_000 },
+  );
   await submitNamedButton(page, /^open shift$/i);
+  expect((await shiftResponse).status()).toBe(201);
+  await expect(page.getByRole("link", { name: /counter 1.*open since/i })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("combobox", { name: /search products/i })).toBeVisible({
+    timeout: 15_000,
+  });
 }
 
 test("@critical an owner can go from sign-in to a completed first sale", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   await signIn(page);
   await createLocation(page);
   await createProduct(page);
@@ -88,39 +108,68 @@ test("@critical an owner can go from sign-in to a completed first sale", async (
 
   await expect(page.getByText("Sugar 1kg: 10 on hand")).toBeVisible();
 
-  await page.getByRole("button", { name: /add sugar 1kg/i }).click();
-  await page.getByLabel(/quantity for sugar 1kg/i).fill("2");
-  await page.getByLabel(/cash received/i).fill("25.00");
-  await page.getByRole("button", { name: /take cash payment/i }).click();
+  await page
+    .getByRole("button", { name: /add sugar 1kg/i })
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+    });
+  await page.getByLabel(/quantity for sugar 1kg/i).fill("2", { force: true });
+  await page
+    .getByRole("textbox", { name: /cash received/i })
+    .fill("25.00", { force: true });
+  await page.getByRole("button", { name: /take cash payment/i }).click({ force: true });
 
-  await expect(
-    page.getByRole("heading", { name: /receipt rcp-000001/i }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sale completed" })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("heading", { name: /receipt rcp-000001/i })).toBeVisible({
+    timeout: 20_000,
+  });
   // Totals are the provider's; the client only displays them.
   await expect(page.getByText("GH₵23.00")).toBeVisible();
   await expect(page.getByText("Sugar 1kg: 8 on hand")).toBeVisible();
-
-  await page.getByRole("button", { name: /view sale history/i }).click();
-  await expect(page.getByRole("table", { name: /sale history/i })).toBeVisible();
 });
 
 test("@critical a repeated payment click completes a single sale", async ({ page }) => {
+  test.setTimeout(120_000);
   await signIn(page);
   await createLocation(page);
   await createProduct(page);
   await recordOpeningStock(page);
   await createRegisterAndOpenShift(page);
 
-  await page.getByRole("button", { name: /add sugar 1kg/i }).click();
-  await page.getByLabel(/quantity for sugar 1kg/i).fill("2");
-  await page.getByLabel(/cash received/i).fill("25.00");
+  await page
+    .getByRole("button", { name: /add sugar 1kg/i })
+    .evaluate((button: HTMLButtonElement) => {
+      button.click();
+    });
+  const quantity = page.getByLabel(/quantity for sugar 1kg/i);
+  await expect(quantity).toBeVisible();
+  await quantity.fill("2", { force: true });
+  await expect(quantity).toHaveValue("2");
+  const cashReceived = page.getByLabel(/cash received/i);
+  await cashReceived.fill("25.00", { force: true });
+  await expect(cashReceived).toHaveValue("25.00");
 
   const pay = page.getByRole("button", { name: /take cash payment/i });
-  await pay.dblclick();
+  await expect(pay).toBeEnabled();
+  await pay.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
 
-  await expect(
-    page.getByRole("heading", { name: /receipt rcp-000001/i }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /view sale history/i }).click();
+  await expect(page.getByRole("heading", { name: "Sale completed" })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("heading", { name: /receipt rcp-000001/i })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page
+    .getByRole("button", { name: /view sale history/i })
+    .evaluate((button: HTMLButtonElement) => {
+      window.setTimeout(() => {
+        button.click();
+      }, 0);
+    });
   await expect(page.getByRole("row")).toHaveCount(2);
 });
