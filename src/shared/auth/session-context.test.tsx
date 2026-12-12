@@ -5,10 +5,11 @@ import { SessionManager } from "./session-manager";
 import { SessionProvider, useSession } from "./session-context";
 
 function SessionLabel() {
-  const { session, accessToken } = useSession();
+  const { session, accessToken, recoveryNotice } = useSession();
   return (
     <p>
       {session?.userId ?? "anonymous"} {accessToken ?? "none"}
+      {recoveryNotice ? <span>{recoveryNotice}</span> : null}
     </p>
   );
 }
@@ -46,5 +47,19 @@ describe("session context", () => {
   it("throws when useSession is used outside the provider", () => {
     render(<SessionGuard />);
     expect(screen.getByText(/SessionProvider/)).toBeInTheDocument();
+  });
+
+  it("explains the restoring state", () => {
+    const manager = new SessionManager({ origin: "http://localhost:5088" });
+    render(
+      <SessionProvider manager={manager}>
+        <SessionLabel />
+      </SessionProvider>,
+    );
+    expect(
+      screen.getByText(
+        "Your sign-in has ended. Sign in again; offline sale records remain on this device.",
+      ),
+    ).toBeInTheDocument();
   });
 });

@@ -55,6 +55,39 @@ describe("online sale request", () => {
     expect(parsed.lines[0]?.qty).toBe("2");
   });
 
+  it("submits the selected variant id without changing the product or cart sale identity", async () => {
+    let received:
+      | {
+          clientSaleId: string;
+          lines: Array<{ productId: string; variantId: string | null }>;
+        }
+      | undefined;
+    server.use(
+      http.post("*/api/v1/sales", async ({ request: incoming }) => {
+        received = (await incoming.json()) as typeof received;
+        return HttpResponse.json(us1.completedSale, { status: 201 });
+      }),
+    );
+    const variantId = "55555555-5555-4555-8555-555555555551";
+
+    await completeSale({
+      ...request,
+      lines: [{ productId: us1.PRODUCT_ID, variantId, qty: "2" }],
+    });
+
+    expect(received?.clientSaleId).toBe(us1.CLIENT_SALE_ID);
+    expect(received?.lines).toEqual([
+      {
+        productId: us1.PRODUCT_ID,
+        variantId,
+        qty: 2,
+        lineDiscount: 0,
+        note: null,
+        discountAuthorizedBy: null,
+      },
+    ]);
+  });
+
   it("surfaces an RFC 7807 problem when the server rejects the sale", async () => {
     server.use(
       http.post("*/api/v1/sales", () =>
@@ -152,11 +185,11 @@ describe("sale history queries", () => {
       status: "Completed",
     });
 
-    expect(query.get("page")).toBe("1");
-    expect(Number(query.get("pageSize"))).toBeLessThanOrEqual(200);
-    expect(query.get("locationId")).toBe(us1.LOCATION_ID);
-    expect(query.get("registerId")).toBe(us1.REGISTER_ID);
-    expect(query.get("status")).toBe("Completed");
+    expect(query.get("Page")).toBe("1");
+    expect(Number(query.get("PageSize"))).toBeLessThanOrEqual(200);
+    expect(query.get("LocationId")).toBe(us1.LOCATION_ID);
+    expect(query.get("RegisterId")).toBe(us1.REGISTER_ID);
+    expect(query.get("Status")).toBe("Completed");
     expect(history.items[0]?.grandTotal).toBe("23");
   });
 

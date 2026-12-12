@@ -2,7 +2,9 @@
 module.exports = {
   ci: {
     collect: {
-      staticDistDir: "./dist",
+      startServerCommand: "pnpm preview --host 127.0.0.1 --port 4173 --strictPort",
+      startServerReadyPattern: "http://127.0.0.1:4173/",
+      url: ["http://127.0.0.1:4173/"],
       numberOfRuns: 3,
       settings: {
         // POS surfaces need camera permission policy; Lighthouse still audits the SPA shell.

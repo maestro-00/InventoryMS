@@ -8,11 +8,11 @@ export function SalesTrendChart({
   return (
     <div className="h-64 w-full" role="img" aria-label="Sales trend bar chart">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={points}>
+        <BarChart data={points} id="sales-trend-chart">
           <XAxis dataKey="label" />
           <YAxis />
           <Tooltip />
-          <Bar dataKey="value" fill="currentColor" />
+          <Bar dataKey="value" fill="currentColor" id="sales-trend-bars" />
         </BarChart>
       </ResponsiveContainer>
     </div>

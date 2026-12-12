@@ -16,59 +16,67 @@ import {
 } from "../shared/marketing-ui";
 
 export function LandingPage() {
+  // index.html owns the first-screen hero and keeps its already-painted LCP node
+  // alive while the SPA mounts. It is the real hero on `/`, not a disposable loader.
+  const hasStaticHero = document.getElementById("boot-brand") !== null;
+
   return (
-    <MarketingShell>
-      <MarketingAtmosphere
-        backgroundImage="/images/marketing/landing-hero.webp"
-        imagePosition="center 48%"
-        imageClassName="scale-[1.02]"
-        overlayClassName="bg-gradient-to-r from-navy/96 via-navy/88 to-navy/70"
-        className="px-4 py-10 sm:py-16 md:px-16 md:py-24"
-      >
-        <section className="mx-auto flex max-w-6xl flex-col items-stretch gap-10 md:flex-row md:items-center md:gap-16">
-          <div className="flex-1">
-            <div className="marketing-animate-in mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-navy-light/80 bg-navy-light/60 px-3 py-1.5 backdrop-blur-sm sm:mb-6">
-              <span
-                className="size-1.5 shrink-0 animate-pulse rounded-full bg-success"
-                aria-hidden
-              />
-              <span className="text-xs leading-snug text-navy-foreground/80">
-                14-day Professional trial · No credit card required
-              </span>
-            </div>
-            <MarketingDisplayHeading className="mb-4 text-4xl text-navy-foreground sm:mb-6 sm:text-5xl md:text-6xl lg:text-7xl">
-              Inventory, POS,
-              <br />
-              <span className="text-primary">and reports</span>
-              <br />
-              for Ghana retailers.
-            </MarketingDisplayHeading>
-            <p className="marketing-animate-in marketing-delay-2 mb-8 max-w-lg text-base leading-relaxed text-navy-foreground/70 sm:mb-10 sm:text-lg">
-              Real-time stock, counter sales, and reporting across every location,
-              including offline POS when connectivity is unreliable.
-            </p>
-            <div className="marketing-animate-in marketing-delay-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-              <Button
-                asChild
-                className="w-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 sm:w-auto"
-              >
-                <Link to="/register">Start free trial</Link>
-              </Button>
-              <Link
-                to="/features"
-                className="group inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-md border border-navy-light/60 bg-navy-light/30 px-4 text-sm font-medium text-navy-foreground backdrop-blur-sm transition-colors hover:bg-navy-light/50 sm:w-auto sm:justify-start"
-              >
-                See features
-                <Sparkles
-                  className="size-4 transition-transform group-hover:scale-110"
+    <MarketingShell hideNav={hasStaticHero}>
+      {!hasStaticHero ? (
+        <MarketingAtmosphere
+          backgroundImage="/images/marketing/landing-hero-1280.webp"
+          backgroundImageSrcSet="/images/marketing/landing-hero-768.webp 768w, /images/marketing/landing-hero-1280.webp 1280w"
+          imagePosition="center 48%"
+          imageClassName="scale-[1.02]"
+          imageFetchPriority="high"
+          overlayClassName="bg-gradient-to-r from-navy/96 via-navy/88 to-navy/70"
+          className="px-4 py-10 sm:py-16 md:px-16 md:py-24"
+        >
+          <section className="mx-auto flex max-w-6xl flex-col items-stretch gap-10 md:flex-row md:items-center md:gap-16">
+            <div className="flex-1">
+              <div className="marketing-animate-in mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-navy-light/80 bg-navy-light/60 px-3 py-1.5 backdrop-blur-sm sm:mb-6">
+                <span
+                  className="size-1.5 shrink-0 animate-pulse rounded-full bg-success"
                   aria-hidden
                 />
-              </Link>
+                <span className="text-xs leading-snug text-navy-foreground/80">
+                  14-day Professional trial · No credit card required
+                </span>
+              </div>
+              <MarketingDisplayHeading className="mb-4 text-4xl text-navy-foreground sm:mb-6 sm:text-5xl md:text-6xl lg:text-7xl">
+                Inventory, POS,
+                <br />
+                <span className="text-primary">and reports</span>
+                <br />
+                for Ghana retailers.
+              </MarketingDisplayHeading>
+              <p className="marketing-animate-in marketing-delay-2 mb-8 max-w-lg text-base leading-relaxed text-navy-foreground/70 sm:mb-10 sm:text-lg">
+                Real-time stock, counter sales, and reporting across every location,
+                including offline POS when connectivity is unreliable.
+              </p>
+              <div className="marketing-animate-in marketing-delay-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+                <Button
+                  asChild
+                  className="w-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 sm:w-auto"
+                >
+                  <Link to="/register">Start free trial</Link>
+                </Button>
+                <Link
+                  to="/features"
+                  className="group inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-md border border-navy-light/60 bg-navy-light/30 px-4 text-sm font-medium text-navy-foreground backdrop-blur-sm transition-colors hover:bg-navy-light/50 sm:w-auto sm:justify-start"
+                >
+                  See features
+                  <Sparkles
+                    className="size-4 transition-transform group-hover:scale-110"
+                    aria-hidden
+                  />
+                </Link>
+              </div>
             </div>
-          </div>
-          <DashboardPreview />
-        </section>
-      </MarketingAtmosphere>
+            <DashboardPreview />
+          </section>
+        </MarketingAtmosphere>
+      ) : null}
 
       <MarketingAtmosphere className="border-t border-navy-light/50 px-4 py-8 md:px-16">
         <p className="mb-6 text-center text-xs uppercase tracking-[0.2em] text-navy-foreground/50">

@@ -30,6 +30,7 @@ import { useMarkOnboardingStep } from "../onboarding/mark-onboarding-step";
 import {
   fetchRegisters,
   openShiftsQueryKey,
+  type RegisterRecord,
   type ShiftRecord,
 } from "../registers/registers/api/registers-api";
 import { RegisterForm } from "../registers/registers/register-form";
@@ -61,7 +62,11 @@ import {
 } from "./cart/cart-store";
 import { PaymentPanel } from "./checkout/payment-panel";
 import { paymentDifference, previewSale } from "./cart/sale-preview";
-import { checkSaleStock, StockValidationError } from "./checkout/stock-validation";
+import {
+  checkSaleStock,
+  stockIssueKey,
+  StockValidationError,
+} from "./checkout/stock-validation";
 import {
   completeEligibleOfflineSale,
   type OfflineCompletionResult,
@@ -180,7 +185,10 @@ export function PosWorkspace({
   const onShiftOpened = useCallback(
     (opened: ShiftRecord) => {
       setShift(opened);
-      void queryClient.invalidateQueries({ queryKey: openShiftsQueryKey });
+      queryClient.setQueryData<ShiftRecord[]>(openShiftsQueryKey, (current = []) => [
+        ...current.filter((item) => item.id !== opened.id),
+        opened,
+      ]);
     },
     [queryClient],
   );
@@ -221,7 +229,14 @@ export function PosWorkspace({
       ]);
       throw new StockValidationError();
     }
-    setStockIssues(new Map(issues.map((issue) => [issue.productId, issue.message])));
+    setStockIssues(
+      new Map(
+        issues.map((issue) => [
+          stockIssueKey(issue.productId, issue.variantId),
+          issue.message,
+        ]),
+      ),
+    );
     if (issues.length > 0) {
       setClientErrors(issues.map((issue) => issue.message));
       throw new StockValidationError();
@@ -308,7 +323,12 @@ export function PosWorkspace({
   const stockByProduct = useMemo(() => {
     const map = new Map<string, string>();
     for (const level of stock.data?.items ?? []) {
-      if (level.variantId != null) continue;
+      map.set(
+        `${level.productId}:${level.variantId ?? "base"}`,
+        new Decimal(map.get(`${level.productId}:${level.variantId ?? "base"}`) ?? "0")
+          .plus(level.qtyOnHand)
+          .toString(),
+      );
       map.set(
         level.productId,
         new Decimal(map.get(level.productId) ?? "0").plus(level.qtyOnHand).toString(),
@@ -319,21 +339,46 @@ export function PosWorkspace({
 
   const addProduct = useCallback((product: CartProduct) => {
     setCart((current) => cartReducer(current, scanProduct(product)));
-    setClientErrors([]);
-    setStockIssues(new Map());
-    setUnknownBarcode(null);
+    setClientErrors((current) => (current.length ? [] : current));
+    setStockIssues((current) => (current.size ? new Map() : current));
+    setUnknownBarcode((current) => (current === null ? current : null));
   }, []);
 
   const onBarcode = useCallback(
     async (barcode: string) => {
       try {
-        const product = await fetchProductByBarcode(barcode);
+        const listResultIsRecent = Date.now() - products.dataUpdatedAt < 30_000;
+        const listedProduct = listResultIsRecent
+          ? products.data?.items.find(
+              (item) =>
+                item.barcode === barcode ||
+                item.variants.some((variant) => variant.barcode === barcode),
+            )
+          : undefined;
+        const product = listedProduct ?? (await fetchProductByBarcode(barcode));
+        const variant = product.variants.find((item) => item.barcode === barcode);
+        const productName = variant
+          ? `${product.name} · ${
+              Object.entries(variant.attributeValues)
+                .map(([name, value]) => `${name}: ${value}`)
+                .join(" · ") ||
+              variant.sku ||
+              "Variant"
+            }`
+          : product.name;
+        const resolvedBarcode = variant?.barcode ?? product.barcode;
         addProduct({
           productId: product.id,
-          productName: product.name,
-          ...(product.barcode ? { barcode: product.barcode } : {}),
+          ...(variant
+            ? {
+                variantId: variant.id,
+                variantLabel: productName.slice(product.name.length + 3),
+              }
+            : {}),
+          productName,
+          ...(resolvedBarcode ? { barcode: resolvedBarcode } : {}),
           allowFractional: product.allowFractional,
-          catalogUnitPrice: product.sellingPrice,
+          catalogUnitPrice: variant?.sellingPrice ?? product.sellingPrice,
           ...(product.taxTreatmentCode
             ? { taxTreatmentCode: product.taxTreatmentCode }
             : {}),
@@ -347,7 +392,13 @@ export function PosWorkspace({
         throw error;
       }
     },
-    [addProduct],
+    [addProduct, products.data, products.dataUpdatedAt],
+  );
+  const handleBarcodeScan = useCallback(
+    (barcode: string) => {
+      void onBarcode(barcode);
+    },
+    [onBarcode],
   );
 
   // Use isLoading (pending+fetching), not isPending alone: disabled or idle
@@ -422,7 +473,7 @@ export function PosWorkspace({
     <div className="flex flex-col gap-6 lg:flex-row">
       <div className="flex flex-1 flex-col gap-4">
         <h1 className="text-2xl font-semibold">Sell</h1>
-        <HardwareScanner onScan={(barcode) => void onBarcode(barcode)} />
+        <HardwareScanner onScan={handleBarcodeScan} />
 
         {panel === "receipt" && sale ? (
           <>
@@ -467,7 +518,7 @@ export function PosWorkspace({
 
         {panel === "history" ? (
           <section className="flex flex-col gap-3">
-            <SaleHistory locationId={locationId} />
+            <SaleHistory filters={{ locationId }} />
             <Button
               type="button"
               variant="outline"
@@ -492,7 +543,14 @@ export function PosWorkspace({
               />
               <RegisterForm
                 locationId={locationId}
-                onCreated={() => {
+                onCreated={(created) => {
+                  queryClient.setQueryData<RegisterRecord[]>(
+                    ["registers", "all"],
+                    (current = []) => [
+                      ...current.filter((register) => register.id !== created.id),
+                      created,
+                    ],
+                  );
                   void registers.refetch();
                 }}
               />
@@ -567,7 +625,7 @@ export function PosWorkspace({
                     <ProblemSummary problem={toProblem(hold.error)} />
                   ) : null}
 
-                  <CameraScanner onScan={(barcode) => void onBarcode(barcode)} />
+                  <CameraScanner onScan={handleBarcodeScan} />
                   {isOnline ? (
                     <ProductSearch onAdd={addProduct} />
                   ) : (
@@ -593,7 +651,10 @@ export function PosWorkspace({
 
                   <ul className="flex min-h-32 flex-col gap-3">
                     {cart.lines.map((line, index) => (
-                      <li key={line.productId} className="rounded-md border p-3">
+                      <li
+                        key={`${line.productId}:${line.variantId ?? "base"}`}
+                        className="rounded-md border p-3"
+                      >
                         <div className="mb-3 flex items-center justify-between gap-3">
                           <div className="min-w-0">
                             <h3 className="font-medium">{line.productName}</h3>
@@ -609,7 +670,10 @@ export function PosWorkspace({
                               setClientErrors([]);
                               setStockIssues(new Map());
                               setCart((current) =>
-                                cartReducer(current, removeLine(line.productId)),
+                                cartReducer(
+                                  current,
+                                  removeLine(line.productId, line.variantId),
+                                ),
                               );
                             }}
                           >
@@ -633,7 +697,9 @@ export function PosWorkspace({
                                   message.startsWith(`${line.productName}:`) &&
                                   !message.toLowerCase().includes("discount"),
                               ) ??
-                              stockIssues.get(line.productId)
+                              stockIssues.get(
+                                `${line.productId}:${line.variantId ?? "base"}`,
+                              )
                             }
                             onChange={(event) => {
                               const value = event.target.value;
@@ -643,7 +709,7 @@ export function PosWorkspace({
                               setCart((current) =>
                                 cartReducer(
                                   current,
-                                  setQuantity(line.productId, value),
+                                  setQuantity(line.productId, value, line.variantId),
                                 ),
                               );
                             }}
@@ -677,7 +743,11 @@ export function PosWorkspace({
                               setCart((current) =>
                                 cartReducer(
                                   current,
-                                  setDiscountPercent(line.productId, value),
+                                  setDiscountPercent(
+                                    line.productId,
+                                    value,
+                                    line.variantId,
+                                  ),
                                 ),
                               );
                             }}
@@ -689,7 +759,10 @@ export function PosWorkspace({
                             onChange={(event) => {
                               const value = event.target.value;
                               setCart((current) =>
-                                cartReducer(current, setNote(line.productId, value)),
+                                cartReducer(
+                                  current,
+                                  setNote(line.productId, value, line.variantId),
+                                ),
                               );
                             }}
                           />
@@ -843,6 +916,7 @@ export function PosWorkspace({
                   <HeldSalesPanel
                     products={products.data?.items ?? []}
                     stockByProduct={stockByProduct}
+                    hasCurrentCart={cart.lines.length > 0}
                     onRecall={(heldSale) => {
                       setCart((current) => ({
                         ...current,
@@ -853,6 +927,7 @@ export function PosWorkspace({
                           const recalled = {
                             heldLineId: line.id,
                             productId: line.productId,
+                            ...(line.variantId ? { variantId: line.variantId } : {}),
                             productName: line.productName,
                             allowFractional: true,
                             catalogUnitPrice: line.unitPrice,

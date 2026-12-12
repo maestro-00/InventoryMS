@@ -1,157 +1,189 @@
-import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
-  createSubscriptionQuote,
-  useBillingSubscription,
   useBillingPlans,
+  useBillingSubscription,
+  usePlanChangePreview,
 } from "../api/billing-queries";
 import { Button } from "../../../shared/ui/button";
 import { SelectField } from "../../../shared/ui/forms/form-field";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
 import { ChangeQuote } from "./change-quote";
 import {
-  buildPlanFeatureBullets,
   isContactSalesPlan,
+  salesContactHref,
+  sortPlansByRank,
 } from "../plans/plan-presentation";
-import { formatGhanaMoney } from "../../../shared/money/decimal";
 
-export function ChangePlanForm() {
-  const [planId, setPlanId] = useState("");
-  const [cycle, setCycle] = useState("");
-  const [purpose, setPurpose] = useState("Downgrade");
+type Selection = { targetPlanId: string; billingCycle: "Monthly" | "Annual" };
+
+export function ChangePlanForm({
+  initialPlanId = "",
+  initialBillingCycle = "Monthly",
+}: {
+  initialPlanId?: string;
+  initialBillingCycle?: "Monthly" | "Annual";
+} = {}) {
+  const [selection, setSelection] = useState<Selection>(() => ({
+    targetPlanId: initialPlanId,
+    billingCycle: initialBillingCycle,
+  }));
+  const idempotencyRef = useRef<{ selection: Selection; key: string } | null>(null);
   const subscription = useBillingSubscription();
   const plans = useBillingPlans();
-  const selectedCycle = cycle || subscription.data?.billingCycle || "Monthly";
-  const choices = (plans.data ?? []).filter((plan) => !isContactSalesPlan(plan));
-  const selected = choices.find((plan) => plan.id === planId);
-  const current = plans.data?.find(
-    (plan) =>
-      plan.name === subscription.data?.plan || plan.tier === subscription.data?.plan,
+  const review = usePlanChangePreview();
+  const choices = sortPlansByRank(plans.data ?? []);
+  const current = choices.find((plan) =>
+    [plan.name, plan.tier, plan.id].includes(subscription.data?.plan ?? ""),
   );
-  const added =
-    selected && current
-      ? Object.fromEntries(
-          Object.entries(selected.features ?? {}).filter(
-            ([feature, enabled]) => enabled && !current.features?.[feature],
-          ),
-        )
-      : {};
-  const addedFeatures =
-    selected && Object.keys(added).length > 0
-      ? buildPlanFeatureBullets({
-          id: selected.id,
-          name: selected.name,
-          tier: selected.tier,
-          features: added,
-        })
-      : [];
-  const price =
-    selectedCycle === "Annual" ? selected?.annualPrice : selected?.monthlyPrice;
-  const quote = useMutation({ mutationFn: createSubscriptionQuote });
-  const problem = toProblem(subscription.error ?? plans.error ?? quote.error);
-  function preview(next: string) {
-    setPurpose(next);
-    quote.mutate({ targetPlanId: planId, billingCycle: selectedCycle, purpose: next });
+  const problem = toProblem(subscription.error ?? plans.error ?? review.error);
+
+  function updateSelection(next: Selection) {
+    setSelection(next);
+    idempotencyRef.current = null;
+    review.reset();
   }
-  if (plans.isPending || subscription.isPending)
+
+  function submitReview() {
+    if (!selection.targetPlanId) return;
+    if (
+      !idempotencyRef.current ||
+      idempotencyRef.current.selection.targetPlanId !== selection.targetPlanId ||
+      idempotencyRef.current.selection.billingCycle !== selection.billingCycle
+    ) {
+      idempotencyRef.current = {
+        selection: { ...selection },
+        key: crypto.randomUUID(),
+      };
+    }
+    review.mutate({ input: selection, idempotencyKey: idempotencyRef.current.key });
+  }
+
+  if (plans.isPending || subscription.isPending) {
     return (
       <section aria-label="Change plan">
-        <h2>Change plan</h2>
+        <h2>Review a plan change</h2>
         <p role="status">Loading current billing and published plans…</p>
       </section>
     );
+  }
+
   return (
-    <section aria-label="Change plan" className="flex flex-col gap-3">
-      <h2>Change plan</h2>
-      <p>
-        Preview price and timing before confirming. Upgrades require confirmed payment;
-        downgrades and cycle changes begin at period end.
-      </p>
+    <section
+      aria-label="Change plan"
+      className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5"
+    >
+      <div>
+        <h2 className="text-lg font-semibold">Review a plan change</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Choose a published plan and billing cycle. The server will show whether the
+          selection can be paid, scheduled, or needs a different action.
+        </p>
+      </div>
+      {current ? (
+        <p className="text-sm">
+          Current plan: <strong>{current.name}</strong> ·{" "}
+          {subscription.data?.billingCycle}
+        </p>
+      ) : null}
+      {subscription.data &&
+      ["PastDue", "ReadOnly"].includes(subscription.data.status) ? (
+        <p role="status" className="rounded-md bg-amber-50 p-3 text-sm">
+          Recover billing before changing plans.{" "}
+          <a href="#billing-recovery" className="underline">
+            Go to billing recovery
+          </a>
+          .
+        </p>
+      ) : null}
       {problem ? <ProblemSummary problem={problem} /> : null}
-      <SelectField
-        label="Target plan"
-        value={planId}
-        disabled={quote.isPending}
-        options={[
-          { value: "", label: "Choose a plan" },
-          ...choices.map((plan) => ({ value: plan.id, label: plan.name })),
-        ]}
-        onChange={(event) => {
-          setPlanId(event.target.value);
-          quote.reset();
-        }}
-      />
-      {selected ? (
-        <section aria-label="Selected plan terms" className="flex flex-col gap-2">
-          <h3>{selected.name}</h3>
-          <p>
-            {price == null
-              ? "Request a quote for the exact price."
-              : formatGhanaMoney(String(price), selected.currency ?? "GHS")}{" "}
-            · {selectedCycle}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField
+          label="Target plan"
+          value={selection.targetPlanId}
+          disabled={review.isPending}
+          options={[
+            { value: "", label: "Choose a plan" },
+            ...choices.map((plan) => ({
+              value: plan.id,
+              label: isContactSalesPlan(plan)
+                ? `${plan.name} · contact sales`
+                : plan.name,
+            })),
+          ]}
+          onChange={(event) => {
+            updateSelection({ ...selection, targetPlanId: event.target.value });
+          }}
+        />
+        <label className="flex flex-col gap-2 text-sm font-medium">
+          Billing cycle
+          <select
+            aria-label="Billing cycle"
+            className="min-h-touch rounded-md border bg-background px-3 py-2"
+            value={selection.billingCycle}
+            disabled={review.isPending}
+            onChange={(event) => {
+              updateSelection({
+                ...selection,
+                billingCycle: event.target.value === "Annual" ? "Annual" : "Monthly",
+              });
+            }}
+          >
+            <option value="Monthly">Monthly</option>
+            <option value="Annual">Annual</option>
+          </select>
+        </label>
+      </div>
+      <Button
+        type="button"
+        className="self-start"
+        disabled={!selection.targetPlanId || review.isPending}
+        onClick={submitReview}
+      >
+        {review.isPending ? "Reviewing…" : "Review plan change"}
+      </Button>
+      {review.data?.selectionStatus === "contact_sales" ? (
+        <p role="status">
+          {review.data.contactAction ?? "Contact sales to review a suitable plan."}{" "}
+          <a className="font-medium text-primary underline" href={salesContactHref()}>
+            Contact sales
+          </a>
+          .
+        </p>
+      ) : null}
+      {review.data?.selectionStatus === "blocked" ? (
+        <section
+          role="alert"
+          aria-label="Plan change unavailable"
+          className="rounded-lg border border-amber-700 bg-amber-50 p-4"
+        >
+          <h3 className="font-semibold">This selection is unavailable</h3>
+          <p className="mt-1 text-sm">
+            {review.data.reasonCode === "combined_upgrade_cycle_unsupported"
+              ? "An upgrade and billing-cycle change cannot be combined. Review an upgrade using your current cycle, then review the cycle change separately."
+              : "Refresh billing and choose a currently supported plan change."}
           </p>
-          <ul>
-            {buildPlanFeatureBullets(selected).map((feature) => (
-              <li key={feature}>{feature}</li>
-            ))}
-          </ul>
-          {addedFeatures.length > 0 ? (
-            <section aria-label="Added features">
-              <h4>Added features</h4>
-              <ul>
-                {addedFeatures.map((feature) => (
-                  <li key={feature}>{feature}</li>
-                ))}
-              </ul>
-            </section>
+          {review.data.alternatives?.length ? (
+            <ul className="mt-2 list-disc pl-5 text-sm">
+              {review.data.alternatives.map((alternative) => (
+                <li key={alternative}>{alternative}</li>
+              ))}
+            </ul>
           ) : null}
-          <p>Review tax, proration, and timing in the confirmation quote.</p>
         </section>
       ) : null}
-      <label className="flex items-center gap-2">
-        Billing cycle
-        <select
-          aria-label="Billing cycle"
-          value={selectedCycle}
-          disabled={quote.isPending}
-          onChange={(event) => {
-            setCycle(event.target.value);
-            quote.reset();
+      {review.data?.selectionStatus === "no_change" ? (
+        <p role="status">
+          You already have this plan and billing cycle. No quote or payment is needed.
+        </p>
+      ) : null}
+      {review.data?.selectionStatus === "reviewable" ? (
+        <ChangeQuote
+          key={`${review.data.quoteId ?? "none"}-${review.data.expiresAt ?? "none"}`}
+          preview={review.data}
+          onBack={() => {
+            review.reset();
           }}
-        >
-          <option>Monthly</option>
-          <option>Annual</option>
-        </select>
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          disabled={!selected || quote.isPending}
-          onClick={() => {
-            preview("Upgrade");
-          }}
-        >
-          Preview upgrade
-        </Button>
-        <Button
-          disabled={!selected || quote.isPending}
-          onClick={() => {
-            preview("Downgrade");
-          }}
-        >
-          Preview scheduled change
-        </Button>
-        <Button
-          disabled={!selected || quote.isPending}
-          onClick={() => {
-            preview("CycleSwitch");
-          }}
-        >
-          Preview cycle switch
-        </Button>
-      </div>
-      {quote.isPending ? <p role="status">Loading quote…</p> : null}
-      {quote.data ? (
-        <ChangeQuote key={quote.data.quoteId} quote={quote.data} purpose={purpose} />
+        />
       ) : null}
     </section>
   );

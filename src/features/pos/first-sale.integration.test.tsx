@@ -98,6 +98,7 @@ describe("online first sale", () => {
       screen.getAllByText(/enter the cash received from the customer/i).length,
     ).toBeGreaterThan(0);
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.click(screen.getByRole("button", { name: /add card tender/i }));
     expect(
       screen.queryByText(/enter the cash received from the customer/i),
@@ -186,6 +187,7 @@ describe("online first sale", () => {
     );
     expect(posts).toBe(0);
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.type(screen.getByLabelText(/cash amount/i), "25.00");
     await user.click(screen.getByRole("button", { name: /take split payment/i }));
     expect(
@@ -234,9 +236,17 @@ describe("online first sale", () => {
     await ringUpTwoUnits(user);
     await user.click(screen.getByRole("button", { name: /take cash payment/i }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Payment amount: Enter an amount greater than zero.",
-    );
+    await waitFor(() => {
+      expect(
+        screen
+          .getAllByRole("alert")
+          .some((alert) =>
+            alert.textContent.includes(
+              "Payment amount: Enter an amount greater than zero.",
+            ),
+          ),
+      ).toBe(true);
+    });
     expect(screen.getByLabelText(/cash received/i)).toHaveAttribute(
       "aria-invalid",
       "true",
@@ -638,7 +648,7 @@ describe("counter-sale workspace extensions", () => {
     });
     expect(screen.queryByLabelText(/quantity for sugar 1kg/i)).not.toBeInTheDocument();
 
-    await user.click(await screen.findByRole("button", { name: /recall held sale/i }));
+    await user.click(await screen.findByRole("button", { name: /resume held sale/i }));
     expect(await screen.findByLabelText(/quantity for sugar 1kg/i)).toBeVisible();
 
     await user.click(screen.getByRole("tab", { name: /returns/i }));
@@ -688,7 +698,7 @@ describe("counter-sale workspace extensions", () => {
 
     renderWithRouter(<PosWorkspace />);
     await openTheShift(user);
-    await user.click(await screen.findByRole("button", { name: /recall held sale/i }));
+    await user.click(await screen.findByRole("button", { name: /resume held sale/i }));
     await screen.findByLabelText(/quantity for sugar 1kg/i);
     await user.type(screen.getByLabelText(/cash received/i), "10.00");
     await user.click(screen.getByRole("button", { name: /take cash payment/i }));
@@ -761,7 +771,7 @@ describe("counter-sale workspace extensions", () => {
 
     renderWithRouter(<PosWorkspace />);
     await openTheShift(user);
-    await user.click(await screen.findByRole("button", { name: /recall held sale/i }));
+    await user.click(await screen.findByRole("button", { name: /resume held sale/i }));
     const discount = await screen.findByLabelText(/discount.*sugar 1kg/i);
     await user.clear(discount);
     await user.type(discount, "50");

@@ -19,10 +19,10 @@ export interface PwaContextValue {
 const PwaContext = createContext<PwaContextValue | null>(null);
 
 export function canRegisterServiceWorker(
-  env: { DEV: boolean } = import.meta.env,
+  env: { DEV: boolean; VITE_API_MOCKING?: string } = import.meta.env,
   nav: { serviceWorker?: unknown } = navigator,
 ): boolean {
-  return !env.DEV && "serviceWorker" in nav;
+  return !env.DEV && env.VITE_API_MOCKING !== "true" && "serviceWorker" in nav;
 }
 
 export function registerAppServiceWorker(
@@ -43,11 +43,23 @@ export function PwaProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!canRegisterServiceWorker()) return;
-    const worker = registerAppServiceWorker(Workbox, () => {
-      setWaiting(true);
-    });
-    workerRef.current = worker;
+    const register = () => {
+      workerRef.current = registerAppServiceWorker(Workbox, () => {
+        setWaiting(true);
+      });
+    };
+
+    if (document.readyState === "complete") {
+      const timeoutId = window.setTimeout(register, 0);
+      return () => {
+        window.clearTimeout(timeoutId);
+        workerRef.current = null;
+      };
+    }
+
+    window.addEventListener("load", register, { once: true });
     return () => {
+      window.removeEventListener("load", register);
       workerRef.current = null;
     };
   }, []);

@@ -20,7 +20,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedPosRouteImport } from './routes/_authenticated/pos'
 import { Route as AuthenticatedReturnsRouteImport } from './routes/_authenticated/returns'
-import { Route as AuthenticatedSalesRouteImport } from './routes/_authenticated/sales'
+import { Route as AuthenticatedSalesRouteRouteImport } from './routes/_authenticated/sales/route'
 import { Route as AuthGoogleCallbackRouteImport } from './routes/auth/google-callback'
 import { Route as InviteAcceptRouteImport } from './routes/invite/accept'
 import { Route as AuthenticatedCatalogueCategoriesRouteImport } from './routes/_authenticated/catalogue/categories'
@@ -42,13 +42,25 @@ import { Route as AuthenticatedOfflineReviewRouteImport } from './routes/_authen
 import { Route as AuthenticatedPurchasingIndexRouteImport } from './routes/_authenticated/purchasing/index'
 import { Route as AuthenticatedRegistersIndexRouteImport } from './routes/_authenticated/registers/index'
 import { Route as AuthenticatedReportsIndexRouteImport } from './routes/_authenticated/reports/index'
+import { Route as AuthenticatedSalesIndexRouteImport } from './routes/_authenticated/sales/index'
+import { Route as AuthenticatedSalesSaleIdRouteImport } from './routes/_authenticated/sales/$saleId'
 import { Route as AuthenticatedSettingsBillingRouteImport } from './routes/_authenticated/settings/billing'
 import { Route as AuthenticatedSettingsBusinessRouteImport } from './routes/_authenticated/settings/business'
 import { Route as AuthenticatedSettingsReceiptsRouteImport } from './routes/_authenticated/settings/receipts'
 import { Route as AuthenticatedSettingsSecurityRouteImport } from './routes/_authenticated/settings/security'
 import { Route as AuthenticatedStaffIndexRouteImport } from './routes/_authenticated/staff/index'
 import { Route as AuthenticatedInventoryBatchesIndexRouteImport } from './routes/_authenticated/inventory/batches/index'
+import { Route as AuthenticatedInventoryCountsCountIdRouteImport } from './routes/_authenticated/inventory/counts/$countId'
+import { Route as AuthenticatedInventoryTransfersTransferIdRouteImport } from './routes/_authenticated/inventory/transfers/$transferId'
+import { Route as AuthenticatedPurchasingInvoicesInvoiceIdRouteImport } from './routes/_authenticated/purchasing/invoices/$invoiceId'
+import { Route as AuthenticatedPurchasingOrdersOrderIdRouteImport } from './routes/_authenticated/purchasing/orders/$orderId'
+import { Route as AuthenticatedPurchasingReceiptsReceiptIdRouteImport } from './routes/_authenticated/purchasing/receipts/$receiptId'
 import { Route as AuthenticatedRegistersRegisterIdFavouritesRouteImport } from './routes/_authenticated/registers/$registerId.favourites'
+import { Route as AuthenticatedSettingsBillingIndexRouteImport } from './routes/_authenticated/settings/billing/index'
+import { Route as AuthenticatedSettingsBillingDetailsRouteImport } from './routes/_authenticated/settings/billing/details'
+import { Route as AuthenticatedSettingsBillingInvoicesRouteImport } from './routes/_authenticated/settings/billing/invoices'
+import { Route as AuthenticatedSettingsBillingMethodsRouteImport } from './routes/_authenticated/settings/billing/methods'
+import { Route as AuthenticatedSettingsBillingPlansRouteImport } from './routes/_authenticated/settings/billing/plans'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -104,7 +116,7 @@ const AuthenticatedReturnsRoute = AuthenticatedReturnsRouteImport.update({
   path: '/returns',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedSalesRoute = AuthenticatedSalesRouteImport.update({
+const AuthenticatedSalesRouteRoute = AuthenticatedSalesRouteRouteImport.update({
   id: '/sales',
   path: '/sales',
   getParentRoute: () => AuthenticatedRoute,
@@ -233,6 +245,17 @@ const AuthenticatedReportsIndexRoute =
     path: '/reports/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedSalesIndexRoute = AuthenticatedSalesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedSalesRouteRoute,
+} as any)
+const AuthenticatedSalesSaleIdRoute =
+  AuthenticatedSalesSaleIdRouteImport.update({
+    id: '/$saleId',
+    path: '/$saleId',
+    getParentRoute: () => AuthenticatedSalesRouteRoute,
+  } as any)
 const AuthenticatedSettingsBillingRoute =
   AuthenticatedSettingsBillingRouteImport.update({
     id: '/settings/billing',
@@ -268,11 +291,71 @@ const AuthenticatedInventoryBatchesIndexRoute =
     path: '/inventory/batches/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedInventoryCountsCountIdRoute =
+  AuthenticatedInventoryCountsCountIdRouteImport.update({
+    id: '/$countId',
+    path: '/$countId',
+    getParentRoute: () => AuthenticatedInventoryCountsRoute,
+  } as any)
+const AuthenticatedInventoryTransfersTransferIdRoute =
+  AuthenticatedInventoryTransfersTransferIdRouteImport.update({
+    id: '/$transferId',
+    path: '/$transferId',
+    getParentRoute: () => AuthenticatedInventoryTransfersRoute,
+  } as any)
+const AuthenticatedPurchasingInvoicesInvoiceIdRoute =
+  AuthenticatedPurchasingInvoicesInvoiceIdRouteImport.update({
+    id: '/purchasing/invoices/$invoiceId',
+    path: '/purchasing/invoices/$invoiceId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPurchasingOrdersOrderIdRoute =
+  AuthenticatedPurchasingOrdersOrderIdRouteImport.update({
+    id: '/purchasing/orders/$orderId',
+    path: '/purchasing/orders/$orderId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedPurchasingReceiptsReceiptIdRoute =
+  AuthenticatedPurchasingReceiptsReceiptIdRouteImport.update({
+    id: '/purchasing/receipts/$receiptId',
+    path: '/purchasing/receipts/$receiptId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedRegistersRegisterIdFavouritesRoute =
   AuthenticatedRegistersRegisterIdFavouritesRouteImport.update({
     id: '/registers/$registerId/favourites',
     path: '/registers/$registerId/favourites',
     getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSettingsBillingIndexRoute =
+  AuthenticatedSettingsBillingIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedSettingsBillingRoute,
+  } as any)
+const AuthenticatedSettingsBillingDetailsRoute =
+  AuthenticatedSettingsBillingDetailsRouteImport.update({
+    id: '/details',
+    path: '/details',
+    getParentRoute: () => AuthenticatedSettingsBillingRoute,
+  } as any)
+const AuthenticatedSettingsBillingInvoicesRoute =
+  AuthenticatedSettingsBillingInvoicesRouteImport.update({
+    id: '/invoices',
+    path: '/invoices',
+    getParentRoute: () => AuthenticatedSettingsBillingRoute,
+  } as any)
+const AuthenticatedSettingsBillingMethodsRoute =
+  AuthenticatedSettingsBillingMethodsRouteImport.update({
+    id: '/methods',
+    path: '/methods',
+    getParentRoute: () => AuthenticatedSettingsBillingRoute,
+  } as any)
+const AuthenticatedSettingsBillingPlansRoute =
+  AuthenticatedSettingsBillingPlansRouteImport.update({
+    id: '/plans',
+    path: '/plans',
+    getParentRoute: () => AuthenticatedSettingsBillingRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -282,11 +365,11 @@ export interface FileRoutesByFullPath {
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
   '/register': typeof RegisterRoute
+  '/sales': typeof AuthenticatedSalesRouteRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/pos': typeof AuthenticatedPosRoute
   '/returns': typeof AuthenticatedReturnsRoute
-  '/sales': typeof AuthenticatedSalesRoute
   '/auth/google-callback': typeof AuthGoogleCallbackRoute
   '/invite/accept': typeof InviteAcceptRoute
   '/catalogue/categories': typeof AuthenticatedCatalogueCategoriesRoute
@@ -295,14 +378,15 @@ export interface FileRoutesByFullPath {
   '/inventory/adjustments': typeof AuthenticatedInventoryAdjustmentsRoute
   '/inventory/alerts': typeof AuthenticatedInventoryAlertsRoute
   '/inventory/consumption': typeof AuthenticatedInventoryConsumptionRoute
-  '/inventory/counts': typeof AuthenticatedInventoryCountsRoute
+  '/inventory/counts': typeof AuthenticatedInventoryCountsRouteWithChildren
   '/inventory/movements': typeof AuthenticatedInventoryMovementsRoute
   '/inventory/opening-stock': typeof AuthenticatedInventoryOpeningStockRoute
   '/inventory/reorder': typeof AuthenticatedInventoryReorderRoute
   '/inventory/stock': typeof AuthenticatedInventoryStockRoute
-  '/inventory/transfers': typeof AuthenticatedInventoryTransfersRoute
+  '/inventory/transfers': typeof AuthenticatedInventoryTransfersRouteWithChildren
   '/offline/review': typeof AuthenticatedOfflineReviewRoute
-  '/settings/billing': typeof AuthenticatedSettingsBillingRoute
+  '/sales/$saleId': typeof AuthenticatedSalesSaleIdRoute
+  '/settings/billing': typeof AuthenticatedSettingsBillingRouteWithChildren
   '/settings/business': typeof AuthenticatedSettingsBusinessRoute
   '/settings/receipts': typeof AuthenticatedSettingsReceiptsRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
@@ -312,9 +396,20 @@ export interface FileRoutesByFullPath {
   '/purchasing/': typeof AuthenticatedPurchasingIndexRoute
   '/registers/': typeof AuthenticatedRegistersIndexRoute
   '/reports/': typeof AuthenticatedReportsIndexRoute
+  '/sales/': typeof AuthenticatedSalesIndexRoute
   '/staff/': typeof AuthenticatedStaffIndexRoute
+  '/inventory/counts/$countId': typeof AuthenticatedInventoryCountsCountIdRoute
+  '/inventory/transfers/$transferId': typeof AuthenticatedInventoryTransfersTransferIdRoute
+  '/purchasing/invoices/$invoiceId': typeof AuthenticatedPurchasingInvoicesInvoiceIdRoute
+  '/purchasing/orders/$orderId': typeof AuthenticatedPurchasingOrdersOrderIdRoute
+  '/purchasing/receipts/$receiptId': typeof AuthenticatedPurchasingReceiptsReceiptIdRoute
   '/registers/$registerId/favourites': typeof AuthenticatedRegistersRegisterIdFavouritesRoute
+  '/settings/billing/details': typeof AuthenticatedSettingsBillingDetailsRoute
+  '/settings/billing/invoices': typeof AuthenticatedSettingsBillingInvoicesRoute
+  '/settings/billing/methods': typeof AuthenticatedSettingsBillingMethodsRoute
+  '/settings/billing/plans': typeof AuthenticatedSettingsBillingPlansRoute
   '/inventory/batches/': typeof AuthenticatedInventoryBatchesIndexRoute
+  '/settings/billing/': typeof AuthenticatedSettingsBillingIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -327,7 +422,6 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/pos': typeof AuthenticatedPosRoute
   '/returns': typeof AuthenticatedReturnsRoute
-  '/sales': typeof AuthenticatedSalesRoute
   '/auth/google-callback': typeof AuthGoogleCallbackRoute
   '/invite/accept': typeof InviteAcceptRoute
   '/catalogue/categories': typeof AuthenticatedCatalogueCategoriesRoute
@@ -336,14 +430,14 @@ export interface FileRoutesByTo {
   '/inventory/adjustments': typeof AuthenticatedInventoryAdjustmentsRoute
   '/inventory/alerts': typeof AuthenticatedInventoryAlertsRoute
   '/inventory/consumption': typeof AuthenticatedInventoryConsumptionRoute
-  '/inventory/counts': typeof AuthenticatedInventoryCountsRoute
+  '/inventory/counts': typeof AuthenticatedInventoryCountsRouteWithChildren
   '/inventory/movements': typeof AuthenticatedInventoryMovementsRoute
   '/inventory/opening-stock': typeof AuthenticatedInventoryOpeningStockRoute
   '/inventory/reorder': typeof AuthenticatedInventoryReorderRoute
   '/inventory/stock': typeof AuthenticatedInventoryStockRoute
-  '/inventory/transfers': typeof AuthenticatedInventoryTransfersRoute
+  '/inventory/transfers': typeof AuthenticatedInventoryTransfersRouteWithChildren
   '/offline/review': typeof AuthenticatedOfflineReviewRoute
-  '/settings/billing': typeof AuthenticatedSettingsBillingRoute
+  '/sales/$saleId': typeof AuthenticatedSalesSaleIdRoute
   '/settings/business': typeof AuthenticatedSettingsBusinessRoute
   '/settings/receipts': typeof AuthenticatedSettingsReceiptsRoute
   '/settings/security': typeof AuthenticatedSettingsSecurityRoute
@@ -353,9 +447,20 @@ export interface FileRoutesByTo {
   '/purchasing': typeof AuthenticatedPurchasingIndexRoute
   '/registers': typeof AuthenticatedRegistersIndexRoute
   '/reports': typeof AuthenticatedReportsIndexRoute
+  '/sales': typeof AuthenticatedSalesIndexRoute
   '/staff': typeof AuthenticatedStaffIndexRoute
+  '/inventory/counts/$countId': typeof AuthenticatedInventoryCountsCountIdRoute
+  '/inventory/transfers/$transferId': typeof AuthenticatedInventoryTransfersTransferIdRoute
+  '/purchasing/invoices/$invoiceId': typeof AuthenticatedPurchasingInvoicesInvoiceIdRoute
+  '/purchasing/orders/$orderId': typeof AuthenticatedPurchasingOrdersOrderIdRoute
+  '/purchasing/receipts/$receiptId': typeof AuthenticatedPurchasingReceiptsReceiptIdRoute
   '/registers/$registerId/favourites': typeof AuthenticatedRegistersRegisterIdFavouritesRoute
+  '/settings/billing/details': typeof AuthenticatedSettingsBillingDetailsRoute
+  '/settings/billing/invoices': typeof AuthenticatedSettingsBillingInvoicesRoute
+  '/settings/billing/methods': typeof AuthenticatedSettingsBillingMethodsRoute
+  '/settings/billing/plans': typeof AuthenticatedSettingsBillingPlansRoute
   '/inventory/batches': typeof AuthenticatedInventoryBatchesIndexRoute
+  '/settings/billing': typeof AuthenticatedSettingsBillingIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -366,11 +471,11 @@ export interface FileRoutesById {
   '/plans': typeof PlansRoute
   '/pricing': typeof PricingRoute
   '/register': typeof RegisterRoute
+  '/_authenticated/sales': typeof AuthenticatedSalesRouteRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/pos': typeof AuthenticatedPosRoute
   '/_authenticated/returns': typeof AuthenticatedReturnsRoute
-  '/_authenticated/sales': typeof AuthenticatedSalesRoute
   '/auth/google-callback': typeof AuthGoogleCallbackRoute
   '/invite/accept': typeof InviteAcceptRoute
   '/_authenticated/catalogue/categories': typeof AuthenticatedCatalogueCategoriesRoute
@@ -379,14 +484,15 @@ export interface FileRoutesById {
   '/_authenticated/inventory/adjustments': typeof AuthenticatedInventoryAdjustmentsRoute
   '/_authenticated/inventory/alerts': typeof AuthenticatedInventoryAlertsRoute
   '/_authenticated/inventory/consumption': typeof AuthenticatedInventoryConsumptionRoute
-  '/_authenticated/inventory/counts': typeof AuthenticatedInventoryCountsRoute
+  '/_authenticated/inventory/counts': typeof AuthenticatedInventoryCountsRouteWithChildren
   '/_authenticated/inventory/movements': typeof AuthenticatedInventoryMovementsRoute
   '/_authenticated/inventory/opening-stock': typeof AuthenticatedInventoryOpeningStockRoute
   '/_authenticated/inventory/reorder': typeof AuthenticatedInventoryReorderRoute
   '/_authenticated/inventory/stock': typeof AuthenticatedInventoryStockRoute
-  '/_authenticated/inventory/transfers': typeof AuthenticatedInventoryTransfersRoute
+  '/_authenticated/inventory/transfers': typeof AuthenticatedInventoryTransfersRouteWithChildren
   '/_authenticated/offline/review': typeof AuthenticatedOfflineReviewRoute
-  '/_authenticated/settings/billing': typeof AuthenticatedSettingsBillingRoute
+  '/_authenticated/sales/$saleId': typeof AuthenticatedSalesSaleIdRoute
+  '/_authenticated/settings/billing': typeof AuthenticatedSettingsBillingRouteWithChildren
   '/_authenticated/settings/business': typeof AuthenticatedSettingsBusinessRoute
   '/_authenticated/settings/receipts': typeof AuthenticatedSettingsReceiptsRoute
   '/_authenticated/settings/security': typeof AuthenticatedSettingsSecurityRoute
@@ -396,9 +502,20 @@ export interface FileRoutesById {
   '/_authenticated/purchasing/': typeof AuthenticatedPurchasingIndexRoute
   '/_authenticated/registers/': typeof AuthenticatedRegistersIndexRoute
   '/_authenticated/reports/': typeof AuthenticatedReportsIndexRoute
+  '/_authenticated/sales/': typeof AuthenticatedSalesIndexRoute
   '/_authenticated/staff/': typeof AuthenticatedStaffIndexRoute
+  '/_authenticated/inventory/counts/$countId': typeof AuthenticatedInventoryCountsCountIdRoute
+  '/_authenticated/inventory/transfers/$transferId': typeof AuthenticatedInventoryTransfersTransferIdRoute
+  '/_authenticated/purchasing/invoices/$invoiceId': typeof AuthenticatedPurchasingInvoicesInvoiceIdRoute
+  '/_authenticated/purchasing/orders/$orderId': typeof AuthenticatedPurchasingOrdersOrderIdRoute
+  '/_authenticated/purchasing/receipts/$receiptId': typeof AuthenticatedPurchasingReceiptsReceiptIdRoute
   '/_authenticated/registers/$registerId/favourites': typeof AuthenticatedRegistersRegisterIdFavouritesRoute
+  '/_authenticated/settings/billing/details': typeof AuthenticatedSettingsBillingDetailsRoute
+  '/_authenticated/settings/billing/invoices': typeof AuthenticatedSettingsBillingInvoicesRoute
+  '/_authenticated/settings/billing/methods': typeof AuthenticatedSettingsBillingMethodsRoute
+  '/_authenticated/settings/billing/plans': typeof AuthenticatedSettingsBillingPlansRoute
   '/_authenticated/inventory/batches/': typeof AuthenticatedInventoryBatchesIndexRoute
+  '/_authenticated/settings/billing/': typeof AuthenticatedSettingsBillingIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -409,11 +526,11 @@ export interface FileRouteTypes {
     | '/plans'
     | '/pricing'
     | '/register'
+    | '/sales'
     | '/dashboard'
     | '/onboarding'
     | '/pos'
     | '/returns'
-    | '/sales'
     | '/auth/google-callback'
     | '/invite/accept'
     | '/catalogue/categories'
@@ -429,6 +546,7 @@ export interface FileRouteTypes {
     | '/inventory/stock'
     | '/inventory/transfers'
     | '/offline/review'
+    | '/sales/$saleId'
     | '/settings/billing'
     | '/settings/business'
     | '/settings/receipts'
@@ -439,9 +557,20 @@ export interface FileRouteTypes {
     | '/purchasing/'
     | '/registers/'
     | '/reports/'
+    | '/sales/'
     | '/staff/'
+    | '/inventory/counts/$countId'
+    | '/inventory/transfers/$transferId'
+    | '/purchasing/invoices/$invoiceId'
+    | '/purchasing/orders/$orderId'
+    | '/purchasing/receipts/$receiptId'
     | '/registers/$registerId/favourites'
+    | '/settings/billing/details'
+    | '/settings/billing/invoices'
+    | '/settings/billing/methods'
+    | '/settings/billing/plans'
     | '/inventory/batches/'
+    | '/settings/billing/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -454,7 +583,6 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/pos'
     | '/returns'
-    | '/sales'
     | '/auth/google-callback'
     | '/invite/accept'
     | '/catalogue/categories'
@@ -470,7 +598,7 @@ export interface FileRouteTypes {
     | '/inventory/stock'
     | '/inventory/transfers'
     | '/offline/review'
-    | '/settings/billing'
+    | '/sales/$saleId'
     | '/settings/business'
     | '/settings/receipts'
     | '/settings/security'
@@ -480,9 +608,20 @@ export interface FileRouteTypes {
     | '/purchasing'
     | '/registers'
     | '/reports'
+    | '/sales'
     | '/staff'
+    | '/inventory/counts/$countId'
+    | '/inventory/transfers/$transferId'
+    | '/purchasing/invoices/$invoiceId'
+    | '/purchasing/orders/$orderId'
+    | '/purchasing/receipts/$receiptId'
     | '/registers/$registerId/favourites'
+    | '/settings/billing/details'
+    | '/settings/billing/invoices'
+    | '/settings/billing/methods'
+    | '/settings/billing/plans'
     | '/inventory/batches'
+    | '/settings/billing'
   id:
     | '__root__'
     | '/'
@@ -492,11 +631,11 @@ export interface FileRouteTypes {
     | '/plans'
     | '/pricing'
     | '/register'
+    | '/_authenticated/sales'
     | '/_authenticated/dashboard'
     | '/_authenticated/onboarding'
     | '/_authenticated/pos'
     | '/_authenticated/returns'
-    | '/_authenticated/sales'
     | '/auth/google-callback'
     | '/invite/accept'
     | '/_authenticated/catalogue/categories'
@@ -512,6 +651,7 @@ export interface FileRouteTypes {
     | '/_authenticated/inventory/stock'
     | '/_authenticated/inventory/transfers'
     | '/_authenticated/offline/review'
+    | '/_authenticated/sales/$saleId'
     | '/_authenticated/settings/billing'
     | '/_authenticated/settings/business'
     | '/_authenticated/settings/receipts'
@@ -522,9 +662,20 @@ export interface FileRouteTypes {
     | '/_authenticated/purchasing/'
     | '/_authenticated/registers/'
     | '/_authenticated/reports/'
+    | '/_authenticated/sales/'
     | '/_authenticated/staff/'
+    | '/_authenticated/inventory/counts/$countId'
+    | '/_authenticated/inventory/transfers/$transferId'
+    | '/_authenticated/purchasing/invoices/$invoiceId'
+    | '/_authenticated/purchasing/orders/$orderId'
+    | '/_authenticated/purchasing/receipts/$receiptId'
     | '/_authenticated/registers/$registerId/favourites'
+    | '/_authenticated/settings/billing/details'
+    | '/_authenticated/settings/billing/invoices'
+    | '/_authenticated/settings/billing/methods'
+    | '/_authenticated/settings/billing/plans'
     | '/_authenticated/inventory/batches/'
+    | '/_authenticated/settings/billing/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -622,7 +773,7 @@ declare module '@tanstack/react-router' {
       id: '/_authenticated/sales'
       path: '/sales'
       fullPath: '/sales'
-      preLoaderRoute: typeof AuthenticatedSalesRouteImport
+      preLoaderRoute: typeof AuthenticatedSalesRouteRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/auth/google-callback': {
@@ -772,6 +923,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportsIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/sales/': {
+      id: '/_authenticated/sales/'
+      path: '/'
+      fullPath: '/sales/'
+      preLoaderRoute: typeof AuthenticatedSalesIndexRouteImport
+      parentRoute: typeof AuthenticatedSalesRouteRoute
+    }
+    '/_authenticated/sales/$saleId': {
+      id: '/_authenticated/sales/$saleId'
+      path: '/$saleId'
+      fullPath: '/sales/$saleId'
+      preLoaderRoute: typeof AuthenticatedSalesSaleIdRouteImport
+      parentRoute: typeof AuthenticatedSalesRouteRoute
+    }
     '/_authenticated/settings/billing': {
       id: '/_authenticated/settings/billing'
       path: '/settings/billing'
@@ -814,6 +979,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInventoryBatchesIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/inventory/counts/$countId': {
+      id: '/_authenticated/inventory/counts/$countId'
+      path: '/$countId'
+      fullPath: '/inventory/counts/$countId'
+      preLoaderRoute: typeof AuthenticatedInventoryCountsCountIdRouteImport
+      parentRoute: typeof AuthenticatedInventoryCountsRoute
+    }
+    '/_authenticated/inventory/transfers/$transferId': {
+      id: '/_authenticated/inventory/transfers/$transferId'
+      path: '/$transferId'
+      fullPath: '/inventory/transfers/$transferId'
+      preLoaderRoute: typeof AuthenticatedInventoryTransfersTransferIdRouteImport
+      parentRoute: typeof AuthenticatedInventoryTransfersRoute
+    }
+    '/_authenticated/purchasing/invoices/$invoiceId': {
+      id: '/_authenticated/purchasing/invoices/$invoiceId'
+      path: '/purchasing/invoices/$invoiceId'
+      fullPath: '/purchasing/invoices/$invoiceId'
+      preLoaderRoute: typeof AuthenticatedPurchasingInvoicesInvoiceIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/purchasing/orders/$orderId': {
+      id: '/_authenticated/purchasing/orders/$orderId'
+      path: '/purchasing/orders/$orderId'
+      fullPath: '/purchasing/orders/$orderId'
+      preLoaderRoute: typeof AuthenticatedPurchasingOrdersOrderIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/purchasing/receipts/$receiptId': {
+      id: '/_authenticated/purchasing/receipts/$receiptId'
+      path: '/purchasing/receipts/$receiptId'
+      fullPath: '/purchasing/receipts/$receiptId'
+      preLoaderRoute: typeof AuthenticatedPurchasingReceiptsReceiptIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/registers/$registerId/favourites': {
       id: '/_authenticated/registers/$registerId/favourites'
       path: '/registers/$registerId/favourites'
@@ -821,29 +1021,137 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRegistersRegisterIdFavouritesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/settings/billing/': {
+      id: '/_authenticated/settings/billing/'
+      path: '/'
+      fullPath: '/settings/billing/'
+      preLoaderRoute: typeof AuthenticatedSettingsBillingIndexRouteImport
+      parentRoute: typeof AuthenticatedSettingsBillingRoute
+    }
+    '/_authenticated/settings/billing/details': {
+      id: '/_authenticated/settings/billing/details'
+      path: '/details'
+      fullPath: '/settings/billing/details'
+      preLoaderRoute: typeof AuthenticatedSettingsBillingDetailsRouteImport
+      parentRoute: typeof AuthenticatedSettingsBillingRoute
+    }
+    '/_authenticated/settings/billing/invoices': {
+      id: '/_authenticated/settings/billing/invoices'
+      path: '/invoices'
+      fullPath: '/settings/billing/invoices'
+      preLoaderRoute: typeof AuthenticatedSettingsBillingInvoicesRouteImport
+      parentRoute: typeof AuthenticatedSettingsBillingRoute
+    }
+    '/_authenticated/settings/billing/methods': {
+      id: '/_authenticated/settings/billing/methods'
+      path: '/methods'
+      fullPath: '/settings/billing/methods'
+      preLoaderRoute: typeof AuthenticatedSettingsBillingMethodsRouteImport
+      parentRoute: typeof AuthenticatedSettingsBillingRoute
+    }
+    '/_authenticated/settings/billing/plans': {
+      id: '/_authenticated/settings/billing/plans'
+      path: '/plans'
+      fullPath: '/settings/billing/plans'
+      preLoaderRoute: typeof AuthenticatedSettingsBillingPlansRouteImport
+      parentRoute: typeof AuthenticatedSettingsBillingRoute
+    }
   }
 }
 
+interface AuthenticatedSalesRouteRouteChildren {
+  AuthenticatedSalesSaleIdRoute: typeof AuthenticatedSalesSaleIdRoute
+  AuthenticatedSalesIndexRoute: typeof AuthenticatedSalesIndexRoute
+}
+
+const AuthenticatedSalesRouteRouteChildren: AuthenticatedSalesRouteRouteChildren =
+  {
+    AuthenticatedSalesSaleIdRoute: AuthenticatedSalesSaleIdRoute,
+    AuthenticatedSalesIndexRoute: AuthenticatedSalesIndexRoute,
+  }
+
+const AuthenticatedSalesRouteRouteWithChildren =
+  AuthenticatedSalesRouteRoute._addFileChildren(
+    AuthenticatedSalesRouteRouteChildren,
+  )
+
+interface AuthenticatedInventoryCountsRouteChildren {
+  AuthenticatedInventoryCountsCountIdRoute: typeof AuthenticatedInventoryCountsCountIdRoute
+}
+
+const AuthenticatedInventoryCountsRouteChildren: AuthenticatedInventoryCountsRouteChildren =
+  {
+    AuthenticatedInventoryCountsCountIdRoute:
+      AuthenticatedInventoryCountsCountIdRoute,
+  }
+
+const AuthenticatedInventoryCountsRouteWithChildren =
+  AuthenticatedInventoryCountsRoute._addFileChildren(
+    AuthenticatedInventoryCountsRouteChildren,
+  )
+
+interface AuthenticatedInventoryTransfersRouteChildren {
+  AuthenticatedInventoryTransfersTransferIdRoute: typeof AuthenticatedInventoryTransfersTransferIdRoute
+}
+
+const AuthenticatedInventoryTransfersRouteChildren: AuthenticatedInventoryTransfersRouteChildren =
+  {
+    AuthenticatedInventoryTransfersTransferIdRoute:
+      AuthenticatedInventoryTransfersTransferIdRoute,
+  }
+
+const AuthenticatedInventoryTransfersRouteWithChildren =
+  AuthenticatedInventoryTransfersRoute._addFileChildren(
+    AuthenticatedInventoryTransfersRouteChildren,
+  )
+
+interface AuthenticatedSettingsBillingRouteChildren {
+  AuthenticatedSettingsBillingDetailsRoute: typeof AuthenticatedSettingsBillingDetailsRoute
+  AuthenticatedSettingsBillingInvoicesRoute: typeof AuthenticatedSettingsBillingInvoicesRoute
+  AuthenticatedSettingsBillingMethodsRoute: typeof AuthenticatedSettingsBillingMethodsRoute
+  AuthenticatedSettingsBillingPlansRoute: typeof AuthenticatedSettingsBillingPlansRoute
+  AuthenticatedSettingsBillingIndexRoute: typeof AuthenticatedSettingsBillingIndexRoute
+}
+
+const AuthenticatedSettingsBillingRouteChildren: AuthenticatedSettingsBillingRouteChildren =
+  {
+    AuthenticatedSettingsBillingDetailsRoute:
+      AuthenticatedSettingsBillingDetailsRoute,
+    AuthenticatedSettingsBillingInvoicesRoute:
+      AuthenticatedSettingsBillingInvoicesRoute,
+    AuthenticatedSettingsBillingMethodsRoute:
+      AuthenticatedSettingsBillingMethodsRoute,
+    AuthenticatedSettingsBillingPlansRoute:
+      AuthenticatedSettingsBillingPlansRoute,
+    AuthenticatedSettingsBillingIndexRoute:
+      AuthenticatedSettingsBillingIndexRoute,
+  }
+
+const AuthenticatedSettingsBillingRouteWithChildren =
+  AuthenticatedSettingsBillingRoute._addFileChildren(
+    AuthenticatedSettingsBillingRouteChildren,
+  )
+
 interface AuthenticatedRouteChildren {
+  AuthenticatedSalesRouteRoute: typeof AuthenticatedSalesRouteRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
   AuthenticatedPosRoute: typeof AuthenticatedPosRoute
   AuthenticatedReturnsRoute: typeof AuthenticatedReturnsRoute
-  AuthenticatedSalesRoute: typeof AuthenticatedSalesRoute
   AuthenticatedCatalogueCategoriesRoute: typeof AuthenticatedCatalogueCategoriesRoute
   AuthenticatedCatalogueImportRoute: typeof AuthenticatedCatalogueImportRoute
   AuthenticatedCatalogueProductsRoute: typeof AuthenticatedCatalogueProductsRoute
   AuthenticatedInventoryAdjustmentsRoute: typeof AuthenticatedInventoryAdjustmentsRoute
   AuthenticatedInventoryAlertsRoute: typeof AuthenticatedInventoryAlertsRoute
   AuthenticatedInventoryConsumptionRoute: typeof AuthenticatedInventoryConsumptionRoute
-  AuthenticatedInventoryCountsRoute: typeof AuthenticatedInventoryCountsRoute
+  AuthenticatedInventoryCountsRoute: typeof AuthenticatedInventoryCountsRouteWithChildren
   AuthenticatedInventoryMovementsRoute: typeof AuthenticatedInventoryMovementsRoute
   AuthenticatedInventoryOpeningStockRoute: typeof AuthenticatedInventoryOpeningStockRoute
   AuthenticatedInventoryReorderRoute: typeof AuthenticatedInventoryReorderRoute
   AuthenticatedInventoryStockRoute: typeof AuthenticatedInventoryStockRoute
-  AuthenticatedInventoryTransfersRoute: typeof AuthenticatedInventoryTransfersRoute
+  AuthenticatedInventoryTransfersRoute: typeof AuthenticatedInventoryTransfersRouteWithChildren
   AuthenticatedOfflineReviewRoute: typeof AuthenticatedOfflineReviewRoute
-  AuthenticatedSettingsBillingRoute: typeof AuthenticatedSettingsBillingRoute
+  AuthenticatedSettingsBillingRoute: typeof AuthenticatedSettingsBillingRouteWithChildren
   AuthenticatedSettingsBusinessRoute: typeof AuthenticatedSettingsBusinessRoute
   AuthenticatedSettingsReceiptsRoute: typeof AuthenticatedSettingsReceiptsRoute
   AuthenticatedSettingsSecurityRoute: typeof AuthenticatedSettingsSecurityRoute
@@ -854,16 +1162,19 @@ interface AuthenticatedRouteChildren {
   AuthenticatedRegistersIndexRoute: typeof AuthenticatedRegistersIndexRoute
   AuthenticatedReportsIndexRoute: typeof AuthenticatedReportsIndexRoute
   AuthenticatedStaffIndexRoute: typeof AuthenticatedStaffIndexRoute
+  AuthenticatedPurchasingInvoicesInvoiceIdRoute: typeof AuthenticatedPurchasingInvoicesInvoiceIdRoute
+  AuthenticatedPurchasingOrdersOrderIdRoute: typeof AuthenticatedPurchasingOrdersOrderIdRoute
+  AuthenticatedPurchasingReceiptsReceiptIdRoute: typeof AuthenticatedPurchasingReceiptsReceiptIdRoute
   AuthenticatedRegistersRegisterIdFavouritesRoute: typeof AuthenticatedRegistersRegisterIdFavouritesRoute
   AuthenticatedInventoryBatchesIndexRoute: typeof AuthenticatedInventoryBatchesIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedSalesRouteRoute: AuthenticatedSalesRouteRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
   AuthenticatedPosRoute: AuthenticatedPosRoute,
   AuthenticatedReturnsRoute: AuthenticatedReturnsRoute,
-  AuthenticatedSalesRoute: AuthenticatedSalesRoute,
   AuthenticatedCatalogueCategoriesRoute: AuthenticatedCatalogueCategoriesRoute,
   AuthenticatedCatalogueImportRoute: AuthenticatedCatalogueImportRoute,
   AuthenticatedCatalogueProductsRoute: AuthenticatedCatalogueProductsRoute,
@@ -872,15 +1183,18 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedInventoryAlertsRoute: AuthenticatedInventoryAlertsRoute,
   AuthenticatedInventoryConsumptionRoute:
     AuthenticatedInventoryConsumptionRoute,
-  AuthenticatedInventoryCountsRoute: AuthenticatedInventoryCountsRoute,
+  AuthenticatedInventoryCountsRoute:
+    AuthenticatedInventoryCountsRouteWithChildren,
   AuthenticatedInventoryMovementsRoute: AuthenticatedInventoryMovementsRoute,
   AuthenticatedInventoryOpeningStockRoute:
     AuthenticatedInventoryOpeningStockRoute,
   AuthenticatedInventoryReorderRoute: AuthenticatedInventoryReorderRoute,
   AuthenticatedInventoryStockRoute: AuthenticatedInventoryStockRoute,
-  AuthenticatedInventoryTransfersRoute: AuthenticatedInventoryTransfersRoute,
+  AuthenticatedInventoryTransfersRoute:
+    AuthenticatedInventoryTransfersRouteWithChildren,
   AuthenticatedOfflineReviewRoute: AuthenticatedOfflineReviewRoute,
-  AuthenticatedSettingsBillingRoute: AuthenticatedSettingsBillingRoute,
+  AuthenticatedSettingsBillingRoute:
+    AuthenticatedSettingsBillingRouteWithChildren,
   AuthenticatedSettingsBusinessRoute: AuthenticatedSettingsBusinessRoute,
   AuthenticatedSettingsReceiptsRoute: AuthenticatedSettingsReceiptsRoute,
   AuthenticatedSettingsSecurityRoute: AuthenticatedSettingsSecurityRoute,
@@ -891,6 +1205,12 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedRegistersIndexRoute: AuthenticatedRegistersIndexRoute,
   AuthenticatedReportsIndexRoute: AuthenticatedReportsIndexRoute,
   AuthenticatedStaffIndexRoute: AuthenticatedStaffIndexRoute,
+  AuthenticatedPurchasingInvoicesInvoiceIdRoute:
+    AuthenticatedPurchasingInvoicesInvoiceIdRoute,
+  AuthenticatedPurchasingOrdersOrderIdRoute:
+    AuthenticatedPurchasingOrdersOrderIdRoute,
+  AuthenticatedPurchasingReceiptsReceiptIdRoute:
+    AuthenticatedPurchasingReceiptsReceiptIdRoute,
   AuthenticatedRegistersRegisterIdFavouritesRoute:
     AuthenticatedRegistersRegisterIdFavouritesRoute,
   AuthenticatedInventoryBatchesIndexRoute:

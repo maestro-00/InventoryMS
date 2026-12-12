@@ -83,8 +83,10 @@ describe("registration form", () => {
     await user.type(screen.getByLabelText(/business name/i), "Kwame Provisions");
     await user.click(screen.getByRole("button", { name: /create business/i }));
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("That email is already in use.");
+    expect(await screen.findByText("Check these fields")).toBeInTheDocument();
+    expect(screen.getAllByText("That email is already in use.").length).toBeGreaterThan(
+      0,
+    );
     expect(screen.getByLabelText(/business name/i)).toHaveValue("Kwame Provisions");
   });
 
@@ -200,7 +202,7 @@ describe("login form", () => {
     await user.click(screen.getByRole("button", { name: /^sign in$/i }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Invalid credentials");
+    expect(alert).toHaveTextContent("Email or password is incorrect");
     expect(alert).toHaveTextContent("trace-401");
   });
 });

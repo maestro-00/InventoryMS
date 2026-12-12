@@ -30,8 +30,10 @@ const EMPTY: RegisterTenantInput = {
 
 export function RegistrationForm({
   onRegistered,
+  hasPlanIntent = false,
 }: {
   onRegistered: (result: TenantRegistration) => void;
+  hasPlanIntent?: boolean;
 }) {
   const [values, setValues] = useState<RegisterTenantInput>(EMPTY);
   const [clientErrors, setClientErrors] = useState<string[]>([]);
@@ -72,6 +74,12 @@ export function RegistrationForm({
           Your 14-day Professional trial has started. Continue with the onboarding
           checklist to make your first sale.
         </p>
+        {hasPlanIntent ? (
+          <p role="status">
+            Your pricing selection is saved for review after setup. Registration starts
+            the trial shown above and does not charge you.
+          </p>
+        ) : null}
       </div>
     );
   }

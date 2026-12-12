@@ -4,6 +4,318 @@
  */
 
 export interface paths {
+    "/api/v2/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a manager's consent for one exact, current after-sale review. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ApprovalsController.RequestApprovalBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ApprovalsController.RequestApprovalBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ApprovalsController.RequestApprovalBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.ApprovalGrantResponse"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ApprovalGrantResponse"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ApprovalGrantResponse"];
+                    };
+                };
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.ApprovalGrantResponse"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ApprovalGrantResponse"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ApprovalGrantResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/approvals/{challengeId}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete a bound approval challenge using the manager's existing two-factor code. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    challengeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ApprovalsController.VerifyApprovalBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ApprovalsController.VerifyApprovalBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ApprovalsController.VerifyApprovalBody"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.ApprovalGrantResponse"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ApprovalGrantResponse"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ApprovalGrantResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/billing/plan-change-previews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve a plan and cycle selection into one safe review action. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.PreviewPlanChangeRequest"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.PreviewPlanChangeRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.PreviewPlanChangeRequest"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.PlanChangePreviewDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.PlanChangePreviewDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Billing.PlanChangePreviewDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Server Error */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/billing/quotes": {
         parameters: {
             query?: never;
@@ -79,7 +391,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingPaymentIntentDto"][];
+                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingPaymentIntentDto"][];
+                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingPaymentIntentDto"][];
+                    };
+                };
+            };
+        };
         put?: never;
         /** Start hosted card checkout or a Ghana mobile money approval. */
         post: {
@@ -1010,6 +1343,1894 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/goods-receipts/{id}/landed-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.GoodsReceiptsController.LandedCostBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.GoodsReceiptsController.LandedCostBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.GoodsReceiptsController.LandedCostBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.LandedCostAllocationDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.LandedCostAllocationDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.LandedCostAllocationDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/purchase-orders/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.PurchaseOrdersController.ReceiptBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.PurchaseOrdersController.ReceiptBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.PurchaseOrdersController.ReceiptBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/purchase-orders/{id}/close-short": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.PurchaseOrdersController.CloseShortBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.PurchaseOrdersController.CloseShortBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.PurchaseOrdersController.CloseShortBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/supplier-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.RecordSupplierInvoiceCommand"];
+                    "text/json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.RecordSupplierInvoiceCommand"];
+                    "application/*+json": components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.RecordSupplierInvoiceCommand"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    LocationId?: string;
+                    Status?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockCountSummaryDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockCountSummaryDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockCountSummaryDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.OpenBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.OpenBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.OpenBody"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/counts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/counts/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Search?: string;
+                    Barcode?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockCountLineDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockCountLineDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockCountLineDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.UpdateLinesBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.UpdateLinesBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.UpdateLinesBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/counts/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/counts/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.ReviewerBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.ReviewerBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.ReviewerBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/counts/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.ReviewerBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.ReviewerBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.CountsController.ReviewerBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountDetailDto"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    Status?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferSummaryDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferSummaryDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferSummaryDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.TransfersController.CreateBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.TransfersController.CreateBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.TransfersController.CreateBody"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/transfers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/transfers/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/transfers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/transfers/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    TransferId?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.IncrementalReceiptDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.IncrementalReceiptDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.IncrementalReceiptDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.TransfersController.ReceiptBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.TransfersController.ReceiptBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.TransfersController.ReceiptBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/operations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.OperationStatusDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.OperationStatusDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.OperationStatusDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/operations/by-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    operationKind?: string;
+                };
+                header?: {
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Common.OperationStatusDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Common.OperationStatusDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Common.OperationStatusDto"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/returns/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewRequest"];
+                    "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewRequest"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/returns/exchange-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewRequest"];
+                    "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewRequest"];
+                    "application/*+json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewRequest"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ReturnsController.GuardedReturnBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ReturnsController.GuardedReturnBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ReturnsController.GuardedReturnBody"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.ReturnTransactionDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReturnTransactionDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReturnTransactionDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/returns/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ReturnsController.GuardedReturnBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ReturnsController.GuardedReturnBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.ReturnsController.GuardedReturnBody"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.ReturnTransactionDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReturnTransactionDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.ReturnTransactionDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sales/{id}/void-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.SalesController.VoidReviewBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.SalesController.VoidReviewBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.SalesController.VoidReviewBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/sales/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    "If-Match"?: string;
+                    "Idempotency-Key"?: string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.SalesController.GuardedVoidBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.SalesController.GuardedVoidBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.SalesController.GuardedVoidBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.DTOs.Selling.SaleDto"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/stock/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    locationId?: string;
+                    productId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.StockVersionDto"];
+                        "application/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.StockVersionDto"];
+                        "text/json": components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.StockVersionDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/stock/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.AdjustmentBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.AdjustmentBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.AdjustmentBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/stock/consumption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.ConsumptionBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.ConsumptionBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.ConsumptionBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/stock/movements/{id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "If-Match": string;
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.CorrectionBody"];
+                    "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.CorrectionBody"];
+                    "application/*+json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.CorrectionBody"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.DTOs.Inventory.StockMovementDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "application/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.DTOs.Inventory.StockMovementDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                        "text/json": components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.DTOs.Inventory.StockMovementDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]"];
+                    };
+                };
+                /** @description Client Error */
+                412: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+                /** @description Client Error */
+                428: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "application/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                        "text/json": components["schemas"]["Microsoft.AspNetCore.Mvc.ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1085,6 +3306,50 @@ export interface components {
             /** Format: int32 */
             pollAfterSeconds?: number;
         };
+        "InventoryX.Application.Commands.Requests.Billing.PlanChangePreviewDto": {
+            selectionStatus?: string | null;
+            resolvedPurpose?: string | null;
+            currentTerms?: components["schemas"]["InventoryX.Application.Commands.Requests.Billing.PlanChangeTermsDto"];
+            targetTerms?: components["schemas"]["InventoryX.Application.Commands.Requests.Billing.PlanChangeTermsDto"];
+            /** Format: uuid */
+            quoteId?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            /** Format: double */
+            baseAmount?: number | null;
+            /** Format: double */
+            taxAmount?: number | null;
+            /** Format: double */
+            prorationCredit?: number | null;
+            /** Format: double */
+            totalAmount?: number | null;
+            /** Format: date-time */
+            effectiveAt?: string | null;
+            /** Format: date-time */
+            nextRenewalAt?: string | null;
+            /** Format: double */
+            nextRenewalTotal?: number | null;
+            exceededLimits?: string[] | null;
+            requiresAcknowledgement?: boolean | null;
+            commitAction?: string | null;
+            commitOperation?: string | null;
+            reasonCode?: string | null;
+            alternatives?: string[] | null;
+            contactAction?: string | null;
+        };
+        "InventoryX.Application.Commands.Requests.Billing.PlanChangeTermsDto": {
+            /** Format: uuid */
+            planId?: string;
+            planName?: string | null;
+            tier?: string | null;
+            billingCycle?: string | null;
+            /** Format: double */
+            publishedAmount?: number;
+            currency?: string | null;
+            features?: {
+                [key: string]: boolean;
+            } | null;
+        };
         "InventoryX.Application.Commands.Requests.Billing.ScheduleSubscriptionChangeCommand": {
             /** Format: uuid */
             quoteId?: string;
@@ -1110,6 +3375,232 @@ export interface components {
             readonly auditEntityId?: string | null;
             idempotencyKey?: string | null;
         };
+        "InventoryX.Application.Commands.Requests.Inventory.IncrementalReceiptLineInput": {
+            /** Format: uuid */
+            lineId?: string;
+            /** Format: double */
+            quantityReceived?: number;
+            discrepancyReason?: string | null;
+        };
+        "InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult": {
+            status?: string | null;
+            movementProductIds?: string[] | null;
+            /** Format: uuid */
+            adjustmentId?: string | null;
+        };
+        "InventoryX.Application.Commands.Requests.Inventory.StockCountLineInput": {
+            /** Format: uuid */
+            lineId?: string;
+            /** Format: double */
+            countedQty?: number;
+        };
+        "InventoryX.Application.Commands.Requests.Inventory.TransferLineInput": {
+            /** Format: uuid */
+            productId?: string;
+            /** Format: double */
+            quantity?: number;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto": {
+            /** Format: uuid */
+            id?: string;
+            receiptNumber?: string | null;
+            /** Format: uuid */
+            purchaseOrderId?: string;
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            purchaseOrderStatus?: components["schemas"]["InventoryX.Domain.Models.Purchasing.PurchaseOrderStatus"];
+            lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptLineDto"][] | null;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptLineDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            purchaseOrderLineId?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
+            /** Format: double */
+            qtyReceived?: number;
+            /** Format: double */
+            qtyDamaged?: number;
+            /** Format: double */
+            acceptedQty?: number;
+            /** Format: double */
+            unitCost?: number;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptLineInput": {
+            /** Format: uuid */
+            purchaseOrderLineId?: string;
+            /** Format: double */
+            qtyReceived?: number;
+            /** Format: double */
+            qtyDamaged?: number;
+            /** Format: double */
+            unitCost?: number;
+            batchNumber?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            /** Format: date-time */
+            manufacturedAt?: string | null;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.LandedCostAllocationDto": {
+            /** Format: uuid */
+            goodsReceiptId?: string;
+            lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.LandedCostLineAllocationDto"][] | null;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.LandedCostLineAllocationDto": {
+            /** Format: uuid */
+            goodsReceiptLineId?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: double */
+            allocatedAmount?: number;
+            /** Format: double */
+            newUnitCost?: number;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            supplierId?: string;
+            /** Format: uuid */
+            deliverToLocationId?: string;
+            status?: components["schemas"]["InventoryX.Domain.Models.Purchasing.PurchaseOrderStatus"];
+            origin?: components["schemas"]["InventoryX.Domain.Models.Purchasing.PurchaseOrderOrigin"];
+            /** Format: uuid */
+            originReferenceId?: string | null;
+            /** Format: date-time */
+            requiredBy?: string | null;
+            notes?: string | null;
+            /** Format: double */
+            total?: number;
+            lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderLineDto"][] | null;
+            /** Format: byte */
+            rowVersion?: string | null;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderLineDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            description?: string | null;
+            /** Format: double */
+            orderedQty?: number;
+            /** Format: double */
+            receivedQty?: number;
+            /** Format: double */
+            damagedQty?: number;
+            /** Format: double */
+            unitCost?: number;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.RecordSupplierInvoiceCommand": {
+            /** Format: uuid */
+            supplierId?: string;
+            /** Format: uuid */
+            purchaseOrderId?: string | null;
+            invoiceNumber?: string | null;
+            /** Format: date-time */
+            invoiceDate?: string;
+            notes?: string | null;
+            lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceLineInput"][] | null;
+            readonly auditAction?: string | null;
+            readonly auditEntityType?: string | null;
+            readonly auditEntityId?: string | null;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            supplierId?: string;
+            /** Format: uuid */
+            purchaseOrderId?: string | null;
+            invoiceNumber?: string | null;
+            /** Format: date-time */
+            invoiceDate?: string;
+            hasPriceVariance?: boolean;
+            notes?: string | null;
+            lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceLineDto"][] | null;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceLineDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: double */
+            qty?: number;
+            /** Format: double */
+            unitPrice?: number;
+            /** Format: double */
+            orderedUnitCost?: number | null;
+            hasVariance?: boolean;
+        };
+        "InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceLineInput": {
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: double */
+            qty?: number;
+            /** Format: double */
+            unitPrice?: number;
+        };
+        /** @description Safe, actor-scoped state for recovering one guarded mutation. */
+        "InventoryX.Application.DTOs.Common.OperationStatusDto": {
+            /** Format: uuid */
+            operationId?: string;
+            operationKind?: string | null;
+            state?: string | null;
+            safeErrorCode?: string | null;
+            resultReferenceType?: string | null;
+            resultReferenceId?: string | null;
+            /** Format: int32 */
+            resultStatusCode?: number | null;
+            /** Format: int32 */
+            pollAfterSeconds?: number;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
+        "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockCountLineDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountLineDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+            readonly hasNext?: boolean;
+            readonly hasPrevious?: boolean;
+        };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
+        "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.DTOs.Inventory.StockCountSummaryDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["InventoryX.Application.DTOs.Inventory.StockCountSummaryDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+            readonly hasNext?: boolean;
+            readonly hasPrevious?: boolean;
+        };
         /** @description Standard paged list envelope for all list endpoints (research R10). */
         "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
             items?: components["schemas"]["InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto"][] | null;
@@ -1123,6 +3614,333 @@ export interface components {
             readonly totalPages?: number;
             readonly hasNext?: boolean;
             readonly hasPrevious?: boolean;
+        };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
+        "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.IncrementalReceiptDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalReceiptDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+            readonly hasNext?: boolean;
+            readonly hasPrevious?: boolean;
+        };
+        /** @description Standard paged list envelope for all list endpoints (research R10). */
+        "InventoryX.Application.DTOs.Common.PagedResult`1[[InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferSummaryDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            items?: components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferSummaryDto"][] | null;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int64 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+            readonly hasNext?: boolean;
+            readonly hasPrevious?: boolean;
+        };
+        "InventoryX.Application.DTOs.Inventory.StockCountDetailDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            locationId?: string;
+            scope?: string | null;
+            status?: string | null;
+            /** Format: date-time */
+            openedAt?: string;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            /** Format: date-time */
+            approvedAt?: string | null;
+            reviewerReason?: string | null;
+            /** Format: int32 */
+            totalLines?: number;
+            /** Format: int32 */
+            countedLines?: number;
+            uncountedExamples?: components["schemas"]["InventoryX.Application.DTOs.Inventory.UncountedCountLineExampleDto"][] | null;
+            version?: string | null;
+        };
+        "InventoryX.Application.DTOs.Inventory.StockCountLineDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            productId?: string;
+            productName?: string | null;
+            sku?: string | null;
+            barcode?: string | null;
+            /** Format: uuid */
+            variantId?: string | null;
+            variantSku?: string | null;
+            variantBarcode?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
+            batchNumber?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            /** Format: double */
+            expectedQty?: number;
+            /** Format: double */
+            countedQty?: number | null;
+            /** Format: double */
+            varianceQty?: number;
+            /** Format: double */
+            varianceValue?: number;
+        };
+        "InventoryX.Application.DTOs.Inventory.StockCountSummaryDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            locationId?: string;
+            scope?: string | null;
+            status?: string | null;
+            /** Format: date-time */
+            openedAt?: string;
+            /** Format: int32 */
+            totalLines?: number;
+            /** Format: int32 */
+            countedLines?: number;
+            version?: string | null;
+        };
+        "InventoryX.Application.DTOs.Inventory.StockMovementDto": {
+            /** Format: uuid */
+            id?: string;
+            type?: string | null;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: double */
+            qtyDelta?: number;
+            reasonCode?: string | null;
+            note?: string | null;
+            userId?: string | null;
+            /** Format: date-time */
+            occurredAt?: string;
+        };
+        "InventoryX.Application.DTOs.Inventory.UncountedCountLineExampleDto": {
+            /** Format: uuid */
+            lineId?: string;
+            /** Format: uuid */
+            productId?: string;
+            productName?: string | null;
+            sku?: string | null;
+        };
+        "InventoryX.Application.DTOs.Selling.AfterSaleReplacementLineDto": {
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            productName?: string | null;
+            /** Format: double */
+            quantity?: number;
+            /** Format: double */
+            unitPrice?: number;
+            /** Format: double */
+            taxAmount?: number;
+            /** Format: double */
+            lineTotal?: number;
+            taxComponentsJson?: string | null;
+        };
+        "InventoryX.Application.DTOs.Selling.AfterSaleReplacementLineRequest": {
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: double */
+            quantity?: number;
+        };
+        "InventoryX.Application.DTOs.Selling.AfterSaleReviewDto": {
+            /** Format: uuid */
+            saleId?: string;
+            sourceVersion?: string | null;
+            action?: string | null;
+            /** Format: date-time */
+            expiresAtUtc?: string;
+            reviewToken?: string | null;
+            reviewDigest?: string | null;
+            /** Format: double */
+            refundTotal?: number;
+            /** Format: double */
+            affectedTotal?: number;
+            /** Format: double */
+            replacementTotal?: number;
+            /** Format: double */
+            balanceDue?: number;
+            replacementLines?: components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReplacementLineDto"][] | null;
+            approvalRequired?: boolean;
+            lines?: components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewLineDto"][] | null;
+        };
+        "InventoryX.Application.DTOs.Selling.AfterSaleReviewLineDto": {
+            /** Format: uuid */
+            saleLineId?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            productName?: string | null;
+            /** Format: double */
+            quantity?: number;
+            /** Format: double */
+            quantityReturnable?: number;
+            /** Format: double */
+            originalUnitPrice?: number;
+            /** Format: double */
+            originalTaxAmount?: number;
+            /** Format: double */
+            lineRefund?: number;
+            disposition?: string | null;
+        };
+        "InventoryX.Application.DTOs.Selling.AfterSaleReviewLineRequest": {
+            /** Format: uuid */
+            saleLineId?: string;
+            /** Format: double */
+            quantity?: number;
+            disposition?: string | null;
+        };
+        "InventoryX.Application.DTOs.Selling.AfterSaleReviewPaymentRequest": {
+            tender?: string | null;
+            /** Format: double */
+            amount?: number;
+            reference?: string | null;
+        };
+        "InventoryX.Application.DTOs.Selling.AfterSaleReviewRequest": {
+            /** Format: uuid */
+            saleId?: string;
+            action?: string | null;
+            refundTender?: string | null;
+            reason?: string | null;
+            /** Format: uuid */
+            registerId?: string | null;
+            /** Format: uuid */
+            shiftId?: string | null;
+            lines?: components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewLineRequest"][] | null;
+            replacementLines?: components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReplacementLineRequest"][] | null;
+            payments?: components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewPaymentRequest"][] | null;
+        };
+        "InventoryX.Application.DTOs.Selling.ApprovalGrantResponse": {
+            status?: string | null;
+            /** Format: uuid */
+            challengeId?: string | null;
+            /** Format: uuid */
+            approvalId?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+        };
+        "InventoryX.Application.DTOs.Selling.ReturnLineDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            saleLineId?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: double */
+            qty?: number;
+            /** Format: double */
+            originalUnitPrice?: number;
+            /** Format: double */
+            originalTaxAmount?: number;
+            /** Format: double */
+            lineRefund?: number;
+            disposition?: string | null;
+        };
+        "InventoryX.Application.DTOs.Selling.ReturnTransactionDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            operationId?: string | null;
+            /** Format: uuid */
+            originalSaleId?: string;
+            /** Format: uuid */
+            exchangeSaleId?: string | null;
+            status?: string | null;
+            authorizationRequired?: boolean;
+            authorizedBy?: string | null;
+            refundTender?: string | null;
+            /** Format: double */
+            refundTotal?: number;
+            /** Format: date-time */
+            occurredAt?: string;
+            reason?: string | null;
+            lines?: components["schemas"]["InventoryX.Application.DTOs.Selling.ReturnLineDto"][] | null;
+        };
+        "InventoryX.Application.DTOs.Selling.SaleDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            operationId?: string | null;
+            /** Format: uuid */
+            clientSaleId?: string;
+            /** Format: uuid */
+            locationId?: string;
+            /** Format: uuid */
+            registerId?: string;
+            /** Format: uuid */
+            shiftId?: string;
+            version?: string | null;
+            cashierId?: string | null;
+            status?: string | null;
+            /** Format: double */
+            subtotal?: number;
+            /** Format: double */
+            discountTotal?: number;
+            /** Format: double */
+            taxTotal?: number;
+            /** Format: double */
+            grandTotal?: number;
+            /** Format: double */
+            changeDue?: number;
+            stockConflictFlag?: boolean;
+            allowedActions?: string[] | null;
+            blockerCodes?: string[] | null;
+            /** Format: date-time */
+            occurredAt?: string;
+            lines?: components["schemas"]["InventoryX.Application.DTOs.Selling.SaleLineDto"][] | null;
+            payments?: components["schemas"]["InventoryX.Application.DTOs.Selling.SalePaymentDto"][] | null;
+        };
+        "InventoryX.Application.DTOs.Selling.SaleLineDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
+            productName?: string | null;
+            /** Format: double */
+            qty?: number;
+            /** Format: double */
+            unitPrice?: number;
+            /** Format: double */
+            lineDiscount?: number;
+            /** Format: double */
+            taxAmount?: number;
+            /** Format: double */
+            lineTotal?: number;
+            taxComponents?: string | null;
+            note?: string | null;
+            /** Format: double */
+            qtyReturned?: number;
+            /** Format: double */
+            qtyReturnable?: number;
+            allowedActions?: string[] | null;
+            blockerCodes?: string[] | null;
+        };
+        "InventoryX.Application.DTOs.Selling.SalePaymentDto": {
+            tender?: string | null;
+            /** Format: double */
+            amount?: number;
+            reference?: string | null;
         };
         "InventoryX.Application.Queries.Requests.Billing.BillingInvoiceDto": {
             /** Format: uuid */
@@ -1150,6 +3968,19 @@ export interface components {
             /** Format: int32 */
             expiryYear?: number | null;
             renewalMode?: string | null;
+        };
+        "InventoryX.Application.Queries.Requests.Billing.BillingPaymentIntentDto": {
+            /** Format: uuid */
+            intentId?: string;
+            purpose?: string | null;
+            status?: string | null;
+            /** Format: double */
+            amount?: number;
+            currency?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            settledAt?: string | null;
         };
         "InventoryX.Application.Queries.Requests.Billing.BillingPaymentMethodDto": {
             /** Format: uuid */
@@ -1248,6 +4079,105 @@ export interface components {
             /** Format: int32 */
             limit?: number | null;
         };
+        "InventoryX.Application.Queries.Requests.Inventory.IncrementalReceiptDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            operationId?: string;
+            clientOperationId?: string | null;
+            /** Format: date-time */
+            receivedAt?: string;
+            receivedBy?: string | null;
+            discrepancyReason?: string | null;
+            isFinal?: boolean;
+            finalShortage?: boolean;
+            expectedTransferVersion?: string | null;
+            resultingTransferVersion?: string | null;
+            lines?: components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalReceiptLineDto"][] | null;
+        };
+        "InventoryX.Application.Queries.Requests.Inventory.IncrementalReceiptLineDto": {
+            /** Format: uuid */
+            transferLineId?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
+            /** Format: double */
+            quantityReceived?: number;
+            /** Format: double */
+            outstandingQuantityAfter?: number;
+            discrepancyReason?: string | null;
+        };
+        "InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferDetailDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            fromLocationId?: string;
+            /** Format: uuid */
+            toLocationId?: string;
+            status?: string | null;
+            protocolVersion?: string | null;
+            version?: string | null;
+            discrepancyReason?: string | null;
+            finalShortage?: boolean;
+            legacySummary?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            lines?: components["schemas"]["InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferLineDto"][] | null;
+        };
+        "InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferLineDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: uuid */
+            batchId?: string | null;
+            /** Format: double */
+            quantityDispatched?: number;
+            /** Format: double */
+            cumulativeQuantityReceived?: number;
+            /** Format: double */
+            outstandingQuantity?: number;
+        };
+        "InventoryX.Application.Queries.Requests.Inventory.IncrementalTransferSummaryDto": {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            fromLocationId?: string;
+            /** Format: uuid */
+            toLocationId?: string;
+            status?: string | null;
+            protocolVersion?: string | null;
+            version?: string | null;
+            finalShortage?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int32 */
+            lineCount?: number;
+            /** Format: double */
+            totalDispatched?: number;
+            /** Format: double */
+            totalReceived?: number;
+            /** Format: double */
+            totalOutstanding?: number;
+        };
+        "InventoryX.Application.Queries.Requests.Inventory.StockVersionDto": {
+            version?: string | null;
+        };
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "InventoryX.Domain.Models.Purchasing.PurchaseOrderOrigin": 0 | 1 | 2;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        "InventoryX.Domain.Models.Purchasing.PurchaseOrderStatus": 0 | 1 | 2 | 3 | 4 | 5 | 6;
         /**
          * Format: int32
          * @enum {integer}
@@ -1258,6 +4188,56 @@ export interface components {
          * @enum {integer}
          */
         "InventoryX.Domain.Models.Tenancy.PaymentIntentPurpose": 0 | 1 | 2 | 3 | 4 | 5 | 6;
+        "InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            result?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptDto"];
+            version?: string | null;
+            /** Format: uuid */
+            operationId?: string;
+        };
+        "InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.LandedCostAllocationDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            result?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.LandedCostAllocationDto"];
+            version?: string | null;
+            /** Format: uuid */
+            operationId?: string;
+        };
+        "InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            result?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.PurchaseOrderDto"];
+            version?: string | null;
+            /** Format: uuid */
+            operationId?: string;
+        };
+        "InventoryX.Presentation.Contracts.GuardedPurchasingWriteResult`1[[InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            result?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.SupplierInvoiceDto"];
+            version?: string | null;
+            /** Format: uuid */
+            operationId?: string;
+        };
+        "InventoryX.Presentation.Controllers.v2.ApprovalsController.RequestApprovalBody": {
+            reviewId?: string | null;
+            review?: components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewRequest"];
+            operationKind?: string | null;
+            idempotencyKey?: string | null;
+            managerEmail?: string | null;
+            password?: string | null;
+            twoFactorCode?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.ApprovalsController.VerifyApprovalBody": {
+            twoFactorCode?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.CountsController.OpenBody": {
+            /** Format: uuid */
+            locationId?: string;
+            scope?: string | null;
+            productIds?: string[] | null;
+            /** Format: uuid */
+            categoryId?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.CountsController.ReviewerBody": {
+            reason: string;
+        };
+        "InventoryX.Presentation.Controllers.v2.CountsController.UpdateLinesBody": {
+            lines: components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.StockCountLineInput"][];
+        };
         /** @description Confirmed quote and payment channel for a first purchase. */
         "InventoryX.Presentation.Controllers.v2.CreateBillingPurchaseRequest": {
             /** Format: uuid */
@@ -1273,6 +4253,12 @@ export interface components {
             billingCycle?: components["schemas"]["InventoryX.Domain.Models.Tenancy.BillingCycle"];
             purpose?: components["schemas"]["InventoryX.Domain.Models.Tenancy.PaymentIntentPurpose"];
         };
+        "InventoryX.Presentation.Controllers.v2.GoodsReceiptsController.LandedCostBody": {
+            costType?: string | null;
+            /** Format: double */
+            totalAmount?: number;
+            notes?: string | null;
+        };
         "InventoryX.Presentation.Controllers.v2.MethodVerificationQuoteDto": {
             /** Format: double */
             baseAmount?: number;
@@ -1281,6 +4267,20 @@ export interface components {
             /** Format: double */
             totalAmount?: number;
             currency?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.PreviewPlanChangeRequest": {
+            /** Format: uuid */
+            targetPlanId?: string;
+            billingCycle?: components["schemas"]["InventoryX.Domain.Models.Tenancy.BillingCycle"];
+        };
+        "InventoryX.Presentation.Controllers.v2.PurchaseOrdersController.CloseShortBody": {
+            reason?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.PurchaseOrdersController.ReceiptBody": {
+            /** Format: uuid */
+            locationId?: string;
+            notes?: string | null;
+            lines?: components["schemas"]["InventoryX.Application.Commands.Requests.Purchasing.GoodsReceiptLineInput"][] | null;
         };
         "InventoryX.Presentation.Controllers.v2.RecoveryRequest": {
             methodKind?: string | null;
@@ -1294,6 +4294,75 @@ export interface components {
             channel?: string | null;
             provider?: string | null;
             msisdn?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.ReturnsController.GuardedReturnBody": {
+            reviewId?: string | null;
+            review?: components["schemas"]["InventoryX.Application.DTOs.Selling.AfterSaleReviewRequest"];
+            /** Format: uuid */
+            approvalId?: string | null;
+            refundTender?: string | null;
+            reason?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.SalesController.GuardedVoidBody": {
+            reviewId?: string | null;
+            reason?: string | null;
+            /** Format: uuid */
+            approvalId?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.SalesController.VoidReviewBody": {
+            reason?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.StockController.AdjustmentBody": {
+            /** Format: uuid */
+            locationId?: string;
+            reasonCode?: string | null;
+            note?: string | null;
+            lines: components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.QuantityLine"][];
+        };
+        "InventoryX.Presentation.Controllers.v2.StockController.ConsumptionBody": {
+            /** Format: uuid */
+            locationId?: string;
+            reasonCode?: string | null;
+            note?: string | null;
+            lines: components["schemas"]["InventoryX.Presentation.Controllers.v2.StockController.QuantityLine"][];
+        };
+        "InventoryX.Presentation.Controllers.v2.StockController.CorrectionBody": {
+            /** Format: double */
+            quantity?: number;
+            direction?: string | null;
+            reasonCode?: string | null;
+            note?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.StockController.QuantityLine": {
+            /** Format: uuid */
+            productId?: string;
+            /** Format: uuid */
+            variantId?: string | null;
+            /** Format: double */
+            quantity?: number;
+            direction?: string | null;
+            /** Format: double */
+            unitCost?: number | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            result?: components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.RecordStockAdjustmentResult"];
+            stockVersion?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.StockController.StockWriteResult`1[[InventoryX.Application.DTOs.Inventory.StockMovementDto, InventoryX.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]]": {
+            result?: components["schemas"]["InventoryX.Application.DTOs.Inventory.StockMovementDto"];
+            stockVersion?: string | null;
+        };
+        "InventoryX.Presentation.Controllers.v2.TransfersController.CreateBody": {
+            /** Format: uuid */
+            fromLocationId?: string;
+            /** Format: uuid */
+            toLocationId?: string;
+            lines: components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.TransferLineInput"][];
+        };
+        "InventoryX.Presentation.Controllers.v2.TransfersController.ReceiptBody": {
+            lines: components["schemas"]["InventoryX.Application.Commands.Requests.Inventory.IncrementalReceiptLineInput"][];
+            isFinal?: boolean;
+            discrepancyReason?: string | null;
         };
         "Microsoft.AspNetCore.Mvc.ProblemDetails": {
             type?: string | null;

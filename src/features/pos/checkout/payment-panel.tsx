@@ -80,6 +80,7 @@ export function PaymentPanel({
   const [needsAuth, setNeedsAuth] = useState(false);
   const [offlineError, setOfflineError] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
+  const [splitOptionsOpen, setSplitOptionsOpen] = useState(false);
   const [guard] = useState(() => new SaleSubmissionGuard<CheckoutOutcome>());
   void onCartChange;
 
@@ -250,208 +251,229 @@ export function PaymentPanel({
     : [];
 
   return (
-    <section className="flex flex-col gap-3" aria-label="Split payment">
-      <h2 className="font-semibold">Split payment</h2>
-      {problem && !needsAuth && !offlineError ? (
-        <ProblemSummary problem={problem} />
-      ) : null}
-      {offlineError ? (
-        <ProblemSummary messages={[offlineError]} title="Offline checkout" />
-      ) : null}
-      {currentCartErrors.length > 0 ? (
-        <ProblemSummary messages={currentCartErrors} title="Check the sale" />
-      ) : null}
-      {cart.lines.length > 0 &&
-      (cash || card?.amount || extras.some((entry) => entry.amount)) &&
-      difference ? (
-        <p className="rounded-md bg-muted p-3 text-sm" role="status">
-          {difference.kind === "change" ? "Change to give" : "Still to pay"}:{" "}
-          {formatGhanaMoney(difference.amount)}
-        </p>
-      ) : null}
-      <TextField
-        label="Cash amount"
-        inputMode="decimal"
-        value={cash}
-        error={
-          cash.trim()
-            ? fieldError(problem, "payments.0.amount", "Payments[0].Amount")
-            : undefined
-        }
-        onChange={(event) => {
-          setCash(event.target.value);
-          clearFeedback();
-        }}
-      />
-      {card ? (
-        <div
-          className="flex flex-col gap-2 rounded-lg border p-3"
-          role="group"
-          aria-label="Card tender"
+    <details
+      className="rounded-lg border bg-card"
+      onToggle={(event) => {
+        setSplitOptionsOpen(event.currentTarget.open);
+      }}
+    >
+      <summary className="min-h-touch cursor-pointer px-4 py-3 font-medium">
+        More payment methods · split payment
+      </summary>
+      {splitOptionsOpen ? (
+        <section
+          className="flex flex-col gap-3 border-t p-4"
+          aria-label="Split payment"
         >
-          <TextField
-            label="Card amount"
-            inputMode="decimal"
-            value={card.amount}
-            error={fieldError(
-              problem,
-              `payments.${String(cash.trim() ? 1 : 0)}.amount`,
-              `Payments[${String(cash.trim() ? 1 : 0)}].Amount`,
-            )}
-            disabled={cardBlockedOffline}
-            onChange={(event) => {
-              const value = event.target.value;
-              setCard((current) => (current ? { ...current, amount: value } : current));
-              clearFeedback();
-            }}
-          />
-          <TextField
-            label="Card reference"
-            value={card.reference}
-            required={Boolean(card.amount.trim())}
-            error={
-              attempted && card.amount.trim() && !card.reference.trim()
-                ? "Enter a card reference."
-                : undefined
-            }
-            disabled={cardBlockedOffline}
-            onChange={(event) => {
-              const value = event.target.value;
-              setCard((current) =>
-                current ? { ...current, reference: value } : current,
-              );
-              clearFeedback();
-            }}
-          />
-          {cardBlockedOffline ? (
-            <p className="text-sm text-muted-foreground" role="status">
-              Card authorization is live-only and unavailable while offline.
+          <h2 className="font-semibold">Split payment</h2>
+          <p className="text-sm text-muted-foreground">
+            Record amounts already received through each tender. Card and mobile money
+            references are recorded here; this form does not authorize or collect them.
+          </p>
+          {problem && !needsAuth && !offlineError ? (
+            <ProblemSummary problem={problem} />
+          ) : null}
+          {offlineError ? (
+            <ProblemSummary messages={[offlineError]} title="Offline checkout" />
+          ) : null}
+          {currentCartErrors.length > 0 ? (
+            <ProblemSummary messages={currentCartErrors} title="Check the sale" />
+          ) : null}
+          {cart.lines.length > 0 &&
+          (cash || card?.amount || extras.some((entry) => entry.amount)) &&
+          difference ? (
+            <p className="rounded-md bg-muted p-3 text-sm" role="status">
+              {difference.kind === "change" ? "Change to give" : "Still to pay"}:{" "}
+              {formatGhanaMoney(difference.amount)}
             </p>
           ) : null}
-        </div>
-      ) : null}
-      {extras.map((entry, index) => (
-        <div
-          key={entry.id}
-          className="flex flex-col gap-2 rounded-lg border p-3"
-          role="group"
-          aria-label={`${entry.tender} tender`}
-        >
           <TextField
-            label={`${entry.tender} amount`}
+            label="Cash amount"
             inputMode="decimal"
-            value={entry.amount}
-            error={fieldError(
-              problem,
-              `payments.${extraPaymentIndex(index)}.amount`,
-              `Payments[${extraPaymentIndex(index)}].Amount`,
-            )}
-            onChange={(event) => {
-              const value = event.target.value;
-              setExtras((current) =>
-                current.map((row) =>
-                  row.id === entry.id ? { ...row, amount: value } : row,
-                ),
-              );
-              clearFeedback();
-            }}
-          />
-          <TextField
-            label={`${entry.tender} reference`}
-            value={entry.reference}
-            required={Boolean(entry.amount.trim())}
+            value={cash}
             error={
-              attempted && entry.amount.trim() && !entry.reference.trim()
-                ? `Enter a ${entry.tender} reference.`
+              cash.trim()
+                ? fieldError(problem, "payments.0.amount", "Payments[0].Amount")
                 : undefined
             }
             onChange={(event) => {
-              const value = event.target.value;
-              setExtras((current) =>
-                current.map((row) =>
-                  row.id === entry.id ? { ...row, reference: value } : row,
-                ),
-              );
+              setCash(event.target.value);
               clearFeedback();
             }}
           />
-        </div>
-      ))}
-      {!card ? (
-        <Button
-          type="button"
-          variant="outline"
-          disabled={cardBlockedOffline}
-          title={
-            cardBlockedOffline
-              ? "Card authorization is live-only and unavailable while offline."
-              : undefined
-          }
-          onClick={() => {
-            onPaymentInteraction?.();
-            setCard({ amount: "", reference: "" });
-          }}
-        >
-          Add card tender
-        </Button>
-      ) : null}
-      {TENDERS.filter(
-        (tender): tender is ExtraTender["tender"] =>
-          tender !== "Cash" &&
-          tender !== "Card" &&
-          !extras.some((entry) => entry.tender === tender),
-      ).map((tender) => (
-        <Button
-          key={tender}
-          type="button"
-          variant="outline"
-          onClick={() => {
-            addExtra(tender);
-          }}
-        >
-          Add {tender} tender
-        </Button>
-      ))}
-      <Button
-        type="button"
-        disabled={checkout.isPending}
-        aria-busy={checkout.isPending}
-        onClick={() => {
-          onPaymentInteraction?.();
-          setAttempted(true);
-          checkout.mutate();
-        }}
-      >
-        {isOnline ? "Take split payment" : "Complete offline sale"}
-      </Button>
-
-      <Dialog open={needsAuth} onOpenChange={setNeedsAuth}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Manager authorization</DialogTitle>
-            <DialogDescription>
-              This discount or refund is above the cashier cap. Enter the authorizing
-              manager, then retry.
-            </DialogDescription>
-          </DialogHeader>
-          <TextField
-            label="Authorizing manager"
-            value={authorizer}
-            onChange={(event) => {
-              setAuthorizer(event.target.value);
-            }}
-          />
+          {card ? (
+            <div
+              className="flex flex-col gap-2 rounded-lg border p-3"
+              role="group"
+              aria-label="Card tender"
+            >
+              <TextField
+                label="Card amount"
+                inputMode="decimal"
+                value={card.amount}
+                error={fieldError(
+                  problem,
+                  `payments.${String(cash.trim() ? 1 : 0)}.amount`,
+                  `Payments[${String(cash.trim() ? 1 : 0)}].Amount`,
+                )}
+                disabled={cardBlockedOffline}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setCard((current) =>
+                    current ? { ...current, amount: value } : current,
+                  );
+                  clearFeedback();
+                }}
+              />
+              <TextField
+                label="Card reference"
+                value={card.reference}
+                required={Boolean(card.amount.trim())}
+                error={
+                  attempted && card.amount.trim() && !card.reference.trim()
+                    ? "Enter a card reference."
+                    : undefined
+                }
+                disabled={cardBlockedOffline}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setCard((current) =>
+                    current ? { ...current, reference: value } : current,
+                  );
+                  clearFeedback();
+                }}
+              />
+              {cardBlockedOffline ? (
+                <p className="text-sm text-muted-foreground" role="status">
+                  Card authorization is live-only and unavailable while offline.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {extras.map((entry, index) => (
+            <div
+              key={entry.id}
+              className="flex flex-col gap-2 rounded-lg border p-3"
+              role="group"
+              aria-label={`${entry.tender} tender`}
+            >
+              <TextField
+                label={`${entry.tender} amount`}
+                inputMode="decimal"
+                value={entry.amount}
+                error={fieldError(
+                  problem,
+                  `payments.${extraPaymentIndex(index)}.amount`,
+                  `Payments[${extraPaymentIndex(index)}].Amount`,
+                )}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setExtras((current) =>
+                    current.map((row) =>
+                      row.id === entry.id ? { ...row, amount: value } : row,
+                    ),
+                  );
+                  clearFeedback();
+                }}
+              />
+              <TextField
+                label={`${entry.tender} reference`}
+                value={entry.reference}
+                required={Boolean(entry.amount.trim())}
+                error={
+                  attempted && entry.amount.trim() && !entry.reference.trim()
+                    ? `Enter a ${entry.tender} reference.`
+                    : undefined
+                }
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setExtras((current) =>
+                    current.map((row) =>
+                      row.id === entry.id ? { ...row, reference: value } : row,
+                    ),
+                  );
+                  clearFeedback();
+                }}
+              />
+            </div>
+          ))}
+          {!card ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={cardBlockedOffline}
+              title={
+                cardBlockedOffline
+                  ? "Card authorization is live-only and unavailable while offline."
+                  : undefined
+              }
+              onClick={() => {
+                onPaymentInteraction?.();
+                setCard({ amount: "", reference: "" });
+              }}
+            >
+              Add card tender
+            </Button>
+          ) : null}
+          {TENDERS.filter(
+            (tender): tender is ExtraTender["tender"] =>
+              tender !== "Cash" &&
+              tender !== "Card" &&
+              !extras.some((entry) => entry.tender === tender),
+          ).map((tender) => (
+            <Button
+              key={tender}
+              type="button"
+              variant="outline"
+              onClick={() => {
+                addExtra(tender);
+              }}
+            >
+              Add {tender} tender
+            </Button>
+          ))}
           <Button
             type="button"
+            disabled={checkout.isPending}
+            aria-busy={checkout.isPending}
             onClick={() => {
+              onPaymentInteraction?.();
               setAttempted(true);
               checkout.mutate();
             }}
           >
-            Retry with authorization
+            {isOnline ? "Take split payment" : "Complete offline sale"}
           </Button>
-        </DialogContent>
-      </Dialog>
-    </section>
+
+          <Dialog open={needsAuth} onOpenChange={setNeedsAuth}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Manager authorization</DialogTitle>
+                <DialogDescription>
+                  This discount or refund is above the cashier cap. Enter the
+                  authorizing manager, then retry.
+                </DialogDescription>
+              </DialogHeader>
+              <TextField
+                label="Authorizing manager"
+                value={authorizer}
+                onChange={(event) => {
+                  setAuthorizer(event.target.value);
+                }}
+              />
+              <Button
+                type="button"
+                onClick={() => {
+                  setAttempted(true);
+                  checkout.mutate();
+                }}
+              >
+                Retry with authorization
+              </Button>
+            </DialogContent>
+          </Dialog>
+        </section>
+      ) : null}
+    </details>
   );
 }

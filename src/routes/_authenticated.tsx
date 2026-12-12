@@ -27,6 +27,12 @@ import { LocationSwitcher } from "../shared/location/use-active-location";
 import { useTenant } from "../features/tenant/api/tenant-queries";
 import { cn } from "../shared/utils/cn";
 import type { NavItem } from "../app/navigation/nav-config";
+import { UnsavedNavigationBlocker } from "../shared/forms/use-unsaved-work-guard";
+import { useAccessContext } from "../shared/auth/access-context";
+import {
+  DESTINATIONS,
+  evaluateDestinationAccess,
+} from "../app/navigation/destination-registry";
 
 function oauthTokenSearch(
   search: Record<string, unknown>,
@@ -88,6 +94,7 @@ function AuthenticatedLayout() {
   const { session } = useSession();
   const navigate = useNavigate();
   const tenant = useTenant();
+  const accessQuery = useAccessContext();
   const isOnline = useOnlineStatus();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const pendingSaleCount = useSyncExternalStore(
@@ -97,13 +104,28 @@ function AuthenticatedLayout() {
   );
 
   const navigationGroups = session
-    ? buildNavigationGroups(session, tenant.data?.tenant.onboardingChecklist)
+    ? buildNavigationGroups(
+        session,
+        tenant.data?.tenant.onboardingChecklist,
+        accessQuery.data ?? null,
+      )
     : [];
 
   const tenantLabel = tenant.data?.tenant.name;
   const roleLabel = session?.role;
   const primaryCta = session ? resolvePrimaryShellCta(session) : undefined;
-  const currentPage = routeLabel(pathname);
+  const currentDestination = DESTINATIONS.filter(
+    (destination) =>
+      pathname === destination.route || pathname.startsWith(`${destination.route}/`),
+  ).sort((a, b) => b.route.length - a.route.length)[0];
+  const currentAccess =
+    currentDestination && session && accessQuery.data
+      ? evaluateDestinationAccess(currentDestination, {
+          session,
+          accessContext: accessQuery.data,
+        })
+      : null;
+  const currentPage = currentDestination?.title ?? routeLabel(pathname);
 
   const renderNavLink = (item: NavItem, className: string, onNavigate?: () => void) => (
     <Link
@@ -122,6 +144,16 @@ function AuthenticatedLayout() {
         <item.icon className="size-4 shrink-0 opacity-90" aria-hidden />
       ) : null}
       {item.label}
+      {item.accessState === "planLocked" ? (
+        <span className="ml-auto rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-900">
+          {item.requiredPlanLabel ?? "Plan"}
+        </span>
+      ) : null}
+      {item.accessState === "readOnly" ? (
+        <span className="ml-auto rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-900">
+          Read only
+        </span>
+      ) : null}
     </Link>
   );
 
@@ -159,8 +191,65 @@ function AuthenticatedLayout() {
       }
       renderLink={renderNavLink}
     >
+      <UnsavedNavigationBlocker />
       <SubscriptionBanner />
-      <Outlet />
+      {accessQuery.isPending ? (
+        <div role="status" className="rounded-lg border bg-card p-5">
+          Checking your access…
+        </div>
+      ) : null}
+      {accessQuery.isError ||
+      !accessQuery.data ||
+      accessQuery.data.accessMode === "unavailable" ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-700 bg-amber-50 p-5"
+        >
+          <h1 className="font-semibold">Access details are unavailable</h1>
+          <p className="mt-1 text-sm">
+            Protected business information is paused until access can be confirmed.
+          </p>
+          <button
+            type="button"
+            className="mt-3 underline"
+            onClick={() => void accessQuery.refetch()}
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
+      {accessQuery.data && currentAccess?.state === "planLocked" ? (
+        <div
+          role="status"
+          className="rounded-lg border border-amber-700 bg-amber-50 p-5"
+        >
+          <h1 className="font-semibold">
+            {currentDestination?.title} is not included in your plan
+          </h1>
+          <p className="mt-1 text-sm">
+            {currentAccess.requiredPlanLabel
+              ? `Available with ${currentAccess.requiredPlanLabel}. `
+              : ""}
+            {currentAccess.nextAction === "contactOwner"
+              ? "Contact your business owner to review this feature."
+              : "Review plan options to enable this feature."}
+          </p>
+        </div>
+      ) : null}
+      {accessQuery.data && currentAccess?.state === "forbidden" ? (
+        <div role="status" className="rounded-lg border bg-card p-5">
+          <h1 className="font-semibold">This task is not available to your role</h1>
+          <p className="mt-1 text-sm">
+            Contact your business owner if you need access.
+          </p>
+        </div>
+      ) : null}
+      {accessQuery.data &&
+      (!currentDestination ||
+        currentAccess?.state === "allowed" ||
+        currentAccess?.state === "readOnly") ? (
+        <Outlet />
+      ) : null}
     </AppShell>
   );
 }

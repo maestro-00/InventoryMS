@@ -10,18 +10,20 @@ import {
 import {
   internalRedirectTarget,
   parseInternalRedirect,
+  parseAccountEntryIntent,
+  planIntentReturnTarget,
 } from "../shared/auth/redirect-target";
 import { useSession } from "../shared/auth/session-context";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
-    const target = search["redirect"];
-    return typeof target === "string" ? { redirect: target } : {};
-  },
+  validateSearch: (search: Record<string, unknown>) => parseAccountEntryIntent(search),
   beforeLoad: async ({ context, search }) => {
     await context.sessionManager.whenRestored();
     if (!context.sessionManager.getSnapshot()) return;
-    const target = parseInternalRedirect(search.redirect);
+    const intent = parseAccountEntryIntent(search);
+    const target = parseInternalRedirect(
+      intent.redirect ?? planIntentReturnTarget(intent) ?? undefined,
+    );
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- router redirect
     throw redirect(
       target ? { to: target.to, search: target.search } : { to: "/dashboard" },
@@ -31,7 +33,9 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  const target = internalRedirectTarget(Route.useSearch().redirect);
+  const intent = Route.useSearch();
+  const target =
+    internalRedirectTarget(intent.redirect) ?? planIntentReturnTarget(intent);
   const navigate = useNavigate();
   const { manager } = useSession();
   const [sessionError, setSessionError] = useState<string | null>(null);
@@ -75,7 +79,15 @@ function LoginPage() {
           />
           <p className="mt-6 text-center text-xs text-muted-foreground">
             New to InventoryMS?{" "}
-            <Link to="/register" className="font-medium text-primary hover:underline">
+            <Link
+              to="/register"
+              search={{
+                ...(intent.plan ? { plan: intent.plan } : {}),
+                ...(intent.cycle ? { cycle: intent.cycle } : {}),
+                ...(intent.redirect ? { redirect: intent.redirect } : {}),
+              }}
+              className="font-medium text-primary hover:underline"
+            >
               Create a business
             </Link>
           </p>

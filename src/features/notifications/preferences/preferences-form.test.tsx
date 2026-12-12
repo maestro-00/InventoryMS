@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,9 +6,54 @@ import { http, HttpResponse } from "msw";
 import { server } from "../../../shared/test/msw/server";
 import { sessionManager } from "../../../shared/auth/session-manager";
 import { ownerSession } from "../../../../tests/fixtures/provider/session";
+import { SessionDraftStore } from "../../../shared/forms/session-draft-store";
 import { NotificationPreferences } from "./preferences-form";
 
 describe("notification preferences", () => {
+  beforeEach(() => {
+    new SessionDraftStore(sessionStorage).clearIdentityScope({
+      userId: ownerSession.userId,
+      tenantId: ownerSession.tenantId,
+    });
+    sessionStorage.clear();
+  });
+  it("preserves a restored preference when the server response arrives", async () => {
+    sessionManager.setSession({
+      ...ownerSession,
+      locationScope: [...ownerSession.locationScope],
+      accessToken: "access",
+      refreshToken: "refresh",
+    });
+    new SessionDraftStore(sessionStorage).save({
+      scope: {
+        userId: ownerSession.userId,
+        tenantId: ownerSession.tenantId,
+        locationId: "",
+      },
+      identity: {
+        formKind: "notificationPreferences",
+        recordId: "current-user-preferences",
+        locationId: "",
+      },
+      values: { matrix: [{ type: 0, channel: 0, isEnabled: false, threshold: "9" }] },
+    });
+    server.use(
+      http.get("*/api/v1/notification-preferences", () => HttpResponse.json([])),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <NotificationPreferences />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => {
+      expect(client.getQueryState(["notification-preferences"])?.status).toBe(
+        "success",
+      );
+    });
+    expect(screen.getByLabelText(/^LowStock InApp$/i)).not.toBeChecked();
+    expect(screen.getByLabelText(/LowStock InApp threshold/i)).toHaveValue("9");
+  });
   it("seeds defaults when InventoryX returns an empty matrix, then saves edits", async () => {
     const user = userEvent.setup();
     let saved:

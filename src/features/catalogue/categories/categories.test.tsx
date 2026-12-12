@@ -4,11 +4,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { server } from "../../../shared/test/msw/server";
 import { renderWithProviders } from "../../../shared/test/render";
+import { renderWithRouter } from "../../../shared/test/render-router";
 import { selectRadixOption } from "../../../shared/test/select-radix";
 import { CategoryMaintenance } from "./category-maintenance";
 import { descendantIds, wouldCreateCycle } from "./category-tree";
 import {
   categoryTree,
+  pagedProducts,
   CATEGORY_ID,
   CHILD_CATEGORY_ID,
 } from "../../../../tests/fixtures/provider/us1";
@@ -179,6 +181,9 @@ describe("category maintenance", () => {
     let deactivated = false;
     server.use(
       listHandler(),
+      http.get("*/api/v1/products", () =>
+        HttpResponse.json({ ...pagedProducts, totalCount: 0, items: [] }),
+      ),
       http.delete(`*/api/v1/categories/${CHILD_CATEGORY_ID}`, () => {
         deactivated = true;
         return new HttpResponse(null, { status: 204 });
@@ -197,6 +202,70 @@ describe("category maintenance", () => {
     await waitFor(() => {
       expect(deactivated).toBe(true);
     });
+  });
+
+  it("shows the live affected-product count and blocks deactivation until reassignment", async () => {
+    const user = userEvent.setup();
+    server.use(
+      listHandler(),
+      http.get("*/api/v1/products", () =>
+        HttpResponse.json({ ...pagedProducts, totalCount: 2 }),
+      ),
+      http.delete(
+        `*/api/v1/categories/${CHILD_CATEGORY_ID}`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+
+    renderWithRouter(<CategoryMaintenance />);
+    const row = await screen.findByRole("listitem", { name: /dry goods/i });
+    await user.click(within(row).getByRole("button", { name: /deactivate/i }));
+
+    expect(
+      await screen.findByText(/2 products are assigned to this category/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /yes, deactivate/i })).toBeDisabled();
+    expect(
+      screen.getByRole("link", { name: /review assigned products/i }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining(`categoryId=${CHILD_CATEGORY_ID}`),
+    );
+  });
+
+  it("rechecks provider consequences before deactivation", async () => {
+    const user = userEvent.setup();
+    let productReads = 0;
+    let deactivated = false;
+    server.use(
+      listHandler(),
+      http.get("*/api/v1/products", () => {
+        productReads += 1;
+        return HttpResponse.json({
+          ...pagedProducts,
+          totalCount: productReads === 1 ? 0 : 1,
+        });
+      }),
+      http.delete(`*/api/v1/categories/${CHILD_CATEGORY_ID}`, () => {
+        deactivated = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    renderWithRouter(<CategoryMaintenance />);
+    const row = await screen.findByRole("listitem", { name: /dry goods/i });
+    await user.click(within(row).getByRole("button", { name: /deactivate/i }));
+    const confirm = await screen.findByRole("button", { name: /yes, deactivate/i });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+
+    await waitFor(() => {
+      expect(productReads).toBeGreaterThanOrEqual(2);
+    });
+    expect(deactivated).toBe(false);
+    expect(
+      await screen.findByText(/1 product is assigned to this category/i),
+    ).toBeInTheDocument();
   });
 
   it("surfaces a provider conflict without losing the draft name", async () => {

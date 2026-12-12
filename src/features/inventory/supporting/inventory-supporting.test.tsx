@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { server } from "../../../shared/test/msw/server";
 import { renderWithProviders } from "../../../shared/test/render";
@@ -61,9 +61,15 @@ describe("internal consumption", () => {
       http.get("*/api/v1/stock/adjustment-reasons", () =>
         HttpResponse.json(us3.adjustmentReasons),
       ),
-      http.post("*/api/v1/stock/consumption", async ({ request }) => {
+      http.get("*/api/v2/stock/version", () =>
+        HttpResponse.json({ version: "stock-v1" }, { headers: { ETag: '"stock-v1"' } }),
+      ),
+      http.post("*/api/v2/stock/consumption", async ({ request }) => {
         body = await request.json();
-        return HttpResponse.json(us3.appliedAdjustment);
+        return HttpResponse.json(
+          { result: us3.appliedAdjustment, stockVersion: "stock-v2" },
+          { headers: { ETag: '"stock-v2"' } },
+        );
       }),
     );
     renderWithProviders(<ConsumptionForm />);
@@ -73,18 +79,16 @@ describe("internal consumption", () => {
       us1.LOCATION_ID,
     );
     await selectRadixOption(user, screen.getByLabelText(/^product/i), us1.PRODUCT_ID);
-    await user.type(screen.getByLabelText(/quantity used/i), "-1");
+    await user.type(screen.getByLabelText(/quantity used/i), "1");
     await selectRadixOption(user, screen.getByLabelText(/^reason/i), "PersonalUse");
     await user.type(screen.getByLabelText(/^note/i), "Staff tea");
     await user.click(screen.getByRole("button", { name: /record consumption/i }));
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(/consumption applied/i);
-    });
+    expect(await screen.findByText(/consumption applied/i)).toBeInTheDocument();
     expect(body).toMatchObject({
       locationId: us1.LOCATION_ID,
       reasonCode: "PersonalUse",
       note: "Staff tea",
-      lines: [{ productId: us1.PRODUCT_ID, qtyDelta: -1 }],
+      lines: [{ productId: us1.PRODUCT_ID, quantity: 1, direction: "Decrease" }],
     });
   });
 });

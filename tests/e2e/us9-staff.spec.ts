@@ -24,20 +24,21 @@ test("@critical owner invites cashier, sets PIN, enrolls 2FA, and reviews audit"
 }) => {
   test.setTimeout(180_000);
   await signIn(page);
+  await navigateApp(page, "Locations");
+  await page.getByLabel(/location name/i).fill("Main Shop");
+  await page.getByRole("button", { name: /save location/i }).click();
   await navigateApp(page, "Staff");
-  await expect(
-    page.getByRole("heading", { name: /staff administration/i }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^staff$/i })).toBeVisible();
 
   await page.getByLabel(/invite email/i).fill("cashier@kwame.gh");
-  await selectFieldOption(page, /^role$/i, { label: "Cashier · Sell" });
-  await submitNamedButton(page, /send invitation/i);
-  await expect(page.getByRole("status")).toContainText(/invitation token issued/i, {
-    timeout: 15_000,
-  });
-  await expect(page.getByText(/cashier@kwame.gh · cashier · invited/i)).toBeVisible({
-    timeout: 15_000,
-  });
+  await selectFieldOption(page, /^role$/i, { label: "Cashier · Process sales" });
+  await selectFieldOption(page, /location scope/i, { label: "Main Shop" });
+  await submitNamedButton(page, /review invitation/i);
+  await submitNamedButton(page, /confirm and send invitation/i);
+  await expect(page.getByText("Invitation created.")).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByText(/cashier@kwame\.gh · Cashier · Invitation pending/i).last(),
+  ).toBeVisible({ timeout: 15_000 });
 
   const pinForm = page.getByRole("form", { name: "Register PIN" });
   await pinForm.getByLabel("New PIN").fill("2468");
@@ -48,7 +49,7 @@ test("@critical owner invites cashier, sets PIN, enrolls 2FA, and reviews audit"
     .click();
   await expect(page.getByText(/pin updated/i)).toBeVisible({ timeout: 15_000 });
 
-  await expect(page.getByText(/userinvited|registerpinset/i).first()).toBeVisible();
+  await expect(page.getByRole("row", { name: /User Invited/i })).toBeVisible();
 
   await navigateApp(page, "Security");
   await submitNamedButton(page, /enroll 2fa/i);

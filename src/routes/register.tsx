@@ -5,13 +5,27 @@ import {
   RegisterLeftPanel,
 } from "../features/marketing/layout/public-auth-layout";
 import { useSession } from "../shared/auth/session-context";
+import {
+  parseAccountEntryIntent,
+  parseInternalRedirect,
+  planIntentReturnTarget,
+} from "../shared/auth/redirect-target";
 
 export const Route = createFileRoute("/register")({
-  beforeLoad: async ({ context }) => {
+  validateSearch: (search: Record<string, unknown>) => parseAccountEntryIntent(search),
+  beforeLoad: async ({ context, search }) => {
     await context.sessionManager.whenRestored();
     if (!context.sessionManager.getSnapshot()) return;
+    const intent = parseAccountEntryIntent(search);
+    const destination = parseInternalRedirect(
+      intent.redirect ?? planIntentReturnTarget(intent) ?? undefined,
+    );
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- router redirect
-    throw redirect({ to: "/dashboard" });
+    throw redirect(
+      destination
+        ? { to: destination.to, search: destination.search }
+        : { to: "/dashboard" },
+    );
   },
   component: RegisterPage,
 });
@@ -19,6 +33,7 @@ export const Route = createFileRoute("/register")({
 function RegisterPage() {
   const navigate = useNavigate();
   const { manager } = useSession();
+  const intent = Route.useSearch();
 
   return (
     <PublicAuthLayout
@@ -34,6 +49,7 @@ function RegisterPage() {
             Start your 14-day Professional trial — no credit card needed.
           </p>
           <RegistrationForm
+            hasPlanIntent={Boolean(intent.plan && intent.cycle)}
             onRegistered={(result) => {
               manager.setSession({
                 userId: result.tenantId,
@@ -57,12 +73,27 @@ function RegisterPage() {
                 accessToken: result.accessToken,
                 refreshToken: result.refreshToken,
               });
-              void navigate({ to: "/onboarding" });
+              void navigate({
+                to: "/onboarding",
+                search: {
+                  ...(intent.plan ? { plan: intent.plan } : {}),
+                  ...(intent.cycle ? { cycle: intent.cycle } : {}),
+                  ...(intent.redirect ? { redirect: intent.redirect } : {}),
+                },
+              });
             }}
           />
           <p className="mt-6 text-center text-xs text-muted-foreground">
             Already have an account?{" "}
-            <Link to="/login" className="font-medium text-primary hover:underline">
+            <Link
+              to="/login"
+              search={{
+                ...(intent.plan ? { plan: intent.plan } : {}),
+                ...(intent.cycle ? { cycle: intent.cycle } : {}),
+                ...(intent.redirect ? { redirect: intent.redirect } : {}),
+              }}
+              className="font-medium text-primary hover:underline"
+            >
               Sign in
             </Link>
           </p>

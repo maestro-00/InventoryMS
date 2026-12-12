@@ -15,10 +15,9 @@ export function OfflineProvisionalReceipt(props: OfflineReceiptProps) {
   return (
     <article aria-label="Provisional offline receipt" className="space-y-3">
       <Alert role="status" variant="success">
-        <AlertTitle>Sale saved on this register</AlertTitle>
+        <AlertTitle>Sale saved on this device</AlertTitle>
         <AlertDescription>
-          It is waiting to sync. This provisional receipt is not the final fiscal
-          receipt.
+          Awaiting sync. This provisional receipt is not the final fiscal receipt.
         </AlertDescription>
       </Alert>
       <header>

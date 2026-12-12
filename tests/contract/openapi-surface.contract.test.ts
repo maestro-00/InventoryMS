@@ -134,11 +134,10 @@ describe("OpenAPI surface", () => {
     expect(pageSize?.schema?.default).toBe(50);
     expect(pageSize?.schema?.maximum).toBe(200);
   });
-
-  it("documents ETag / If-Match concurrency headers", () => {
-    const raw = readFileSync(SNAPSHOT_PATH, "utf8");
-    expect(raw).toMatch(/ETag|etag/);
+  it("documents If-Match concurrency inputs and versioned results", () => {
+    const raw = readFileSync("openapi/inventoryx-v2.json", "utf8");
     expect(raw).toMatch(/If-Match|if-match|IfMatch/);
+    expect(raw).toContain('"version"');
   });
 
   it("documents RFC 7807 problem+json responses", () => {

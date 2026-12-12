@@ -10,6 +10,14 @@ import {
   closePurchaseOrderShort,
   createPurchaseOrder,
   fetchPurchaseOrders,
+  fetchPurchaseOrderDetail,
+  fetchPurchaseOrderReceipts,
+  fetchGoodsReceiptDetail,
+  fetchSupplierInvoiceDetail,
+  fetchSupplierInvoices,
+  fetchLandedCostHistory,
+  recordGoodsReceiptGuarded,
+  updatePurchaseOrderDraft,
   fetchSupplierOrders,
   fetchSupplierPerformance,
   fetchSupplierProducts,
@@ -56,6 +64,234 @@ const sampleOrder = (status = "Draft"): PurchaseOrderRecord => ({
 });
 
 describe("purchasing api helpers", () => {
+  it("loads validated saved purchasing details and paged history with current versions", async () => {
+    server.use(
+      http.get(`*/api/v1/purchase-orders/${orderId}`, () =>
+        HttpResponse.json({
+          id: orderId,
+          supplierId,
+          supplierName: "Tema Wholesale",
+          deliverToLocationId: locationId,
+          locationName: "Main",
+          status: "PartiallyReceived",
+          origin: "Manual",
+          originReferenceId: null,
+          requiredBy: null,
+          notes: null,
+          total: "120.00",
+          version: "order-v3",
+          lines: [{ ...sampleOrder().lines[0], outstandingQty: "4", lineTotal: "120" }],
+          history: ["Created"],
+          allowedActions: ["receive"],
+          receipts: [],
+          invoices: [],
+        }),
+      ),
+      http.get(`*/api/v1/purchase-orders/${orderId}/receipts`, ({ request }) => {
+        expect(new URL(request.url).searchParams.get("pageSize")).toBe("50");
+        return HttpResponse.json({
+          items: [
+            {
+              id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+              number: "GR-1",
+              occurredAt: "2026-01-01T00:00:00Z",
+              status: "Recorded",
+            },
+          ],
+          page: 1,
+          pageSize: 50,
+          totalCount: 1,
+        });
+      }),
+      http.get("*/api/v1/goods-receipts/dddddddd-dddd-4ddd-8ddd-dddddddddddd", () =>
+        HttpResponse.json({
+          id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          receiptNumber: "GR-1",
+          purchaseOrderId: orderId,
+          purchaseOrderNumber: "PO-1",
+          supplierId,
+          supplierName: "Tema Wholesale",
+          locationId,
+          locationName: "Main",
+          receivedAt: "2026-01-01T00:00:00Z",
+          receivedBy: null,
+          notes: null,
+          version: "receipt-v2",
+          lines: [],
+          invoices: [],
+        }),
+      ),
+      http.get("*/api/v1/supplier-invoices/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", () =>
+        HttpResponse.json({
+          id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+          supplierId,
+          supplierName: "Tema Wholesale",
+          purchaseOrderId: orderId,
+          purchaseOrderNumber: "PO-1",
+          invoiceNumber: "SI-1",
+          invoiceDate: "2026-01-01T00:00:00Z",
+          totalAmount: "130",
+          hasPriceVariance: true,
+          notes: null,
+          version: "invoice-v1",
+          lines: [],
+        }),
+      ),
+      http.get("*/api/v1/supplier-invoices", () =>
+        HttpResponse.json({ items: [], page: 1, pageSize: 50, totalCount: 0 }),
+      ),
+      http.get(
+        "*/api/v1/goods-receipts/dddddddd-dddd-4ddd-8ddd-dddddddddddd/landed-costs",
+        () => HttpResponse.json({ items: [], page: 1, pageSize: 50, totalCount: 0 }),
+      ),
+    );
+    await expect(fetchPurchaseOrderDetail(orderId)).resolves.toMatchObject({
+      version: "order-v3",
+      etag: '"order-v3"',
+      lines: [{ outstandingQty: "4" }],
+    });
+    await expect(fetchPurchaseOrderReceipts(orderId)).resolves.toMatchObject({
+      totalCount: 1,
+      items: [{ number: "GR-1" }],
+    });
+    await expect(
+      fetchGoodsReceiptDetail("dddddddd-dddd-4ddd-8ddd-dddddddddddd"),
+    ).resolves.toMatchObject({ version: "receipt-v2", etag: '"receipt-v2"' });
+    await expect(
+      fetchSupplierInvoiceDetail("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"),
+    ).resolves.toMatchObject({
+      invoiceNumber: "SI-1",
+      version: "invoice-v1",
+      etag: '"invoice-v1"',
+    });
+    await expect(
+      fetchSupplierInvoices({ purchaseOrderId: orderId }),
+    ).resolves.toMatchObject({ totalCount: 0 });
+    await expect(
+      fetchLandedCostHistory("dddddddd-dddd-4ddd-8ddd-dddddddddddd"),
+    ).resolves.toMatchObject({ totalCount: 0 });
+  });
+
+  it("sends every receipt line with the exact strong version and repeat identity", async () => {
+    const requests: Array<{
+      etag: string | null;
+      key: string | null;
+      body: { lines: unknown[] };
+    }> = [];
+    server.use(
+      http.post(`*/api/v2/purchase-orders/${orderId}/receipts`, async ({ request }) => {
+        requests.push({
+          etag: request.headers.get("If-Match"),
+          key: request.headers.get("Idempotency-Key"),
+          body: (await request.json()) as { lines: unknown[] },
+        });
+        return HttpResponse.json({
+          result: {
+            id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            receiptNumber: "GR-2",
+            purchaseOrderId: orderId,
+            locationId,
+            purchaseOrderStatus: "PartiallyReceived",
+            lines: [],
+          },
+          version: "next-version",
+          operationId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+        });
+      }),
+    );
+    await expect(
+      recordGoodsReceiptGuarded(
+        {
+          purchaseOrderId: orderId,
+          locationId,
+          lines: [
+            { purchaseOrderLineId: lineId, qtyReceived: 2, qtyDamaged: 0, unitCost: 6 },
+            {
+              purchaseOrderLineId: "cccccccc-cccc-4ccc-8ccc-cccccccccccd",
+              qtyReceived: 3,
+              qtyDamaged: 1,
+              unitCost: 4,
+            },
+          ],
+        },
+        '"current-version"',
+        "receipt-operation-1",
+      ),
+    ).resolves.toMatchObject({
+      etag: '"next-version"',
+      result: { receiptNumber: "GR-2" },
+    });
+    expect(requests[0]).toMatchObject({
+      etag: '"current-version"',
+      key: "receipt-operation-1",
+      body: {
+        lines: [
+          { purchaseOrderLineId: lineId },
+          { purchaseOrderLineId: "cccccccc-cccc-4ccc-8ccc-cccccccccccd" },
+        ],
+      },
+    });
+    await expect(
+      recordGoodsReceiptGuarded(
+        { purchaseOrderId: orderId, locationId, lines: [] },
+        'W/"stale"',
+        "key",
+      ),
+    ).rejects.toThrow(/strong record version/i);
+  });
+
+  it("saves an all-line supplier, location and product draft with its current version", async () => {
+    const requests: Array<{ etag: string | null; body: Record<string, unknown> }> = [];
+    server.use(
+      http.patch(`*/api/v1/purchase-orders/${orderId}`, async ({ request }) => {
+        requests.push({
+          etag: request.headers.get("If-Match"),
+          body: (await request.json()) as Record<string, unknown>,
+        });
+        return HttpResponse.json(
+          { ...sampleOrder(), supplierId, deliverToLocationId: locationId },
+          { headers: { ETag: '"po-v4"' } },
+        );
+      }),
+    );
+    await expect(
+      updatePurchaseOrderDraft(
+        orderId,
+        {
+          supplierId,
+          deliverToLocationId: locationId,
+          notes: "Reviewed order",
+          lines: [
+            { productId, description: "Sugar", orderedQty: "20", unitCost: "6" },
+            {
+              productId: "45444444-4444-4444-8444-444444444444",
+              description: "Rice",
+              orderedQty: "7",
+              unitCost: "4",
+            },
+          ],
+        },
+        '"po-v3"',
+      ),
+    ).resolves.toMatchObject({ etag: '"po-v4"' });
+    expect(requests[0]).toMatchObject({
+      etag: '"po-v3"',
+      body: {
+        supplierId,
+        deliverToLocationId: locationId,
+        notes: "Reviewed order",
+        lines: [
+          { productId, orderedQty: 20, unitCost: 6 },
+          {
+            productId: "45444444-4444-4444-8444-444444444444",
+            orderedQty: 7,
+            unitCost: 4,
+          },
+        ],
+      },
+    });
+  });
+
   it("preserves the provider reason when draft order creation is rejected", async () => {
     server.use(
       http.post("*/api/v1/purchase-orders", () =>

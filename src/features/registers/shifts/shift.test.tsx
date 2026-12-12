@@ -9,7 +9,10 @@ import { CashMovementForm } from "./cash-movement";
 import { ZReport } from "./z-report";
 import { sessionManager } from "../../../shared/auth/session-manager";
 import { ownerSession } from "../../../../tests/fixtures/provider/session";
+import { shiftRecord } from "../../../../tests/fixtures/provider/us1";
+import { SessionProvider } from "../../../shared/auth/session-context";
 import { selectRadixOption } from "../../../shared/test/select-radix";
+import { setPendingSaleCount } from "../../offline-sync/pending-sale-count-store";
 
 const shiftId = "11111111-1111-4111-8111-111111111111";
 
@@ -18,8 +21,10 @@ describe("shift reconciliation", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <CashMovementForm shiftId={shiftId} />
-        <CloseShiftForm shiftId={shiftId} />
+        <SessionProvider>
+          <CashMovementForm shiftId={shiftId} />
+          <CloseShiftForm shiftId={shiftId} />
+        </SessionProvider>
       </QueryClientProvider>,
     );
     expect(screen.getByLabelText(/reason/i)).toBeInTheDocument();
@@ -77,8 +82,10 @@ describe("shift reconciliation", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <CashMovementForm shiftId={shiftId} />
-        <CloseShiftForm shiftId={shiftId} onClosed={onClosed} />
+        <SessionProvider>
+          <CashMovementForm shiftId={shiftId} />
+          <CloseShiftForm shiftId={shiftId} onClosed={onClosed} />
+        </SessionProvider>
       </QueryClientProvider>,
     );
     expect(await screen.findByText("GH₵100.00")).toBeInTheDocument();
@@ -92,7 +99,7 @@ describe("shift reconciliation", () => {
     const amount = screen.getByLabelText(/^amount/i);
     await user.clear(amount);
     await user.type(amount, "20.00");
-    await user.click(screen.getByRole("button", { name: /record movement/i }));
+    await user.click(screen.getByRole("button", { name: /record cash out/i }));
     expect(await screen.findByText("GH₵80.00")).toBeInTheDocument();
     expect(screen.getByText("Projected variance").nextElementSibling).toHaveTextContent(
       "GH₵0.00",
@@ -111,7 +118,7 @@ describe("shift reconciliation", () => {
       expect(closeBody).toEqual({ closingCounted: 80 });
       expect(onClosed).toHaveBeenCalled();
     });
-    expect(await screen.findByRole("status")).toHaveTextContent(/shift closed/i);
+    expect(await screen.findByText(/shift closed \(Closed\)/i)).toBeInTheDocument();
   });
 
   it("shows an actionable error when InventoryX rejects the close", async () => {
@@ -152,13 +159,74 @@ describe("shift reconciliation", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <CloseShiftForm shiftId={shiftId} />
+        <SessionProvider>
+          <CloseShiftForm shiftId={shiftId} />
+        </SessionProvider>
       </QueryClientProvider>,
     );
-    await user.type(screen.getByLabelText(/closing counted cash/i), "0.00");
+    const counted = screen.getByLabelText(/closing counted cash/i);
+    await user.clear(counted);
+    await user.type(counted, "0.00");
     await user.click(screen.getByRole("button", { name: /close with count/i }));
     await user.click(screen.getByRole("button", { name: "Close shift" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/open shift not found/i);
+  });
+
+  it("rechecks expected cash before closing and keeps queued offline sales visible", async () => {
+    const user = userEvent.setup();
+    sessionManager.setSession({
+      ...ownerSession,
+      locationScope: [...ownerSession.locationScope],
+      accessToken: "access",
+      refreshToken: "refresh",
+    });
+    let reportCalls = 0;
+    let closeCalls = 0;
+    server.use(
+      http.get(`*/api/v1/shifts/${shiftId}/z-report`, () => {
+        reportCalls += 1;
+        const expectedCash = reportCalls === 1 ? 100 : 120;
+        return HttpResponse.json({
+          shiftId,
+          sales: 0,
+          cashTendered: 0,
+          refunds: 0,
+          discounts: 0,
+          voids: 0,
+          expectedCash,
+          countedCash: null,
+          variance: null,
+        });
+      }),
+      http.post(`*/api/v1/shifts/${shiftId}/close`, () => {
+        closeCalls += 1;
+        return HttpResponse.json({ ...shiftRecord, status: "Closed" });
+      }),
+    );
+    setPendingSaleCount(2);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <SessionProvider>
+          <CloseShiftForm shiftId={shiftId} />
+        </SessionProvider>
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByText(/2 unsynced sale\(s\).*InventoryX still decides/i),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("GH₵100.00")).toBeInTheDocument();
+    const counted = screen.getByLabelText(/closing counted cash/i);
+    await user.clear(counted);
+    await user.type(counted, "100.00");
+    await user.click(screen.getByRole("button", { name: /close with count/i }));
+    await user.click(screen.getByRole("button", { name: "Close shift" }));
+    expect(
+      await screen.findByText(/expected cash changed while this count was open/i),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("GH₵120.00")).toBeInTheDocument();
+    expect(closeCalls).toBe(0);
+    setPendingSaleCount(0);
   });
 
   it("loads a Z report with tender breakdown", async () => {
@@ -186,7 +254,9 @@ describe("shift reconciliation", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <ZReport shiftId={shiftId} />
+        <SessionProvider>
+          <ZReport shiftId={shiftId} />
+        </SessionProvider>
       </QueryClientProvider>,
     );
     expect(

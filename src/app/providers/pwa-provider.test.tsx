@@ -39,6 +39,12 @@ describe("pwa provider", () => {
     expect(canRegisterServiceWorker({ DEV: true }, { serviceWorker: {} })).toBe(false);
     expect(canRegisterServiceWorker({ DEV: false }, {})).toBe(false);
     expect(canRegisterServiceWorker({ DEV: false }, { serviceWorker: {} })).toBe(true);
+    expect(
+      canRegisterServiceWorker(
+        { DEV: false, VITE_API_MOCKING: "true" },
+        { serviceWorker: {} },
+      ),
+    ).toBe(false);
   });
 
   it("notifies when a waiting worker is available and can skip waiting", () => {
@@ -63,6 +69,45 @@ describe("pwa provider", () => {
     listeners.get("waiting")?.();
     worker.messageSkipWaiting();
     expect(skip).toHaveBeenCalled();
+  });
+
+  it("waits for the page load before registering the service worker", async () => {
+    const register = vi
+      .spyOn(Workbox.prototype, "register")
+      .mockResolvedValue(undefined);
+    const previousServiceWorker = Object.getOwnPropertyDescriptor(
+      navigator,
+      "serviceWorker",
+    );
+    vi.stubEnv("DEV", false);
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+    });
+
+    try {
+      render(
+        <PwaProvider>
+          <WaitingLabel />
+        </PwaProvider>,
+      );
+      expect(register).not.toHaveBeenCalled();
+      window.dispatchEvent(new Event("load"));
+      await vi.waitFor(() => {
+        expect(register).toHaveBeenCalledOnce();
+      });
+    } finally {
+      if (previousServiceWorker) {
+        Object.defineProperty(navigator, "serviceWorker", previousServiceWorker);
+      } else {
+        Reflect.deleteProperty(navigator, "serviceWorker");
+      }
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    }
   });
 
   it("exposes deferral controls to the tree", async () => {

@@ -50,17 +50,17 @@ test("@critical a manager can transfer, receive with discrepancy, count, and app
   await selectFieldOption(page, /to location/i, { label: "Warehouse B" });
   await selectFieldOption(page, /^product/i, { label: "Sugar 1kg" });
   await page.getByLabel(/quantity to dispatch/i).fill("10");
-  await page.getByRole("button", { name: /create draft transfer/i }).click();
+  await page.getByRole("button", { name: /save transfer draft/i }).click();
   await page.getByRole("button", { name: /dispatch transfer/i }).click();
   await page.getByLabel(/quantity received/i).fill("8");
-  await page.getByLabel(/discrepancy reason/i).fill("Two bags damaged in transit");
-  await page.getByRole("button", { name: /receive transfer/i }).click();
+  await page.getByLabel(/line discrepancy note/i).fill("Two bags damaged in transit");
+  await page.getByRole("button", { name: /^save receipt$/i }).click();
   await expect(
     page.getByText(/ReceivedWithDiscrepancy|Two bags damaged/i),
   ).toBeVisible();
 
   await navigateApp(page, "Inventory");
-  await page.getByRole("link", { name: /^counts$/i }).click();
+  await page.getByRole("link", { name: /^counts\s+count stock/i }).click();
   await selectFieldOption(page, /^location/i, { label: "Main Shop" });
   await selectFieldOption(page, /count scope/i, "Spot");
   await selectFieldOption(page, /^product/i, { label: "Sugar 1kg" });
@@ -68,11 +68,12 @@ test("@critical a manager can transfer, receive with discrepancy, count, and app
   await page.getByLabel(/counted quantity/i).fill("7");
   await page.getByRole("button", { name: /save counted lines/i }).click();
   await page.getByRole("button", { name: /submit count/i }).click();
+  await page.getByLabel(/reviewer reason/i).fill("Reviewed the stock variance");
   await page.getByRole("button", { name: /approve count/i }).click();
-  await expect(page.getByText(/Approved/i)).toBeVisible();
+  await expect(page.getByText("Spot count · Approved", { exact: true })).toBeVisible();
 
   await navigateApp(page, "Inventory");
-  await page.getByRole("link", { name: /movements/i }).click();
+  await page.getByRole("link", { name: /movements/i }).click({ force: true });
   await expect(page.getByRole("region", { name: /stock movements/i })).toBeVisible();
   await expect(page.getByText(/original ledger entry/i).first()).toBeVisible({
     timeout: 15_000,

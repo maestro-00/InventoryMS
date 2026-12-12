@@ -23,7 +23,7 @@ const order: PurchaseOrderRecord = {
 };
 
 describe("order actions", () => {
-  it("runs submit/approve/reject/send/cancel flows", async () => {
+  it("shows only actions permitted for the current order status", async () => {
     const user = userEvent.setup();
     const onChanged = vi.fn();
     sessionManager.setSession({
@@ -50,15 +50,20 @@ describe("order actions", () => {
       ),
     );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
+    const draftView = render(
       <QueryClientProvider client={client}>
         <OrderActions order={order} onChanged={onChanged} />
       </QueryClientProvider>,
     );
+    expect(screen.getByRole("button", { name: /^submit$/i })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^approve$/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^reject$/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /send \/ email supplier/i }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^submit$/i }));
-    await user.click(screen.getByRole("button", { name: /^approve$/i }));
-    await user.click(screen.getByRole("button", { name: /^reject$/i }));
-    await user.click(screen.getByRole("button", { name: /send \/ email supplier/i }));
     await user.type(screen.getByLabelText(/cancel reason/i), "no longer needed");
     await user.click(screen.getByRole("button", { name: /cancel order/i }));
     expect(
@@ -72,5 +77,19 @@ describe("order actions", () => {
     await vi.waitFor(() => {
       expect(onChanged).toHaveBeenCalled();
     });
+
+    const awaiting = { ...order, status: "AwaitingApproval" };
+    draftView.unmount();
+    const reviewClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={reviewClient}>
+        <OrderActions order={awaiting} onChanged={onChanged} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("button", { name: /^approve$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^reject$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^submit$/i })).not.toBeInTheDocument();
   });
 });

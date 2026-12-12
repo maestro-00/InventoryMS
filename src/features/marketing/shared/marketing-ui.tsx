@@ -8,16 +8,20 @@ export function MarketingAtmosphere({
   className,
   variant = "navy",
   backgroundImage,
+  backgroundImageSrcSet,
   imagePosition = "center",
   imageClassName,
+  imageFetchPriority = "auto",
   overlayClassName,
 }: {
   children: ReactNode;
   className?: string;
   variant?: "navy" | "light";
   backgroundImage?: string;
+  backgroundImageSrcSet?: string;
   imagePosition?: string;
   imageClassName?: string;
+  imageFetchPriority?: "high" | "low" | "auto";
   overlayClassName?: string;
 }) {
   return (
@@ -32,12 +36,15 @@ export function MarketingAtmosphere({
         <>
           <img
             src={backgroundImage}
+            srcSet={backgroundImageSrcSet}
+            sizes={backgroundImageSrcSet ? "100vw" : undefined}
             alt=""
             role="presentation"
             className={cn(
               "pointer-events-none absolute inset-0 size-full object-cover",
               imageClassName,
             )}
+            fetchPriority={imageFetchPriority}
             style={{ objectPosition: imagePosition }}
           />
           <div

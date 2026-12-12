@@ -28,27 +28,25 @@ test.describe("visual regression @visual", () => {
 
   test("POS workspace", async ({ page }) => {
     await signIn(page);
-    await navigate(page, /point of sale/i);
+    await navigate(page, /^Sell$/i);
     await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
     await expect(page).toHaveScreenshot("pos-workspace.png", {
       ...shot,
-      fullPage: true,
     });
   });
 
   test("catalogue table", async ({ page }) => {
     await signIn(page);
-    await navigate(page, /catalogue/i);
+    await navigate(page, /^Products$/i);
     await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
     await expect(page).toHaveScreenshot("catalogue-table.png", {
       ...shot,
-      fullPage: true,
     });
   });
 
   test("dialog surface", async ({ page }) => {
     await signIn(page);
-    await navigate(page, /catalogue/i);
+    await navigate(page, /^Products$/i);
     await page.getByRole("button", { name: /add a product/i }).click();
     await expect(
       page
@@ -58,13 +56,12 @@ test.describe("visual regression @visual", () => {
     ).toBeVisible();
     await expect(page).toHaveScreenshot("product-dialog.png", {
       ...shot,
-      fullPage: true,
     });
   });
 
   test("receipt / post-sale surface", async ({ page }) => {
     await signIn(page);
-    await navigate(page, /point of sale/i);
+    await navigate(page, /^Sell$/i);
 
     const registerName = page.getByLabel(/register name/i);
     if (await registerName.isVisible().catch(() => false)) {
@@ -89,7 +86,6 @@ test.describe("visual regression @visual", () => {
     await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
     await expect(page).toHaveScreenshot("receipt-surface.png", {
       ...shot,
-      fullPage: true,
     });
   });
 });

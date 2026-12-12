@@ -1,6 +1,9 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { GoogleCallback } from "../../features/auth/google-callback";
+import { useEffect, useState } from "react";
+import {
+  GoogleCallback,
+  googleCallbackSearchSchema,
+} from "../../features/auth/google-callback";
 import { sessionFromTokens } from "../../features/auth/session-bootstrap";
 import { useSession } from "../../shared/auth/session-context";
 import { parseInternalRedirect } from "../../shared/auth/redirect-target";
@@ -15,6 +18,21 @@ function GoogleCallbackPage() {
   const navigate = useNavigate();
   const { manager } = useSession();
   const [sessionError, setSessionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (googleCallbackSearchSchema.safeParse(search).success) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("accessToken");
+    url.searchParams.delete("refreshToken");
+    url.searchParams.delete("accessTokenExpiresAt");
+    url.searchParams.delete("redirect");
+    const query = url.searchParams.toString();
+    window.history.replaceState(
+      {},
+      "",
+      url.pathname + (query ? `?${query}` : "") + url.hash,
+    );
+  }, [search]);
 
   const clearOAuthSearch = () => {
     const url = new URL(window.location.href);

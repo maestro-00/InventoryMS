@@ -7,7 +7,12 @@ const rejectedOfflineSaleSchema = z.object({
   id: uuidSchema,
   clientSaleId: uuidSchema,
   registerId: uuidSchema,
+  locationId: uuidSchema,
+  originalAmount: z.number().nullish(),
   rejectionReason: z.string(),
+  cause: z.string(),
+  impact: z.string(),
+  allowedActions: z.array(z.enum(["retryRelease", "reconcileLinked"])),
   traceId: z.string().nullish(),
   status: z.string(),
   payloadHash: z.string(),
@@ -47,12 +52,20 @@ export async function resolveRejectedOfflineSale(input: {
 const conflictedSaleSchema = z.object({
   id: uuidSchema,
   clientSaleId: uuidSchema,
+  locationId: uuidSchema,
+  registerId: uuidSchema,
+  shiftId: uuidSchema,
+  grandTotal: z.number(),
   stockConflictFlag: z.boolean().default(false),
+  blockerCodes: z.array(z.string()).default([]),
   lines: z
     .array(
       z.object({
         productId: uuidSchema,
-        qty: z.number().optional(),
+        productName: z.string(),
+        qty: z.number(),
+        unitPrice: z.number(),
+        lineTotal: z.number(),
       }),
     )
     .nullish()
@@ -71,6 +84,7 @@ export async function resolveSyncConflict(input: {
   resolution: "acceptAsIs" | "adjustWithReason";
   reasonCode?: string;
   adjustments?: Array<{ productId: string; qtyDelta: number }>;
+  note?: string;
 }): Promise<void> {
   const outcome = await inventoryxClient.POST(
     "/api/v1/sync/conflicts/{saleId}/resolve",
@@ -79,7 +93,7 @@ export async function resolveSyncConflict(input: {
       body: {
         resolution: input.resolution,
         reasonCode: toApiNullish(input.reasonCode),
-        note: null,
+        note: toApiNullish(input.note),
         adjustments: input.adjustments ?? [],
       } as never,
     },

@@ -23,15 +23,26 @@ export function CancellationPanel() {
       <h2>Cancel or reactivate</h2>
       {subscription.data?.purgeAt ? (
         <p>
-          Retention purge at {subscription.data.purgeAt}. Retained data can be exported
+          Retention purge is scheduled for{" "}
+          {formatUtcDateTime(subscription.data.purgeAt)}. Retained data can be exported
           or reactivated; final deletion is never earlier than 90 days after paid access
           ends.
+        </p>
+      ) : null}
+      {subscription.data?.cancelledAt && !subscription.data.purgeAt ? (
+        <p role="status">
+          Cancellation is recorded, but a purge date is not available yet. Your data
+          remains available for export; deletion is never earlier than 90 days after
+          paid access ends.
         </p>
       ) : null}
       {subscription.data?.scheduledChangeKind ? (
         <p role="status">
           Scheduled {subscription.data.scheduledChangeKind} effective{" "}
-          {subscription.data.scheduledChangeEffectiveAt}.
+          {subscription.data.scheduledChangeEffectiveAt
+            ? formatUtcDateTime(subscription.data.scheduledChangeEffectiveAt)
+            : "date not available"}
+          .
         </p>
       ) : null}
       {problem ? <ProblemSummary problem={problem} /> : null}
@@ -43,7 +54,7 @@ export function CancellationPanel() {
             confirm({
               title: "Cancel subscription at period end?",
               description: subscription.data
-                ? `Paid access ends ${formatUtcDateTime(subscription.data.currentPeriodEnd)}. Your data remains available for export and paid reactivation for at least 90 days. Expected deletion: ${formatUtcDateTime(new Date(new Date(subscription.data.currentPeriodEnd).getTime() + 90 * 86400000).toISOString())}. A final warning must be accepted for delivery at least seven days before deletion; a late warning postpones it.`
+                ? `Paid access ends ${formatUtcDateTime(subscription.data.currentPeriodEnd)}. Your data remains available for permitted export and reactivation for at least 90 days. ${subscription.data.purgeAt ? `The server currently schedules deletion for ${formatUtcDateTime(subscription.data.purgeAt)}. ` : "The server has not supplied a deletion date. "}A final warning must be accepted for delivery at least seven days before deletion; a late warning postpones it.`
                 : "Loading the paid-through date. Wait for billing details before cancelling.",
               actionLabel: "Cancel subscription",
               onConfirm: () => {

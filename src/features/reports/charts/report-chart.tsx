@@ -8,7 +8,7 @@ const SalesChartLazy = lazy(async () => {
 export function ReportChart({
   points,
 }: {
-  points: Array<{ label: string; value: number }>;
+  points: Array<{ id: string; label: string; value: number }>;
 }) {
   return (
     <section aria-label="Report chart" className="space-y-3">
@@ -26,7 +26,7 @@ export function ReportChart({
         </thead>
         <tbody>
           {points.map((point) => (
-            <tr key={point.label}>
+            <tr key={point.id}>
               <td>{point.label}</td>
               <td>{point.value}</td>
             </tr>

@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { authSessionFixture } from "../../../tests/fixtures/domain";
-import { SESSION_MARKER_COOKIE, SessionManager } from "./session-manager";
+import {
+  SESSION_INVALIDATION_STORAGE_KEY,
+  SESSION_MARKER_COOKIE,
+  SessionManager,
+} from "./session-manager";
 
 const originalFetch = globalThis.fetch;
 
@@ -79,6 +83,47 @@ describe("SessionManager", () => {
     expect(localStorage.getItem("auth_token")).toBeNull();
     expect(sessionStorage.length).toBe(0);
     expect(globalThis.localStorage.getItem("refreshToken")).toBeNull();
+  });
+
+  it("invalidates a signed-in tab when another tab signs out", () => {
+    const manager = createManager();
+    manager.setSession(sessionRecord());
+    const events: string[] = [];
+    const unsubscribe = manager.subscribe((event) => {
+      events.push(event.type);
+    });
+
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: SESSION_INVALIDATION_STORAGE_KEY,
+        newValue: JSON.stringify({ type: "sign-out", at: Date.now() }),
+      }),
+    );
+
+    expect(manager.getSnapshot()).toBeNull();
+    expect(events).toContain("sign-out");
+    unsubscribe();
+  });
+
+  it("invalidates a tab when another tab switches user or business scope", () => {
+    const manager = createManager();
+    manager.setSession(sessionRecord());
+    const unsubscribe = manager.subscribe(() => undefined);
+
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: SESSION_INVALIDATION_STORAGE_KEY,
+        newValue: JSON.stringify({
+          type: "identity-scope-change",
+          userId: "other-user",
+          tenantId: "other-tenant",
+          at: Date.now(),
+        }),
+      }),
+    );
+
+    expect(manager.getSnapshot()).toBeNull();
+    unsubscribe();
   });
 
   it("single-flights concurrent refresh and retries at most once", async () => {

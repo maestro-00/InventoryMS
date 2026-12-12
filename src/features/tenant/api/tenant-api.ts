@@ -1,10 +1,6 @@
 import { z } from "zod";
 import { inventoryxClient } from "../../../shared/api/client/inventoryx-client";
-import {
-  expectSuccess,
-  parseResource,
-  parseValue,
-} from "../../../shared/api/client/api-result";
+import { expectSuccess, parseResource } from "../../../shared/api/client/api-result";
 import {
   apiDecimalSchema,
   uuidSchema,
@@ -79,7 +75,7 @@ export async function fetchTenant(): Promise<{
 export async function updateTenant(
   update: TenantUpdate,
   etag?: string,
-): Promise<TenantProfile> {
+): Promise<{ tenant: TenantProfile; etag: string | undefined }> {
   const { onboardingChecklist, ...rest } = update;
   const body: Record<string, unknown> = { ...rest };
   if (onboardingChecklist) {
@@ -89,7 +85,8 @@ export async function updateTenant(
     body,
     headers: ifMatchHeaders(etag),
   });
-  return parseValue(outcome, tenantProfileSchema, "Business profile");
+  const resource = parseResource(outcome, tenantProfileSchema, "Business profile");
+  return { tenant: resource.value, etag: resource.etag };
 }
 
 export async function loadSampleData(): Promise<void> {

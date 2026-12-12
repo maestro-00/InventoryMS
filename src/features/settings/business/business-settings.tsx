@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { useSession } from "../../../shared/auth/session-context";
 import { decimalStringSchema } from "../../../shared/money/decimal";
@@ -27,6 +27,32 @@ type ThresholdKey = (typeof THRESHOLD_FIELDS)[number]["key"];
 
 const thresholdSchema = z.record(z.string(), decimalStringSchema);
 
+const businessDraftSchema = z
+  .object({
+    profile: z
+      .object({
+        name: z.string(),
+        address: z.string(),
+        phone: z.string(),
+        billingEmail: z.string().optional(),
+      })
+      .optional(),
+    valuationMethod: z.enum(VALUATION_METHODS).optional(),
+    thresholds: z
+      .object({
+        adjustmentApprovalThreshold: z.string(),
+        poApprovalThreshold: z.string(),
+        tillVarianceThreshold: z.string(),
+        returnAuthorizationThreshold: z.string(),
+      })
+      .optional(),
+  })
+  .nullable();
+
+function readBusinessDraft(key: string) {
+  return businessDraftSchema.parse(JSON.parse(sessionStorage.getItem(key) ?? "null"));
+}
+
 export function BusinessSettings() {
   const { session } = useSession();
   const allowed = session ? TENANT_SETTINGS_ROLES.has(session.role) : false;
@@ -37,14 +63,7 @@ export function BusinessSettings() {
   if (tenant.isPending) return <LoadingState label="Loading business settings" />;
   if (tenant.isError) return <ProblemSummary problem={toProblem(tenant.error)} />;
 
-  return (
-    <BusinessSettingsForm
-      saved={tenant.data.tenant}
-      etag={tenant.data.etag}
-      // Remount on a fresh load so every draft starts from the server's values.
-      key={tenant.dataUpdatedAt}
-    />
-  );
+  return <BusinessSettingsForm saved={tenant.data.tenant} etag={tenant.data.etag} />;
 }
 
 function BusinessSettingsForm({
@@ -54,27 +73,122 @@ function BusinessSettingsForm({
   saved: TenantProfile;
   etag: string | undefined;
 }) {
+  const { session } = useSession();
   const update = useUpdateTenant();
-
-  const [profile, setProfile] = useState({
-    name: saved.name,
-    address: saved.address ?? "",
-    phone: saved.phone ?? "",
-    billingEmail: saved.billingEmail ?? "",
+  const draftKey = `businessProfile:${session?.tenantId ?? "anonymous"}:${session?.userId ?? "anonymous"}`;
+  const [recovered, setRecovered] = useState(() => {
+    try {
+      return readBusinessDraft(draftKey) !== null;
+    } catch {
+      return false;
+    }
   });
-  const [valuationMethod, setValuationMethod] = useState(saved.valuationMethod);
+
+  const [profile, setProfile] = useState<{
+    name: string;
+    address: string;
+    phone: string;
+    billingEmail: string;
+  }>(() => {
+    try {
+      const draft = sessionStorage.getItem(draftKey);
+      if (draft) {
+        const draftProfile = readBusinessDraft(draftKey)?.profile;
+        return {
+          name: draftProfile?.name ?? saved.name,
+          address: draftProfile?.address ?? saved.address ?? "",
+          phone: draftProfile?.phone ?? saved.phone ?? "",
+          billingEmail: saved.billingEmail ?? "",
+        };
+      }
+    } catch {
+      /* use server values */
+    }
+    return {
+      name: saved.name,
+      address: saved.address ?? "",
+      phone: saved.phone ?? "",
+      billingEmail: saved.billingEmail ?? "",
+    };
+  });
+  const [valuationMethod, setValuationMethod] = useState(() => {
+    try {
+      return readBusinessDraft(draftKey)?.valuationMethod ?? saved.valuationMethod;
+    } catch {
+      return saved.valuationMethod;
+    }
+  });
   const [valuationConfirmed, setValuationConfirmed] = useState(false);
-  const [thresholds, setThresholds] = useState<Record<ThresholdKey, string>>({
-    adjustmentApprovalThreshold: saved.adjustmentApprovalThreshold ?? "",
-    poApprovalThreshold: saved.poApprovalThreshold ?? "",
-    tillVarianceThreshold: saved.tillVarianceThreshold ?? "",
-    returnAuthorizationThreshold: saved.returnAuthorizationThreshold ?? "",
+  const [thresholds, setThresholds] = useState<Record<ThresholdKey, string>>(() => {
+    try {
+      return (
+        readBusinessDraft(draftKey)?.thresholds ?? {
+          adjustmentApprovalThreshold: saved.adjustmentApprovalThreshold ?? "",
+          poApprovalThreshold: saved.poApprovalThreshold ?? "",
+          tillVarianceThreshold: saved.tillVarianceThreshold ?? "",
+          returnAuthorizationThreshold: saved.returnAuthorizationThreshold ?? "",
+        }
+      );
+    } catch {
+      return {
+        adjustmentApprovalThreshold: saved.adjustmentApprovalThreshold ?? "",
+        poApprovalThreshold: saved.poApprovalThreshold ?? "",
+        tillVarianceThreshold: saved.tillVarianceThreshold ?? "",
+        returnAuthorizationThreshold: saved.returnAuthorizationThreshold ?? "",
+      };
+    }
   });
   const [clientErrors, setClientErrors] = useState<string[]>([]);
+  const profileDirty =
+    profile.name !== saved.name ||
+    profile.address !== (saved.address ?? "") ||
+    profile.phone !== (saved.phone ?? "") ||
+    profile.billingEmail !== (saved.billingEmail ?? "");
+  const valuationDirty = valuationMethod !== saved.valuationMethod;
+  const thresholdsDirty = THRESHOLD_FIELDS.some(
+    (field) => thresholds[field.key] !== (saved[field.key] ?? ""),
+  );
+
+  useEffect(() => {
+    if (update.isSuccess) {
+      sessionStorage.removeItem(draftKey);
+      return;
+    }
+    if (profileDirty || valuationDirty || thresholdsDirty)
+      sessionStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          profile: {
+            name: profile.name,
+            address: profile.address,
+            phone: profile.phone,
+          },
+          valuationMethod,
+          thresholds,
+        }),
+      );
+    else sessionStorage.removeItem(draftKey);
+  }, [
+    draftKey,
+    profile,
+    valuationMethod,
+    thresholds,
+    update.isSuccess,
+    profileDirty,
+    valuationDirty,
+    thresholdsDirty,
+  ]);
 
   function apply(change: TenantUpdate) {
     setClientErrors([]);
-    update.mutate({ update: change, ...(etag ? { etag } : {}) });
+    update.mutate(
+      { update: change, ...(etag ? { etag } : {}) },
+      {
+        onSuccess: () => {
+          setRecovered(false);
+        },
+      },
+    );
   }
 
   function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -130,7 +244,15 @@ function BusinessSettingsForm({
         />
       ) : null}
       {problem ? <ProblemSummary problem={problem} /> : null}
-      {update.isSuccess ? <p role="status">Business settings saved.</p> : null}
+      {update.isSuccess && !profileDirty && !valuationDirty && !thresholdsDirty ? (
+        <p role="status">Business settings saved.</p>
+      ) : null}
+      {recovered ? (
+        <p role="status">Recovered your unsaved business settings.</p>
+      ) : null}
+      {profileDirty || valuationDirty || thresholdsDirty ? (
+        <p role="status">Unsaved changes</p>
+      ) : null}
 
       <form className="flex flex-col gap-4" onSubmit={saveProfile} noValidate>
         <h2 className="text-lg font-semibold">Business profile</h2>
@@ -139,6 +261,7 @@ function BusinessSettingsForm({
           required
           value={profile.name}
           onChange={(event) => {
+            update.reset();
             setProfile((current) => ({ ...current, name: event.target.value }));
           }}
         />
@@ -146,6 +269,7 @@ function BusinessSettingsForm({
           label="Business address"
           value={profile.address}
           onChange={(event) => {
+            update.reset();
             setProfile((current) => ({ ...current, address: event.target.value }));
           }}
         />
@@ -153,6 +277,7 @@ function BusinessSettingsForm({
           label="Phone number"
           value={profile.phone}
           onChange={(event) => {
+            update.reset();
             setProfile((current) => ({ ...current, phone: event.target.value }));
           }}
         />
@@ -161,11 +286,12 @@ function BusinessSettingsForm({
           type="email"
           value={profile.billingEmail}
           onChange={(event) => {
+            update.reset();
             setProfile((current) => ({ ...current, billingEmail: event.target.value }));
           }}
         />
         <Button type="submit" disabled={update.isPending}>
-          Save business profile
+          {update.isPending ? "Saving…" : "Save business profile"}
         </Button>
       </form>
 
@@ -180,6 +306,7 @@ function BusinessSettingsForm({
           }))}
           value={valuationMethod}
           onChange={(event) => {
+            update.reset();
             setValuationMethod(event.target.value);
           }}
         />
@@ -194,7 +321,7 @@ function BusinessSettingsForm({
           I understand this changes how stock is costed from now on.
         </label>
         <Button type="submit" disabled={update.isPending}>
-          Save valuation method
+          {update.isPending ? "Saving…" : "Save valuation method"}
         </Button>
       </form>
 
@@ -207,13 +334,14 @@ function BusinessSettingsForm({
             inputMode="decimal"
             value={thresholds[field.key]}
             onChange={(event) => {
+              update.reset();
               const value = event.target.value;
               setThresholds((current) => ({ ...current, [field.key]: value }));
             }}
           />
         ))}
         <Button type="submit" disabled={update.isPending}>
-          Save approval thresholds
+          {update.isPending ? "Saving…" : "Save approval thresholds"}
         </Button>
       </form>
     </div>

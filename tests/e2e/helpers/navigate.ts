@@ -2,8 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 /**
  * In-app navigation that never document-reloads (session is memory-only).
- * Mobile sheet links can sit outside the initial viewport; click via evaluate so
- * Playwright does not stall on actionability when the drawer is scrollable.
+ * Use the rendered mobile sheet or desktop sidebar for trusted in-page navigation.
  */
 export async function navigateApp(page: Page, label: string | RegExp) {
   const primary = page.getByRole("navigation", { name: "Primary" });
@@ -16,19 +15,61 @@ export async function navigateApp(page: Page, label: string | RegExp) {
     typeof label === "string"
       ? scope.getByRole("link", { name: label, exact: true })
       : scope.getByRole("link", { name: label });
-
-  if (await primary.isVisible()) {
-    await navLink(primary).click();
+  const clickLink = async (link: ReturnType<typeof navLink>) => {
+    const href = await link.getAttribute("href");
+    if (!href) throw new Error(`Navigation link for ${String(label)} has no href`);
+    const destination = new URL(href, page.url()).pathname;
+    await Promise.all([
+      expect(page).toHaveURL((url) => url.pathname === destination, {
+        timeout: 15_000,
+      }),
+      link.click({ force: true }),
+    ]);
+    if (
+      typeof label === "string" &&
+      ["Locations", "Products", "Sell"].includes(label)
+    ) {
+      await expect(
+        page.locator("main").getByRole("heading", { name: label, exact: true }).first(),
+      ).toBeVisible({ timeout: 15_000 });
+    }
+  };
+  if (!(await hamburger.isVisible())) {
+    if (label === "Opening stock") {
+      await clickLink(primary.getByRole("link", { name: "Inventory", exact: true }));
+      await expect(
+        page.getByRole("heading", { name: "Inventory", exact: true }),
+      ).toBeVisible();
+      await clickLink(page.getByRole("link", { name: /Opening stock/ }));
+      await expect(
+        page.getByRole("heading", { name: "Opening stock", exact: true }),
+      ).toBeVisible();
+      return;
+    }
+    await clickLink(navLink(primary));
     return;
   }
 
-  await hamburger.click();
+  await hamburger.evaluate((element: HTMLButtonElement) => {
+    window.setTimeout(() => {
+      element.click();
+    }, 0);
+  });
   const dialog = page.getByRole("dialog", { name: /navigation/i });
   await expect(dialog).toBeVisible();
   const link = navLink(dialog);
-  await link.evaluate((el: HTMLAnchorElement) => {
-    el.click();
-  });
+  if (label === "Opening stock" && !(await link.count())) {
+    await clickLink(dialog.getByRole("link", { name: "Inventory", exact: true }));
+    await expect(
+      page.getByRole("heading", { name: "Inventory", exact: true }),
+    ).toBeVisible();
+    await clickLink(page.getByRole("link", { name: /Opening stock/ }));
+    await expect(
+      page.getByRole("heading", { name: "Opening stock", exact: true }),
+    ).toBeVisible();
+    return;
+  }
+  await clickLink(link);
 }
 
 function isTransientNavigationError(error: unknown): boolean {

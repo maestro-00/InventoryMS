@@ -11,6 +11,7 @@ import { ownerSession } from "../../../../tests/fixtures/provider/session";
 const supplierId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const locationId = "55555555-5555-4555-8555-555555555555";
 const productId = "44444444-4444-4444-8444-444444444444";
+const riceId = "45444444-4444-4444-8444-444444444444";
 const orderId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 describe("purchase order workspace", () => {
@@ -19,7 +20,7 @@ describe("purchase order workspace", () => {
     const onSelectOrder = vi.fn();
     sessionManager.setSession({
       ...ownerSession,
-      locationScope: [...ownerSession.locationScope],
+      locationScope: [locationId],
       accessToken: "access",
       refreshToken: "refresh",
     });
@@ -31,11 +32,15 @@ describe("purchase order workspace", () => {
         const body = (await request.json()) as {
           supplierId: string;
           deliverToLocationId: string;
-          lines: Array<{ productId: string }>;
+          lines: Array<{ productId: string; orderedQty: number; unitCost: number }>;
         };
         expect(body.supplierId).toBe(supplierId);
         expect(body.deliverToLocationId).toBe(locationId);
         expect(body.lines[0]?.productId).toBe(productId);
+        expect(body.lines).toEqual([
+          { productId, description: "Sugar", orderedQty: 20, unitCost: 6 },
+          { productId: riceId, description: "Rice", orderedQty: 7, unitCost: 4 },
+        ]);
         return HttpResponse.json(
           {
             id: orderId,
@@ -61,22 +66,61 @@ describe("purchase order workspace", () => {
       }),
     );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const first = render(
+      <QueryClientProvider client={client}>
+        <PurchaseOrderWorkspace
+          suppliers={[{ id: supplierId, name: "Tema" }]}
+          locations={[{ id: locationId, name: "Makola" }]}
+          products={[
+            { id: productId, name: "Sugar" },
+            { id: riceId, name: "Rice" },
+          ]}
+          onSelectOrder={onSelectOrder}
+        />
+      </QueryClientProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: /add order line/i }));
+    const productFields = screen.getAllByRole("combobox", { name: /product line/i });
+    const secondProductField = productFields[1];
+    if (!secondProductField) throw new Error("Missing the second order product field.");
+    await user.click(secondProductField);
+    await user.click(screen.getByRole("option", { name: "Rice" }));
+    await user.clear(screen.getByLabelText(/ordered qty line 2/i));
+    await user.type(screen.getByLabelText(/ordered qty line 2/i), "7");
+    await user.clear(screen.getByLabelText(/unit cost line 2/i));
+    await user.type(screen.getByLabelText(/unit cost line 2/i), "4");
+    first.unmount();
     render(
       <QueryClientProvider client={client}>
         <PurchaseOrderWorkspace
           suppliers={[{ id: supplierId, name: "Tema" }]}
           locations={[{ id: locationId, name: "Makola" }]}
-          products={[{ id: productId, name: "Sugar" }]}
+          products={[
+            { id: productId, name: "Sugar" },
+            { id: riceId, name: "Rice" },
+          ]}
           onSelectOrder={onSelectOrder}
         />
       </QueryClientProvider>,
     );
-    await user.click(screen.getByRole("button", { name: /create one draft order/i }));
+    expect(
+      await screen.findByText(/recovered your unsaved purchase-order draft/i),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/ordered qty line 2/i)).toHaveValue("7");
+    expect(screen.getByLabelText(/unit cost line 2/i)).toHaveValue("4");
+    await user.click(
+      screen.getByRole("button", { name: /create draft purchase order/i }),
+    );
     await vi.waitFor(() => {
       expect(onSelectOrder).toHaveBeenCalledWith(
         expect.objectContaining({ id: orderId, status: "Draft" }),
       );
     });
+    expect(
+      Object.keys(sessionStorage).some((key) =>
+        key.includes(":purchaseOrder:new-purchase-order:"),
+      ),
+    ).toBe(false);
   });
 
   it("selects an existing order and exposes lifecycle helpers", async () => {
@@ -112,9 +156,17 @@ describe("purchase order workspace", () => {
       ],
     };
     server.use(
-      http.get("*/api/v1/purchase-orders", () =>
-        HttpResponse.json({ items: [listed], page: 1, pageSize: 50, totalCount: 1 }),
-      ),
+      http.get("*/api/v1/purchase-orders", ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get("status")).toBe("Sent");
+        expect(url.searchParams.get("supplierId")).toBe(supplierId);
+        return HttpResponse.json({
+          items: [listed],
+          page: 1,
+          pageSize: 50,
+          totalCount: 1,
+        });
+      }),
       http.get(`*/api/v1/purchase-orders/${orderId}/document`, () =>
         HttpResponse.json({
           orderId,
@@ -131,8 +183,16 @@ describe("purchase order workspace", () => {
           locations={[{ id: locationId, name: "Makola" }]}
           products={[{ id: productId, name: "Sugar" }]}
           onSelectOrder={onSelectOrder}
+          initialStatus="Sent"
+          initialSupplierFilter={supplierId}
         />
       </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByRole("link", { name: /open saved order/i }),
+    ).toHaveAttribute(
+      "href",
+      `/purchasing/orders/${orderId}?tab=orders&status=Sent&supplierId=${supplierId}`,
     );
     await user.click(await screen.findByRole("button", { name: orderId.slice(0, 8) }));
     expect(onSelectOrder).toHaveBeenCalledWith(

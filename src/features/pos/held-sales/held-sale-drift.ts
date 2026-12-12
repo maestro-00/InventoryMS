@@ -55,7 +55,9 @@ export function detectHeldSaleDrift(input: {
         detail: "The tax treatment has changed since this sale was held.",
       });
     }
-    const onHand = input.stockByProduct.get(line.productId);
+    const onHand =
+      input.stockByProduct.get(`${line.productId}:${line.variantId ?? "base"}`) ??
+      input.stockByProduct.get(line.productId);
     if (onHand === "0") {
       drift.push({
         kind: "availability",

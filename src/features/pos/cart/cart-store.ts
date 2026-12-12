@@ -5,6 +5,8 @@ import { saleSchema, type SaleRecord, type Tender } from "../sales/api/sales-api
 
 export interface CartProduct {
   productId: string;
+  variantId?: string;
+  variantLabel?: string;
   productName: string;
   barcode?: string;
   allowFractional: boolean;
@@ -57,11 +59,16 @@ export function createCart(): CartState {
 
 export type CartAction =
   | { type: "scan"; product: CartProduct }
-  | { type: "setQuantity"; productId: string; qty: string }
-  | { type: "setDiscount"; productId: string; lineDiscount: string }
-  | { type: "setDiscountPercent"; productId: string; percent: string }
-  | { type: "setNote"; productId: string; note: string }
-  | { type: "removeLine"; productId: string }
+  | { type: "setQuantity"; productId: string; variantId?: string; qty: string }
+  | { type: "setDiscount"; productId: string; variantId?: string; lineDiscount: string }
+  | {
+      type: "setDiscountPercent";
+      productId: string;
+      variantId?: string;
+      percent: string;
+    }
+  | { type: "setNote"; productId: string; variantId?: string; note: string }
+  | { type: "removeLine"; productId: string; variantId?: string }
   | { type: "addTender"; tender: Tender; amount: string; reference?: string }
   | { type: "setTenderAmount"; id: string; amount: string }
   | { type: "removeTender"; id: string }
@@ -73,20 +80,50 @@ export type CartAction =
 export function scanProduct(product: CartProduct): CartAction {
   return { type: "scan", product };
 }
-export function setQuantity(productId: string, qty: string): CartAction {
-  return { type: "setQuantity", productId, qty };
+export function setQuantity(
+  productId: string,
+  qty: string,
+  variantId?: string,
+): CartAction {
+  return { type: "setQuantity", productId, qty, ...(variantId ? { variantId } : {}) };
 }
-export function setDiscount(productId: string, lineDiscount: string): CartAction {
-  return { type: "setDiscount", productId, lineDiscount };
+export function setDiscount(
+  productId: string,
+  lineDiscount: string,
+  variantId?: string,
+): CartAction {
+  return {
+    type: "setDiscount",
+    productId,
+    lineDiscount,
+    ...(variantId ? { variantId } : {}),
+  };
 }
-export function setDiscountPercent(productId: string, percent: string): CartAction {
-  return { type: "setDiscountPercent", productId, percent };
+export function setDiscountPercent(
+  productId: string,
+  percent: string,
+  variantId?: string,
+): CartAction {
+  return {
+    type: "setDiscountPercent",
+    productId,
+    percent,
+    ...(variantId ? { variantId } : {}),
+  };
 }
-export function setNote(productId: string, note: string): CartAction {
-  return { type: "setNote", productId, note };
+export function setNote(
+  productId: string,
+  note: string,
+  variantId?: string,
+): CartAction {
+  return { type: "setNote", productId, note, ...(variantId ? { variantId } : {}) };
 }
-export function removeLine(productId: string): CartAction {
-  return { type: "removeLine", productId };
+export function removeLine(productId: string, variantId?: string): CartAction {
+  return { type: "removeLine", productId, ...(variantId ? { variantId } : {}) };
+}
+
+function sameCartProduct(line: CartLine, productId: string, variantId?: string) {
+  return line.productId === productId && line.variantId === variantId;
 }
 export function addTender(input: {
   tender: Tender;
@@ -145,15 +182,15 @@ export function discountPercentForLine(line: CartLine): string {
 export function cartReducer(state: CartState, action: CartAction): CartState {
   switch (action.type) {
     case "scan": {
-      const existing = state.lines.find(
-        (line) => line.productId === action.product.productId,
+      const existing = state.lines.find((line) =>
+        sameCartProduct(line, action.product.productId, action.product.variantId),
       );
       if (existing) {
         return {
           ...state,
           quote: null,
           lines: state.lines.map((line) =>
-            line.productId === action.product.productId
+            sameCartProduct(line, action.product.productId, action.product.variantId)
               ? {
                   ...line,
                   qty: incrementQty(line.qty),
@@ -191,7 +228,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         ...state,
         quote: null,
         lines: state.lines.map((line) =>
-          line.productId === action.productId
+          sameCartProduct(line, action.productId, action.variantId)
             ? {
                 ...line,
                 qty: action.qty,
@@ -213,7 +250,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         ...state,
         quote: null,
         lines: state.lines.map((line) =>
-          line.productId === action.productId
+          sameCartProduct(line, action.productId, action.variantId)
             ? { ...line, lineDiscount: action.lineDiscount, discountPercent: undefined }
             : line,
         ),
@@ -223,7 +260,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         ...state,
         quote: null,
         lines: state.lines.map((line) =>
-          line.productId === action.productId
+          sameCartProduct(line, action.productId, action.variantId)
             ? {
                 ...line,
                 discountPercent: action.percent,
@@ -237,11 +274,15 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         ...state,
         quote: state.heldSaleId ? null : state.quote,
         lines: state.lines.map((line) =>
-          line.productId === action.productId ? { ...line, note: action.note } : line,
+          sameCartProduct(line, action.productId, action.variantId)
+            ? { ...line, note: action.note }
+            : line,
         ),
       };
     case "removeLine": {
-      const lines = state.lines.filter((line) => line.productId !== action.productId);
+      const lines = state.lines.filter(
+        (line) => !sameCartProduct(line, action.productId, action.variantId),
+      );
       // Once every recalled line is gone, the remaining products form a new sale.
       // Keep the original held sale available for a later recall.
       if (
@@ -349,8 +390,11 @@ export function cartErrors(cart: CartState): string[] {
 export function toSaleLines(cart: CartState) {
   return cart.lines.map((line) => ({
     productId: line.productId,
+    ...(line.variantId ? { variantId: line.variantId } : {}),
     qty: line.qty,
-    ...(line.lineDiscount !== "0" ? { lineDiscount: line.lineDiscount } : {}),
+    ...(!new Decimal(line.lineDiscount).isZero()
+      ? { lineDiscount: line.lineDiscount }
+      : {}),
     ...(line.note ? { note: line.note } : {}),
   }));
 }

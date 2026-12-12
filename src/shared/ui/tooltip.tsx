@@ -5,9 +5,48 @@ import { cn } from "@/shared/utils/cn";
 
 const TooltipProvider = TooltipPrimitive.Provider;
 
-const Tooltip = TooltipPrimitive.Root;
+type TooltipState = { open: boolean; setOpen: (open: boolean) => void };
+const TooltipStateContext = React.createContext<TooltipState | null>(null);
 
-const TooltipTrigger = TooltipPrimitive.Trigger;
+function Tooltip({
+  open: controlledOpen,
+  onOpenChange,
+  ...props
+}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = React.useCallback(
+    (nextOpen: boolean) => {
+      if (controlledOpen === undefined) setUncontrolledOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [controlledOpen, onOpenChange],
+  );
+
+  return (
+    <TooltipStateContext.Provider value={{ open, setOpen }}>
+      <TooltipPrimitive.Root {...props} open={open} onOpenChange={setOpen} />
+    </TooltipStateContext.Provider>
+  );
+}
+
+const TooltipTrigger = React.forwardRef<
+  React.ComponentRef<typeof TooltipPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Trigger>
+>(({ onClick, ...props }, ref) => {
+  const state = React.useContext(TooltipStateContext);
+  return (
+    <TooltipPrimitive.Trigger
+      ref={ref}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) state?.setOpen(true);
+      }}
+      {...props}
+    />
+  );
+});
+TooltipTrigger.displayName = TooltipPrimitive.Trigger.displayName;
 
 const TooltipContent = React.forwardRef<
   React.ComponentRef<typeof TooltipPrimitive.Content>,

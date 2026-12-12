@@ -1,8 +1,14 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "../../../shared/ui/button";
 import { SelectField, TextField } from "../../../shared/ui/forms/form-field";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
 import { LoadingState } from "../../../shared/ui/states/ui-state";
+import { useSession } from "../../../shared/auth/session-context";
+import { useActiveLocationId } from "../../../shared/location/use-active-location";
+import { useSessionFormDraft } from "../../../shared/forms/use-session-form-draft";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { fetchProductCountByCategory } from "../products/api/products-api";
 import { useCategories, useCategoryMutations } from "./api/category-queries";
 import {
   eligibleParents,
@@ -34,6 +40,82 @@ export function CategoryMaintenance() {
   const [editParent, setEditParent] = useState(NO_PARENT);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [guardMessage, setGuardMessage] = useState<string | null>(null);
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const { session } = useSession();
+  const locationId = useActiveLocationId();
+  const scope = useMemo(
+    () => ({
+      userId: session?.userId ?? "",
+      tenantId: session?.tenantId ?? "",
+      locationId,
+    }),
+    [session?.userId, session?.tenantId, locationId],
+  );
+  const draftIdentity = useMemo(
+    () => ({ formKind: "category" as const, recordId: editingId ?? "new", locationId }),
+    [editingId, locationId],
+  );
+  const draftIdentityKey = `${editingId ?? "new"}:${locationId}`;
+  const draft = useSessionFormDraft({
+    scope,
+    identity: draftIdentity,
+    ready: Boolean(
+      session && locationId && !categoriesQuery.isPending && !categoriesQuery.isError,
+    ),
+  });
+  const { save: saveDraft, clear: clearDraft } = draft;
+  const { status: draftStatus, values: draftValues } = draft;
+  const [draftHydratedFor, setDraftHydratedFor] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (draftStatus === "waiting" || draftHydratedFor === draftIdentityKey) return;
+    if (draftStatus === "restored" && draftValues) {
+      // Hydrate the controlled fields once the identity-scoped session draft is loaded.
+      if (editingId) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (typeof draftValues.name === "string") setEditName(draftValues.name);
+        if (typeof draftValues.parentCategoryId === "string")
+          setEditParent(draftValues.parentCategoryId);
+      } else {
+        if (typeof draftValues.name === "string") setNewName(draftValues.name);
+        if (typeof draftValues.parentCategoryId === "string")
+          setNewParent(draftValues.parentCategoryId);
+      }
+    }
+    setDraftHydratedFor(draftIdentityKey);
+  }, [draftStatus, draftValues, draftHydratedFor, draftIdentityKey, editingId]);
+
+  useEffect(() => {
+    if (draftHydratedFor !== draftIdentityKey) return;
+    if (
+      draftStatus === "stale" ||
+      draftStatus === "unavailable" ||
+      draftStatus === "unsupported-schema" ||
+      draftStatus === "waiting"
+    )
+      return;
+    if (editingId && editName)
+      saveDraft({ name: editName, parentCategoryId: editParent });
+    else if (!editingId && newName)
+      saveDraft({ name: newName, parentCategoryId: newParent });
+  }, [
+    saveDraft,
+    draftStatus,
+    draftHydratedFor,
+    draftIdentityKey,
+    editName,
+    editParent,
+    editingId,
+    newName,
+    newParent,
+  ]);
+
+  const impact = useQuery({
+    queryKey: ["category-impact", session?.tenantId ?? "anonymous", confirmingId],
+    queryFn: ({ signal }) => fetchProductCountByCategory(confirmingId ?? "", signal),
+    enabled: Boolean(confirmingId),
+    refetchOnMount: "always",
+  });
 
   if (categoriesQuery.isPending) {
     return <LoadingState label="Loading categories" />;
@@ -45,10 +127,15 @@ export function CategoryMaintenance() {
 
   const tree = categoriesQuery.data;
   const flat = flattenCategories(tree);
+  const confirmingCategory = flat.find((category) => category.id === confirmingId);
+  const confirmingParent = confirmingCategory?.parentId
+    ? flat.find((category) => category.id === confirmingCategory.parentId)
+    : null;
   const problem =
     toProblem(create.error) ?? toProblem(rename.error) ?? toProblem(deactivate.error);
 
   function startEdit(id: string, name: string, parentId: string | null) {
+    setSavedMessage(null);
     setEditingId(id);
     setEditName(name);
     setEditParent(parentId ?? NO_PARENT);
@@ -68,7 +155,10 @@ export function CategoryMaintenance() {
       { id: editingId, input: { name: editName, parentId } },
       {
         onSuccess: () => {
+          clearDraft();
           setEditingId(null);
+          setDraftHydratedFor(null);
+          setSavedMessage("Category updated.");
         },
       },
     );
@@ -81,6 +171,11 @@ export function CategoryMaintenance() {
       </h1>
 
       {problem ? <ProblemSummary problem={problem} /> : null}
+      {savedMessage ? <p role="status">{savedMessage}</p> : null}
+      {draft.storageWarning ? <p role="status">{draft.storageWarning}</p> : null}
+      {draft.status === "restored" ? (
+        <p role="status">Draft restored from this browser session.</p>
+      ) : null}
       {guardMessage ? (
         <ProblemSummary messages={[guardMessage]} title="Move blocked" />
       ) : null}
@@ -142,18 +237,47 @@ export function CategoryMaintenance() {
         >
           <p>
             Deactivating removes the category from selection lists. Products keep their
-            history and can be recategorised.
+            history; review the live assignments before continuing.
           </p>
+          <p>
+            Category: {confirmingCategory?.name ?? "Unknown category"}. Parent:{" "}
+            {confirmingParent?.name ?? "Top level"}.
+          </p>
+          {impact.isPending ? <p role="status">Checking assigned products…</p> : null}
+          {impact.isError ? <ProblemSummary problem={toProblem(impact.error)} /> : null}
+          {impact.data !== undefined && impact.data > 0 ? (
+            <p role="status">
+              {impact.data} product{impact.data === 1 ? " is" : "s are"} assigned to
+              this category. Reassign them before deactivating.
+              <Link
+                className="ml-1 underline"
+                to="/catalogue/products"
+                search={{ search: "", categoryId: confirmingId, sort: "Name", page: 1 }}
+              >
+                Review assigned products
+              </Link>
+            </p>
+          ) : null}
           <span className="flex gap-2">
             <Button
               type="button"
               variant="destructive"
-              disabled={deactivate.isPending}
+              disabled={
+                deactivate.isPending ||
+                impact.isPending ||
+                impact.isError ||
+                impact.data !== 0
+              }
               onClick={() => {
-                deactivate.mutate(confirmingId, {
-                  onSuccess: () => {
-                    setConfirmingId(null);
-                  },
+                if (!confirmingId) return;
+                void impact.refetch().then((result) => {
+                  if (result.data !== 0) return;
+                  deactivate.mutate(confirmingId, {
+                    onSuccess: () => {
+                      setConfirmingId(null);
+                      setSavedMessage("Category deactivated.");
+                    },
+                  });
                 });
               }}
             >
@@ -205,7 +329,11 @@ export function CategoryMaintenance() {
               type="button"
               variant="outline"
               onClick={() => {
-                setEditingId(null);
+                draft.guard(() => {
+                  clearDraft();
+                  setEditingId(null);
+                  setDraftHydratedFor(null);
+                });
               }}
             >
               Cancel
@@ -227,6 +355,8 @@ export function CategoryMaintenance() {
               onSuccess: () => {
                 setNewName("");
                 setNewParent(NO_PARENT);
+                clearDraft();
+                setSavedMessage("Category created.");
               },
             },
           );
@@ -238,6 +368,7 @@ export function CategoryMaintenance() {
           required
           value={newName}
           onChange={(event) => {
+            setSavedMessage(null);
             setNewName(event.target.value);
           }}
         />
@@ -253,6 +384,7 @@ export function CategoryMaintenance() {
           Add category
         </Button>
       </form>
+      {draft.dialog}
     </section>
   );
 }

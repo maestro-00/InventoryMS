@@ -1,5 +1,6 @@
+import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   fetchNotificationPreferences,
   updateNotificationPreferences,
@@ -11,13 +12,22 @@ import {
 } from "../../reports/api/notification-enums";
 import { Button } from "../../../shared/ui/button";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
+import { useSessionFormDraft } from "../../../shared/forms/use-session-form-draft";
+import { sessionManager } from "../../../shared/auth/session-manager";
 
-type PreferenceRow = {
-  type: number;
-  channel: number;
-  isEnabled: boolean;
-  threshold?: string;
-};
+const preferenceRowsSchema = z.array(
+  z.object({
+    type: z
+      .number()
+      .int()
+      .min(0)
+      .max(notificationTypeNames.length - 1),
+    channel: z.number().int().min(0).max(3),
+    isEnabled: z.boolean(),
+    threshold: z.string().optional(),
+  }),
+);
+type PreferenceRow = z.infer<typeof preferenceRowsSchema>[number];
 
 function rowsFromServer(
   data: Array<{
@@ -57,12 +67,45 @@ export function NotificationPreferences() {
     queryKey: ["notification-preferences"],
     queryFn: fetchNotificationPreferences,
   });
-  const [matrix, setMatrix] = useState<PreferenceRow[]>([]);
-  const [syncedData, setSyncedData] = useState(query.data);
+  const session = sessionManager.getSnapshot();
+  const draftScope = useMemo(
+    () => ({
+      userId: session?.userId ?? "",
+      tenantId: session?.tenantId ?? "",
+      locationId: "",
+    }),
+    [session?.userId, session?.tenantId],
+  );
+  const draftIdentity = useMemo(
+    () => ({
+      formKind: "notificationPreferences" as const,
+      recordId: "current-user-preferences",
+      locationId: "",
+    }),
+    [],
+  );
+  const preferenceDraft = useSessionFormDraft({
+    scope: draftScope,
+    identity: draftIdentity,
+    ready: Boolean(session),
+  });
 
-  if (query.data !== undefined && query.data !== syncedData) {
-    setSyncedData(query.data);
-    setMatrix(rowsFromServer(query.data));
+  const matrixScope = JSON.stringify([session?.userId, session?.tenantId]);
+  const [matrixEdit, setMatrixEdit] = useState<{
+    scope: string;
+    rows: PreferenceRow[];
+  } | null>(null);
+  const restored = preferenceRowsSchema.safeParse(preferenceDraft.values?.matrix);
+  const baseMatrix = restored.success
+    ? restored.data
+    : query.data
+      ? rowsFromServer(query.data)
+      : [];
+
+  const matrix = matrixEdit?.scope === matrixScope ? matrixEdit.rows : baseMatrix;
+  function editMatrix(input: { matrix: PreferenceRow[] }) {
+    setMatrixEdit({ scope: matrixScope, rows: input.matrix });
+    preferenceDraft.save(input);
   }
 
   const save = useMutation({
@@ -76,6 +119,8 @@ export function NotificationPreferences() {
         })),
       ),
     onSuccess: async () => {
+      preferenceDraft.clear();
+      setMatrixEdit(null);
       await queryClient.invalidateQueries({ queryKey: ["notification-preferences"] });
     },
   });
@@ -89,6 +134,14 @@ export function NotificationPreferences() {
         Cycle 1 persists the Push preference flag only; InventoryX owns push delivery.
       </p>
       {problem ? <ProblemSummary problem={problem} /> : null}
+      {preferenceDraft.status === "restored" && restored.success ? (
+        <p role="status">
+          Recovered your unsaved notification preferences. Review them before saving.
+        </p>
+      ) : null}
+      {preferenceDraft.storageWarning ? (
+        <p role="alert">{preferenceDraft.storageWarning}</p>
+      ) : null}
       <table>
         <caption>Channel matrix</caption>
         <thead>
@@ -110,13 +163,13 @@ export function NotificationPreferences() {
                   aria-label={`${notificationTypeName(row.type)} ${notificationChannelName(row.channel)}`}
                   checked={row.isEnabled}
                   onChange={(event) => {
-                    setMatrix((current) =>
-                      current.map((item, itemIndex) =>
+                    editMatrix({
+                      matrix: matrix.map((item, itemIndex) =>
                         itemIndex === index
                           ? { ...item, isEnabled: event.target.checked }
                           : item,
                       ),
-                    );
+                    });
                   }}
                 />
               </td>
@@ -125,13 +178,13 @@ export function NotificationPreferences() {
                   aria-label={`${notificationTypeName(row.type)} ${notificationChannelName(row.channel)} threshold`}
                   value={row.threshold ?? ""}
                   onChange={(event) => {
-                    setMatrix((current) =>
-                      current.map((item, itemIndex) =>
+                    editMatrix({
+                      matrix: matrix.map((item, itemIndex) =>
                         itemIndex === index
                           ? { ...item, threshold: event.target.value }
                           : item,
                       ),
-                    );
+                    });
                   }}
                 />
               </td>

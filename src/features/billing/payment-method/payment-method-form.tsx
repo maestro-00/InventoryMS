@@ -15,12 +15,20 @@ import { Button } from "../../../shared/ui/button";
 import { SelectField, TextField } from "../../../shared/ui/forms/form-field";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
 import { useSession } from "../../../shared/auth/session-context";
+import { billingPaymentIntentStorageKey } from "../../../shared/auth/billing-recovery-storage";
 import {
   permissionRevisionFor,
   scopedQueryKey,
 } from "../../../shared/api/client/query-scope";
 
 export function PaymentMethodForm({ quote }: { quote?: BillingQuote }) {
+  const { session } = useSession();
+  const identityKey = session ? `${session.tenantId}:${session.userId}` : "anonymous";
+  return <ScopedPaymentMethodForm key={identityKey} {...(quote ? { quote } : {})} />;
+}
+
+function ScopedPaymentMethodForm({ quote }: { quote?: BillingQuote }) {
+  const { session } = useSession();
   const [channel, setChannel] = useState<"Card" | "MobileMoney">("MobileMoney");
   const [network, setNetwork] = useState("mtn");
   const [phone, setPhone] = useState("");
@@ -47,6 +55,18 @@ export function PaymentMethodForm({ quote }: { quote?: BillingQuote }) {
     },
   });
   const status = usePaymentIntentStatus(intent?.intentId ?? null);
+  useEffect(() => {
+    const outcome = status.data?.status;
+    if (
+      !session ||
+      !outcome ||
+      !["succeeded", "failed", "cancelled", "superseded"].includes(outcome)
+    )
+      return;
+    const key = billingPaymentIntentStorageKey(session);
+    if (sessionStorage.getItem(key) === intent?.intentId)
+      sessionStorage.removeItem(key);
+  }, [session, status.data?.status, intent?.intentId]);
   const problem = toProblem(contact.error ?? purchase.error ?? status.error);
 
   async function startPurchase(event: FormEvent) {
@@ -59,7 +79,11 @@ export function PaymentMethodForm({ quote }: { quote?: BillingQuote }) {
     try {
       const started = await purchase.mutateAsync();
       setIntent(started);
-      sessionStorage.setItem("billing-payment-intent", started.intentId);
+      if (session)
+        sessionStorage.setItem(
+          billingPaymentIntentStorageKey(session),
+          started.intentId,
+        );
       if (started.authorizationUrl) {
         const url = new URL(started.authorizationUrl);
         if (
@@ -237,6 +261,18 @@ function MethodReplacementPanel() {
   });
   const status = usePaymentIntentStatus(started?.intentId ?? null);
   useEffect(() => {
+    const outcome = status.data?.status;
+    if (
+      !session ||
+      !outcome ||
+      !["succeeded", "failed", "cancelled", "superseded"].includes(outcome)
+    )
+      return;
+    const key = billingPaymentIntentStorageKey(session);
+    if (sessionStorage.getItem(key) === started?.intentId)
+      sessionStorage.removeItem(key);
+  }, [session, status.data?.status, started?.intentId]);
+  useEffect(() => {
     if (status.data?.status === "succeeded")
       void queryClient.invalidateQueries({ queryKey: methodKey });
   }, [status.data?.status, queryClient, methodKey]);
@@ -262,7 +298,11 @@ function MethodReplacementPanel() {
     try {
       const result = await replacement.mutateAsync();
       setStarted(result);
-      sessionStorage.setItem("billing-payment-intent", result.intentId);
+      if (session)
+        sessionStorage.setItem(
+          billingPaymentIntentStorageKey(session),
+          result.intentId,
+        );
       if (result.authorizationUrl) {
         const url = new URL(result.authorizationUrl);
         if (

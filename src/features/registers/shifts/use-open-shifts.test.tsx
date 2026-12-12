@@ -38,7 +38,7 @@ describe("useOpenShifts", () => {
     };
     server.use(
       http.get("*/api/v1/shifts", ({ request }) => {
-        expect(new URL(request.url).searchParams.get("status")).toBe("Open");
+        expect(new URL(request.url).searchParams.get("Status")).toBe("Open");
         return HttpResponse.json([otherShift, localShift]);
       }),
       http.get("*/api/v1/registers", () =>

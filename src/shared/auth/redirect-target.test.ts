@@ -1,9 +1,41 @@
 import { describe, expect, it } from "vitest";
 import {
+  parseAccountEntryIntent,
+  planIntentReturnTarget,
   internalRedirectTarget,
   internalRedirectFromLocation,
   parseInternalRedirect,
 } from "./redirect-target";
+
+describe("account-entry intent", () => {
+  it("keeps a supported pricing selection and same-app return target", () => {
+    const intent = parseAccountEntryIntent({
+      plan: "plan-standard",
+      cycle: "annual",
+      redirect: "/reports?kind=sales",
+      password: "must-not-survive",
+    });
+    expect(intent).toEqual({
+      plan: "plan-standard",
+      cycle: "annual",
+      redirect: "/reports?kind=sales",
+    });
+    expect(planIntentReturnTarget(intent)).toBe(
+      "/settings/billing/plans?plan=plan-standard&cycle=annual",
+    );
+  });
+
+  it("drops malformed plan ids, unsupported cycles, and off-site returns", () => {
+    expect(
+      parseAccountEntryIntent({
+        plan: "plan/../../admin",
+        cycle: "daily",
+        redirect: "https://evil.example/steal",
+      }),
+    ).toEqual({});
+    expect(planIntentReturnTarget({ plan: "plan-standard" })).toBeNull();
+  });
+});
 
 describe("internalRedirectTarget", () => {
   it("keeps in-app paths, including a query string", () => {

@@ -132,6 +132,7 @@ export function PricingPage({
                   description={`${plan.tier} plan for your business`}
                   features={buildPlanFeatureBullets(plan)}
                   cta="Start free trial"
+                  ctaTo={`/register?${new URLSearchParams({ plan: plan.id, cycle: billingCycle }).toString()}`}
                   highlighted={index === highlightIndex}
                   badge={index === highlightIndex ? "Most popular" : ""}
                 />

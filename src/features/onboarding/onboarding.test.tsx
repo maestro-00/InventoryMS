@@ -96,11 +96,19 @@ describe("onboarding checklist", () => {
     expect(patched).toBe(false);
   });
 
-  it("shows resume links for open shifts on the first-sale step", async () => {
+  it("shows the open-shift resume link when the server checklist reaches first sale", async () => {
     server.use(
-      tenantHandler(),
+      tenantHandler({
+        onboardingChecklist: JSON.stringify({
+          businessProfile: true,
+          location: true,
+          product: true,
+          openingStock: true,
+          register: true,
+        }),
+      }),
       http.get("*/api/v1/shifts", ({ request }) => {
-        expect(new URL(request.url).searchParams.get("status")).toBe("Open");
+        expect(new URL(request.url).searchParams.get("Status")).toBe("Open");
         return HttpResponse.json([shiftRecord]);
       }),
       http.get("*/api/v1/registers", () => HttpResponse.json([registerRecord])),
@@ -188,6 +196,7 @@ describe("sample data actions", () => {
     await waitFor(() => {
       expect(removed).toBe(true);
     });
+    expect(await screen.findByRole("status")).toHaveTextContent(/sample data removed/i);
   });
 
   it("loads sample data when none exists", async () => {
@@ -208,5 +217,6 @@ describe("sample data actions", () => {
     await waitFor(() => {
       expect(loaded).toBe(true);
     });
+    expect(await screen.findByRole("status")).toHaveTextContent(/sample data loaded/i);
   });
 });

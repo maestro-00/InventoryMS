@@ -58,7 +58,7 @@ describe("DashboardContinuePanel", () => {
     ).toBeInTheDocument();
   });
 
-  it("lists held sales and open-shift resume links from InventoryX", async () => {
+  it("prioritizes the held sale as the one next task over setup and an open shift", async () => {
     server.use(
       http.get("*/api/v1/tenant", () =>
         HttpResponse.json({
@@ -75,7 +75,7 @@ describe("DashboardContinuePanel", () => {
       ),
       http.get("*/api/v1/sales/held", () => HttpResponse.json([heldSale])),
       http.get("*/api/v1/shifts", ({ request }) => {
-        const status = new URL(request.url).searchParams.get("status");
+        const status = new URL(request.url).searchParams.get("Status");
         expect(status).toBe("Open");
         return HttpResponse.json([shiftRecord]);
       }),
@@ -85,10 +85,33 @@ describe("DashboardContinuePanel", () => {
     renderWithRouter(<DashboardContinuePanel />);
 
     expect(
-      await screen.findByRole("link", { name: /resume shift on counter 1/i }),
+      await screen.findByRole("link", { name: /resume held sale/i }),
     ).toHaveAttribute("href", "/pos");
     expect(
-      await screen.findByRole("link", { name: /resume held sale/i }),
+      screen.queryByRole("link", { name: /resume shift on counter 1/i }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /get started|resume setup/i }),
+    ).toBeNull();
+  });
+
+  it("prioritizes an open shift over the incomplete setup checklist", async () => {
+    server.use(
+      http.get("*/api/v1/tenant", () =>
+        HttpResponse.json({
+          ...tenantProfile,
+          onboardingChecklist: JSON.stringify({}),
+        }),
+      ),
+      http.get("*/api/v1/sales/held", () => HttpResponse.json([])),
+      http.get("*/api/v1/shifts", () => HttpResponse.json([shiftRecord])),
+      http.get("*/api/v1/registers", () => HttpResponse.json([registerRecord])),
+    );
+
+    renderWithRouter(<DashboardContinuePanel />);
+
+    expect(
+      await screen.findByRole("link", { name: /resume shift on counter 1/i }),
     ).toHaveAttribute("href", "/pos");
     expect(
       screen.queryByRole("link", { name: /get started|resume setup/i }),

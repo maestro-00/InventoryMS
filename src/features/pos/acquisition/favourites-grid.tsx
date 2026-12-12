@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import { memo } from "react";
 import { Button } from "../../../shared/ui/button";
 import { LoadingState } from "../../../shared/ui/states/ui-state";
 import type { ProductRecord } from "../../catalogue/products/api/products-api";
 import { fetchFavouritesLayout } from "../../registers/favourites/api/favourites-api";
 import type { CartProduct } from "../cart/cart-store";
 
-export function FavouritesGrid({
+export const FavouritesGrid = memo(function FavouritesGrid({
   registerId,
   products,
   onAdd,
@@ -59,4 +60,4 @@ export function FavouritesGrid({
       })}
     </ul>
   );
-}
+});

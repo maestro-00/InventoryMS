@@ -93,6 +93,7 @@ describe("split tenders and change", () => {
       />,
     );
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.click(screen.getByRole("button", { name: "Add card tender" }));
     await user.type(screen.getByLabelText("Card amount"), "25.00");
     await user.type(screen.getByLabelText(/card reference/i), "AUTH-25");
@@ -128,6 +129,7 @@ describe("split tenders and change", () => {
       />,
     );
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.click(screen.getByRole("button", { name: "Add card tender" }));
     await user.type(screen.getByLabelText("Card amount"), "10.00");
     await user.click(screen.getByRole("button", { name: "Add MobileMoney tender" }));
@@ -171,6 +173,7 @@ describe("split tenders and change", () => {
       />,
     );
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.click(screen.getByRole("button", { name: "Add MobileMoney tender" }));
     const mobileMoney = screen.getByRole("group", { name: "MobileMoney tender" });
     expect(within(mobileMoney).getByLabelText("MobileMoney amount")).toBeVisible();
@@ -201,6 +204,7 @@ describe("split tenders and change", () => {
       />,
     );
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.click(screen.getByRole("button", { name: "Add card tender" }));
     await user.click(screen.getByRole("button", { name: "Add MobileMoney tender" }));
     await user.type(screen.getByLabelText("Card amount"), "2");
@@ -252,6 +256,7 @@ describe("split tenders and change", () => {
       />,
     );
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.type(screen.getByLabelText(/cash amount/i), "50.00");
     await user.click(screen.getByRole("button", { name: /add card tender/i }));
     await user.type(screen.getByLabelText(/card amount/i), "35.00");
@@ -290,6 +295,7 @@ describe("split tenders and change", () => {
       />,
     );
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.type(screen.getByLabelText(/cash amount/i), "25.00");
     await user.click(screen.getByRole("button", { name: /take split payment/i }));
 
@@ -335,6 +341,7 @@ describe("split tenders and change", () => {
       />,
     );
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.type(screen.getByLabelText(/cash amount/i), "25.00");
     await user.click(screen.getByRole("button", { name: /take split payment/i }));
     await screen.findByRole("dialog", { name: /manager authorization/i });
@@ -365,6 +372,7 @@ describe("split tenders and change", () => {
       />,
     );
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.type(screen.getByLabelText(/cash amount/i), "25.00");
     await user.click(screen.getByRole("button", { name: /complete offline sale/i }));
 
@@ -389,8 +397,41 @@ describe("held sale recall", () => {
       />,
     );
 
-    await user.click(await screen.findByRole("button", { name: /recall held sale/i }));
+    await user.click(await screen.findByRole("button", { name: /resume held sale/i }));
 
+    expect(await screen.findByText(/price has changed/i)).toBeVisible();
+    expect(onRecall).toHaveBeenCalledWith(
+      expect.objectContaining({ id: us2.HELD_SALE_ID }),
+    );
+  });
+
+  it("requires an explicit choice before replacing a nonempty current cart", async () => {
+    const user = userEvent.setup();
+    const onRecall = vi.fn();
+    server.use(...checkoutHandlers());
+    renderWithProviders(
+      <HeldSalesPanel
+        products={[productSchema.parse(us1.productRecord)]}
+        stockByProduct={new Map([[us1.PRODUCT_ID, "10"]])}
+        hasCurrentCart
+        onRecall={onRecall}
+      />,
+    );
+    await user.click(await screen.findByRole("button", { name: /resume held sale/i }));
+    const dialog = await screen.findByRole("alertdialog", {
+      name: /replace the current cart/i,
+    });
+    expect(dialog).toHaveTextContent(/unsaved cart and edits will be discarded/i);
+    await user.click(
+      within(dialog).getByRole("button", { name: /keep current sale/i }),
+    );
+    expect(onRecall).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /resume held sale/i }));
+    const replacement = await screen.findByRole("alertdialog");
+    await user.click(
+      within(replacement).getByRole("button", { name: /discard cart and resume/i }),
+    );
     expect(await screen.findByText(/price has changed/i)).toBeVisible();
     expect(onRecall).toHaveBeenCalledWith(
       expect.objectContaining({ id: us2.HELD_SALE_ID }),
@@ -436,6 +477,7 @@ describe("held sale recall", () => {
       />,
     );
 
+    await user.click(screen.getByText(/more payment methods/i));
     await user.type(screen.getByLabelText(/cash amount/i), "10.00");
     await user.click(screen.getByRole("button", { name: /take split payment/i }));
     expect(

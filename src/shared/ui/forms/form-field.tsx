@@ -1,6 +1,6 @@
 import { useId, type ChangeEvent, type ComponentProps, type ReactNode } from "react";
 import { Input } from "../input";
-import { Label } from "../label";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "../field";
 import {
   Select,
   SelectContent,
@@ -44,26 +44,21 @@ function FieldShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2.5">
-      <Label htmlFor={controlId}>
-        {label}
-        {required ? <span aria-hidden="true"> *</span> : null}
-      </Label>
-      {children}
-      {hint ? (
-        <p
-          id={`${describedBy ?? controlId}-hint`}
-          className="text-xs text-muted-foreground"
-        >
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={`${controlId}-error`} className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    <FieldGroup>
+      <Field data-invalid={error ? true : undefined}>
+        <FieldLabel htmlFor={controlId}>
+          {label}
+          {required ? <span aria-hidden="true"> *</span> : null}
+        </FieldLabel>
+        {children}
+        {hint ? (
+          <FieldDescription id={`${describedBy ?? controlId}-hint`}>
+            {hint}
+          </FieldDescription>
+        ) : null}
+        {error ? <FieldError id={`${controlId}-error`}>{error}</FieldError> : null}
+      </Field>
+    </FieldGroup>
   );
 }
 
@@ -99,6 +94,7 @@ export function TextField({
     >
       <Input
         id={controlId}
+        required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         className={cn(error && "border-destructive", className)}
@@ -141,7 +137,7 @@ export function SelectField({
   const stringValue = typeof value === "string" ? value : undefined;
   const hasEmptyOption = options.some((option) => option.value === "");
   const showPlaceholder = stringValue === "" && !hasEmptyOption;
-  const radixValue = showPlaceholder ? undefined : toRadixValue(stringValue);
+  const radixValue = showPlaceholder ? "" : (toRadixValue(stringValue) ?? "");
 
   function handleValueChange(nextValue: string) {
     if (!onChange) {
@@ -169,7 +165,7 @@ export function SelectField({
     >
       <Select
         onValueChange={handleValueChange}
-        {...(radixValue !== undefined ? { value: radixValue } : {})}
+        value={radixValue}
         {...(disabled !== undefined ? { disabled } : {})}
         {...(required !== undefined ? { required } : {})}
         {...(name ? { name } : {})}

@@ -39,6 +39,10 @@ export function OrderActions({
     },
   });
   const problem = toProblem(mutation.error);
+  const canSubmit = order.status === "Draft";
+  const canReview = order.status === "AwaitingApproval";
+  const canSend = order.status === "Approved";
+  const canCancel = !["Closed", "Cancelled"].includes(order.status);
 
   return (
     <section aria-label="Order actions" className="space-y-3">
@@ -46,60 +50,72 @@ export function OrderActions({
       <p>Current status: {order.status}</p>
       {problem ? <ProblemSummary problem={problem} /> : null}
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          onClick={() => {
-            mutation.mutate("submit");
-          }}
-        >
-          Submit
-        </Button>
-        <Button
-          type="button"
-          onClick={() => {
-            mutation.mutate("approve");
-          }}
-        >
-          Approve
-        </Button>
-        <Button
-          type="button"
-          onClick={() => {
-            mutation.mutate("reject");
-          }}
-        >
-          Reject
-        </Button>
-        <Button
-          type="button"
-          onClick={() => {
-            mutation.mutate("send");
-          }}
-        >
-          Send / email supplier
-        </Button>
+        {canSubmit ? (
+          <Button
+            type="button"
+            onClick={() => {
+              mutation.mutate("submit");
+            }}
+          >
+            Submit
+          </Button>
+        ) : null}
+        {canReview ? (
+          <Button
+            type="button"
+            onClick={() => {
+              mutation.mutate("approve");
+            }}
+          >
+            Approve
+          </Button>
+        ) : null}
+        {canReview ? (
+          <Button
+            type="button"
+            onClick={() => {
+              mutation.mutate("reject");
+            }}
+          >
+            Reject
+          </Button>
+        ) : null}
+        {canSend ? (
+          <Button
+            type="button"
+            onClick={() => {
+              mutation.mutate("send");
+            }}
+          >
+            Send / email supplier
+          </Button>
+        ) : null}
       </div>
-      <TextField
-        label="Cancel reason"
-        value={cancelReason}
-        onChange={(event) => {
-          setCancelReason(event.target.value);
-        }}
-      />
-      <Button
-        type="button"
-        onClick={() => {
-          confirm({
-            title: "Cancel this purchase order?",
-            actionLabel: "Cancel order",
-            onConfirm: () => {
-              mutation.mutate("cancel");
-            },
-          });
-        }}
-      >
-        Cancel order
-      </Button>
+      {canCancel ? (
+        <>
+          <TextField
+            label="Cancel reason"
+            value={cancelReason}
+            onChange={(event) => {
+              setCancelReason(event.target.value);
+            }}
+          />
+          <Button
+            type="button"
+            onClick={() => {
+              confirm({
+                title: "Cancel this purchase order?",
+                actionLabel: "Cancel order",
+                onConfirm: () => {
+                  mutation.mutate("cancel");
+                },
+              });
+            }}
+          >
+            Cancel order
+          </Button>
+        </>
+      ) : null}
       {dialog}
     </section>
   );

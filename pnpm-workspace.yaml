@@ -6,3 +6,5 @@ minimumReleaseAgeExclude:
   - "@tanstack/router-core@1.171.22"
   - "@tanstack/router-generator@1.167.28"
   - "@tanstack/router-plugin@1.168.30"
+  - "@shadcn/registry@0.3.0"
+  - shadcn@4.24.0

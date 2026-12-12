@@ -12,6 +12,7 @@ import {
 } from "../../features/offline-sync/sync-coordinator";
 import { applySyncResult } from "../../features/offline-sync/apply-sync-result";
 import { openRegisterDatabase, estimateStorage } from "../db/register-database";
+import { lockRegisterPartitionMeta } from "../db/register-partition-lock";
 import {
   lockRegisterPartition,
   canUnlockPartition,
@@ -33,6 +34,7 @@ export interface OfflineE2eBridge {
   applySyncResult: typeof applySyncResult;
   toProviderIngestSale: typeof toProviderIngestSale;
   openRegisterDatabase: typeof openRegisterDatabase;
+  lockRegisterPartitionMeta: typeof lockRegisterPartitionMeta;
   estimateStorage: typeof estimateStorage;
   lockRegisterPartition: typeof lockRegisterPartition;
   canUnlockPartition: typeof canUnlockPartition;
@@ -60,6 +62,7 @@ export function installOfflineE2eBridge(): void {
     applySyncResult,
     toProviderIngestSale,
     openRegisterDatabase,
+    lockRegisterPartitionMeta,
     estimateStorage,
     lockRegisterPartition,
     canUnlockPartition,

@@ -49,6 +49,21 @@ export const handlers = [
     }),
   ),
   http.get(`${origin}/api/v1/tenant`, () => HttpResponse.json(ownerSession)),
+  http.get(`${origin}/api/v1/tenant/access-context`, () =>
+    HttpResponse.json({
+      userId: authSessionFixture.userId,
+      tenantId: authSessionFixture.tenantId,
+      role: ownerSession.role,
+      permissions: ownerSession.permissions,
+      allowedLocationIds: authSessionFixture.locationScope,
+      permissionRevision: "test-permissions-v1",
+      entitlementRevision: "test-entitlements-v1",
+      effectiveFeatures: { batchExpiry: true, purchaseOrders: true },
+      requiredPlanLabels: {},
+      accessMode: "normal",
+      operationalDeadlineUtc: null,
+    }),
+  ),
   http.get(`${origin}/api/v1/billing/plans`, () =>
     HttpResponse.json(billingPlansFixture),
   ),
@@ -108,6 +123,7 @@ export const handlers = [
       pollAfterSeconds: 5,
     }),
   ),
+  http.get(`${origin}/api/v2/billing/payment-intents`, () => HttpResponse.json([])),
   http.get(`${origin}/api/v1/registers/:registerId/favourites`, () =>
     HttpResponse.json({
       registerId: "88888888-8888-4888-8888-888888888888",

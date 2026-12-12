@@ -30,7 +30,10 @@ export type RegisterRecord = z.infer<typeof registerSchema> & {
 
 export const openShiftInputSchema = z.object({
   registerId: z.string().min(1, "Select a register"),
-  openingFloat: decimalStringSchema,
+  openingFloat: decimalStringSchema.refine(
+    (value) => Number(value) >= 0,
+    "Opening float must be zero or more.",
+  ),
 });
 
 export type OpenShiftInput = z.infer<typeof openShiftInputSchema>;
@@ -53,7 +56,7 @@ export { shiftSchema };
 
 export type ShiftStatusFilter = "Open" | "Closed";
 
-/** TanStack Query key for tenant open shifts (`GET /api/v1/shifts?status=Open`). */
+/** TanStack Query key for tenant open shifts (`GET /api/v1/shifts?Status=Open`). */
 export const openShiftsQueryKey = ["shifts", "open"] as const;
 
 export function openShiftsForRegisterQueryKey(registerId: string) {
@@ -109,8 +112,8 @@ export async function fetchOpenShifts(filters?: {
   const outcome = await inventoryxClient.GET("/api/v1/shifts", {
     params: {
       query: {
-        status: "Open",
-        ...(filters?.registerId ? { registerId: filters.registerId } : {}),
+        Status: "Open",
+        ...(filters?.registerId ? { RegisterId: filters.registerId } : {}),
       },
     },
   });

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { formatGhanaMoney } from "../../../shared/money/decimal";
 import { formatOccurredAt } from "../../../shared/utils/date-time";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
@@ -13,10 +14,14 @@ import {
 } from "../../../shared/ui/table";
 import { fetchSales } from "./api/sales-api";
 
-export function SaleHistory({ locationId }: { locationId?: string }) {
+export function SaleHistory({
+  filters = {},
+}: {
+  filters?: import("./api/sales-api").SalesQuery;
+}) {
   const sales = useQuery({
-    queryKey: ["sales", locationId ?? "all"],
-    queryFn: () => fetchSales(locationId ? { locationId } : {}),
+    queryKey: ["sales", filters],
+    queryFn: () => fetchSales(filters),
   });
 
   if (sales.isPending) return <LoadingState label="Loading sale history" />;
@@ -33,6 +38,7 @@ export function SaleHistory({ locationId }: { locationId?: string }) {
           <TableHead>Completed</TableHead>
           <TableHead>Status</TableHead>
           <TableHead>Total</TableHead>
+          <TableHead>Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -41,6 +47,16 @@ export function SaleHistory({ locationId }: { locationId?: string }) {
             <TableCell>{formatOccurredAt(sale.occurredAt)}</TableCell>
             <TableCell>{sale.status}</TableCell>
             <TableCell>{formatGhanaMoney(sale.grandTotal)}</TableCell>
+            <TableCell>
+              <Link
+                className="min-h-11 underline"
+                to="/sales/$saleId"
+                params={{ saleId: sale.id }}
+                search={(previous) => previous}
+              >
+                View receipt and actions
+              </Link>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

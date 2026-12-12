@@ -54,6 +54,10 @@ export function MovementsPanel({ locationId }: { locationId?: string }) {
 
   return (
     <section className="flex flex-col gap-4" aria-label="Stock movements">
+      <p className="text-sm text-muted-foreground">
+        Movement history is append-only. Corrections add a linked entry so the original
+        audit record remains available.
+      </p>
       <label className="flex flex-col gap-1 text-sm">
         Movement type
         <select
@@ -81,6 +85,14 @@ export function MovementsPanel({ locationId }: { locationId?: string }) {
                 {movement.type} · {movement.qtyDelta}
                 {movement.reasonCode ? ` · ${movement.reasonCode}` : ""}
               </p>
+              {movement.productId ? (
+                <a
+                  className="text-sm underline"
+                  href={`/inventory/stock?productId=${movement.productId}`}
+                >
+                  View current stock
+                </a>
+              ) : null}
               <p className="text-sm text-muted-foreground">
                 {movement.occurredAt}
                 {movement.correlationId

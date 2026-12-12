@@ -120,6 +120,6 @@ describe("staff api", () => {
     await expect(fetchAuditLog()).rejects.toThrow(/Failed/);
     await expect(
       acceptInvitation({ userId: "u1", token: "tok", password: "Secret123!" }),
-    ).rejects.toThrow(/Failed/);
+    ).rejects.toThrow(/Invitation acceptance unavailable/);
   });
 });

@@ -1,6 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { setRegisterPin } from "../api/staff-api";
+import { REGISTER_PIN_STEP } from "../../onboarding/completion";
+import { useMarkOnboardingStep } from "../../onboarding/mark-onboarding-step";
 import { Button } from "../../../shared/ui/button";
 import { TextField } from "../../../shared/ui/forms/form-field";
 import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summary";
@@ -18,8 +20,12 @@ import {
 export function RegisterPinForm({ userId }: { userId: string }) {
   const [pin, setPin] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const markOnboardingStep = useMarkOnboardingStep();
   const mutation = useMutation({
     mutationFn: () => setRegisterPin(userId, pin),
+    onSuccess: () => {
+      markOnboardingStep(REGISTER_PIN_STEP);
+    },
   });
   const problem = toProblem(mutation.error);
 
@@ -36,13 +42,16 @@ export function RegisterPinForm({ userId }: { userId: string }) {
         label="New PIN"
         required
         inputMode="numeric"
+        autoComplete="new-password"
+        hint="Use a private numeric PIN. It is sent only to InventoryX and is never saved in this browser."
         value={pin}
         onChange={(event) => {
+          mutation.reset();
           setPin(event.target.value);
         }}
       />
       <Button type="submit" disabled={mutation.isPending}>
-        Set PIN
+        {mutation.isPending ? "Saving PIN…" : "Set PIN"}
       </Button>
       {mutation.isSuccess ? <p role="status">PIN updated.</p> : null}
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

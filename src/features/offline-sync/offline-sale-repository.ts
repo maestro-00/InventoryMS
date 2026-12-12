@@ -58,16 +58,6 @@ export async function completeOfflineSale(input: {
 }): Promise<{ clientSaleId: string; receipt: ProvisionalReceipt }> {
   const db = openRegisterDatabase(input.tenantId, input.registerId);
   try {
-    const meta = await db.meta.get(`${input.tenantId}:${input.registerId}`);
-    if (!meta || meta.locked) {
-      throw new Error("Register partition is locked.");
-    }
-    if (isPastDeadline(meta.readinessDeadline)) {
-      throw new Error("Offline readiness deadline has passed.");
-    }
-    if (meta.shiftId && meta.shiftId !== input.shiftId) {
-      throw new Error("Offline sales require the shift this till was prepared for.");
-    }
     if (input.cart.lines.length === 0) {
       throw new Error("Cart is empty.");
     }
@@ -132,10 +122,25 @@ export async function completeOfflineSale(input: {
 
     await db.transaction(
       "rw",
+      db.meta,
       db.offlineSales,
       db.overlays,
       db.provisionalReceipts,
       async () => {
+        // Check readiness in the same transaction as the sale effect so a
+        // concurrent lock or shift change cannot slip between validation and write.
+        const meta = await db.meta.get(`${input.tenantId}:${input.registerId}`);
+        if (!meta || meta.locked) {
+          throw new Error("Register partition is locked.");
+        }
+        if (isPastDeadline(meta.readinessDeadline)) {
+          throw new Error("Offline readiness deadline has passed.");
+        }
+        if (meta.shiftId && meta.shiftId !== input.shiftId) {
+          throw new Error(
+            "Offline sales require the shift this till was prepared for.",
+          );
+        }
         await db.offlineSales.add(sale);
         await db.overlays.bulkAdd(overlays);
         await db.provisionalReceipts.add(receipt);

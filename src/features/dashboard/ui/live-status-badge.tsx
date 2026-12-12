@@ -24,7 +24,7 @@ export function LiveStatusBadge({
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
-        online && "bg-success/15 text-success",
+        online && "bg-success/15 text-emerald-800",
         syncing && "bg-warning/15 text-warning",
         !isOnline && "bg-destructive/10 text-destructive",
         variant === "dark" && online && "bg-success/20 text-emerald-300",

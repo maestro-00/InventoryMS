@@ -34,7 +34,7 @@ export const productInputSchema = z.object({
   unitOfMeasure: z.string().min(1),
   allowFractional: z.boolean(),
   sellingPrice: decimalStringSchema,
-  costPrice: decimalStringSchema,
+  costPrice: decimalStringSchema.optional(),
   taxTreatmentCode: z.string().optional(),
   trackingMode: z.enum(TRACKING_MODES),
   variantAttributes: z.array(z.string()).optional(),
@@ -87,6 +87,8 @@ const pagedProductsSchema = z.object({
 });
 
 export type PagedProducts = z.infer<typeof pagedProductsSchema>;
+export const PRODUCT_SORTS = ["Name", "Sku", "Price", "UpdatedAt"] as const;
+export type ProductSort = (typeof PRODUCT_SORTS)[number];
 
 const taxTreatmentSchema = z.object({
   id: uuidSchema,
@@ -103,6 +105,8 @@ export interface ProductQuery {
   pageSize?: number;
   search?: string;
   categoryId?: string;
+  sort?: ProductSort;
+  signal?: AbortSignal;
 }
 
 export async function fetchProducts(query: ProductQuery = {}): Promise<PagedProducts> {
@@ -112,11 +116,30 @@ export async function fetchProducts(query: ProductQuery = {}): Promise<PagedProd
   };
   if (query.search) params["search"] = query.search;
   if (query.categoryId) params["categoryId"] = query.categoryId;
+  if (query.sort) params["sort"] = query.sort;
 
   const outcome = await inventoryxClient.GET("/api/v1/products", {
     params: { query: params },
+    ...(query.signal ? { signal: query.signal } : {}),
   });
   return parseValue(outcome, pagedProductsSchema, "Products");
+}
+
+/** Read only the provider's total count when reviewing category consequences. */
+export async function fetchProductCountByCategory(
+  categoryId: string,
+  signal?: AbortSignal,
+): Promise<number> {
+  const outcome = await inventoryxClient.GET("/api/v1/products", {
+    params: { query: { page: 1, pageSize: 1, categoryId } },
+    ...(signal ? { signal } : {}),
+  });
+  const result = parseValue(
+    outcome,
+    z.object({ totalCount: z.number().int().nonnegative() }),
+    "Product count",
+  );
+  return result.totalCount;
 }
 
 export async function fetchProduct(
@@ -140,7 +163,9 @@ function toCreateProductBody(input: ProductInput) {
     unitOfMeasure: parsed.unitOfMeasure,
     allowFractional: parsed.allowFractional,
     sellingPrice: toApiNumber(parsed.sellingPrice),
-    costPrice: toApiNumber(parsed.costPrice),
+    ...(parsed.costPrice !== undefined
+      ? { costPrice: toApiNumber(parsed.costPrice) }
+      : {}),
     taxTreatmentCode: toApiNullish(parsed.taxTreatmentCode),
     trackingMode: parsed.trackingMode,
     variantAttributes: toApiNullish(parsed.variantAttributes),
@@ -161,7 +186,9 @@ function toUpdateProductBody(input: ProductInput) {
     barcode: toApiNullish(parsed.barcode),
     categoryId: toApiNullish(parsed.categoryId),
     sellingPrice: toApiNumber(parsed.sellingPrice),
-    costPrice: toApiNumber(parsed.costPrice),
+    ...(parsed.costPrice !== undefined
+      ? { costPrice: toApiNumber(parsed.costPrice) }
+      : {}),
     taxTreatmentCode: toApiNullish(parsed.taxTreatmentCode),
     reorderPoint:
       parsed.reorderPoint !== undefined ? toApiNumber(parsed.reorderPoint) : null,

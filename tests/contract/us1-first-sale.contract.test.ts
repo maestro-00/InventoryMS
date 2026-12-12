@@ -349,13 +349,19 @@ describe("US1 import contract", () => {
 describe("US1 opening-stock contract", () => {
   it("records opening stock as a reasoned adjustment and reads the level back", async () => {
     server.use(
-      http.post("*/api/v1/stock/adjustments", async ({ request }) => {
+      http.get("*/api/v2/stock/version", () =>
+        HttpResponse.json({ version: "stock-v1" }, { headers: { ETag: '"stock-v1"' } }),
+      ),
+      http.post("*/api/v2/stock/adjustments", async ({ request }) => {
         expect(await request.json()).toMatchObject({
           locationId: us1.LOCATION_ID,
           reasonCode: "Correction",
-          lines: [{ productId: us1.PRODUCT_ID, qtyDelta: 10 }],
+          lines: [{ productId: us1.PRODUCT_ID, quantity: 10, direction: "Increase" }],
         });
-        return HttpResponse.json(us1.adjustmentResult);
+        return HttpResponse.json(
+          { result: us1.adjustmentResult, stockVersion: "stock-v2" },
+          { headers: { ETag: '"stock-v2"' } },
+        );
       }),
       http.get("*/api/v1/stock", () =>
         HttpResponse.json({
@@ -367,10 +373,13 @@ describe("US1 opening-stock contract", () => {
       ),
     );
 
-    const outcome = await recordOpeningStock({
-      locationId: us1.LOCATION_ID,
-      lines: [{ productId: us1.PRODUCT_ID, qtyDelta: "10" }],
-    });
+    const outcome = await recordOpeningStock(
+      {
+        locationId: us1.LOCATION_ID,
+        lines: [{ productId: us1.PRODUCT_ID, qtyDelta: "10" }],
+      },
+      '"stock-v1"',
+    );
     expect(outcome.status).toBe("Applied");
 
     const stock = await fetchStock({ locationId: us1.LOCATION_ID });

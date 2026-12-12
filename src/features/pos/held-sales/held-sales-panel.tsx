@@ -4,6 +4,8 @@ import { ProblemSummary, toProblem } from "../../../shared/ui/forms/problem-summ
 import { LoadingState } from "../../../shared/ui/states/ui-state";
 import type { ProductRecord } from "../../catalogue/products/api/products-api";
 import { formatGhanaMoney } from "../../../shared/money/decimal";
+import { formatUtcDateTime } from "../../../shared/utils/date-time";
+import { useConfirmDialog } from "../../../shared/ui/use-confirm-dialog";
 import type { SaleRecord } from "../sales/api/sales-api";
 import { fetchHeldSale, fetchHeldSales } from "./api/held-sales-api";
 import { detectHeldSaleDrift } from "./held-sale-drift";
@@ -11,12 +13,15 @@ import { detectHeldSaleDrift } from "./held-sale-drift";
 export function HeldSalesPanel({
   products,
   stockByProduct,
+  hasCurrentCart = false,
   onRecall,
 }: {
   products: ProductRecord[];
   stockByProduct: Map<string, string>;
+  hasCurrentCart?: boolean;
   onRecall: (sale: SaleRecord) => void;
 }) {
+  const { confirm, dialog } = useConfirmDialog();
   const held = useQuery({
     queryKey: ["held-sales"],
     queryFn: fetchHeldSales,
@@ -43,17 +48,47 @@ export function HeldSalesPanel({
       <ul className="flex flex-col gap-2">
         {held.data.map((sale) => (
           <li key={sale.id} className="flex items-center justify-between gap-2">
-            <span>
-              Held {formatGhanaMoney(sale.grandTotal)} · {sale.lines.length} lines
-            </span>
+            <div className="min-w-0">
+              <p className="font-medium">
+                {sale.lines
+                  .slice(0, 2)
+                  .map((line) => line.productName)
+                  .join(", ")}
+                {sale.lines.length > 2
+                  ? ` and ${String(sale.lines.length - 2)} more`
+                  : ""}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {formatGhanaMoney(sale.grandTotal)} · {sale.lines.length} items · saved{" "}
+                {formatUtcDateTime(sale.occurredAt)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Original location and till are retained when resumed.
+              </p>
+            </div>
             <Button
               type="button"
               variant="outline"
+              disabled={recall.isPending}
               onClick={() => {
-                recall.mutate(sale.id);
+                const resume = () => {
+                  recall.mutate(sale.id);
+                };
+                if (hasCurrentCart) {
+                  confirm({
+                    title: "Replace the current cart with this held sale?",
+                    description:
+                      "Your current unsaved cart and edits will be discarded. The held sale stays saved on the server and keeps its original location and till.",
+                    actionLabel: "Discard cart and resume",
+                    cancelLabel: "Keep current sale",
+                    onConfirm: resume,
+                  });
+                } else {
+                  resume();
+                }
               }}
             >
-              Recall held sale
+              {recall.isPending ? "Loading held sale…" : "Resume held sale"}
             </Button>
           </li>
         ))}
@@ -68,6 +103,7 @@ export function HeldSalesPanel({
             {item.detail}
           </p>
         ))}
+      {dialog}
     </section>
   );
 }

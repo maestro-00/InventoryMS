@@ -30,7 +30,8 @@ export function MarketingBrand({
           tone === "light" ? "text-foreground" : "text-navy-foreground",
         )}
       >
-        Inventory<span className="text-primary">MS</span>
+        Inventory
+        <span className={tone === "dark" ? "text-sky-300" : "text-primary"}>MS</span>
       </span>
     </Link>
   );

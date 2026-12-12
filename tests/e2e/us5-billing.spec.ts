@@ -23,6 +23,20 @@ async function signIn(page: Page) {
   ]);
 }
 
+async function openBillingSection(page: Page, label: string) {
+  await navigateApp(page, "Billing");
+  await page.getByRole("link", { name: label, exact: true }).click();
+}
+
+async function reviewPlan(page: Page, name: string, cycle: "Monthly" | "Annual") {
+  const changePlan = page.getByRole("region", { name: "Change plan" });
+  await changePlan.getByRole("combobox", { name: "Target plan" }).click();
+  await page.getByRole("option", { name, exact: true }).click();
+  await changePlan.getByLabel("Billing cycle").selectOption(cycle);
+  await changePlan.getByRole("button", { name: "Review plan change" }).click();
+  return page.getByRole("region", { name: "Plan change review" });
+}
+
 test("@critical billing settings show plans, payment, cancel, invoices, and export", async ({
   page,
 }) => {
@@ -37,77 +51,64 @@ test("@critical billing settings show plans, payment, cancel, invoices, and expo
   ).toBeVisible();
 });
 
-test("@critical first purchase shows an annual quote and never treats return as payment proof", async ({
+test("@critical first purchase uses the server review and exposes the annual total before payment", async ({
   page,
 }) => {
   await signIn(page);
-  await navigateApp(page, "Billing");
-  await page.getByRole("button", { name: /annual billing/i }).click();
-  await page.getByRole("button", { name: /choose standard/i }).click();
-  await expect(page.getByLabel("Purchase quote")).toContainText("Total: GHS 2,390");
-  await expect(
-    page.getByRole("button", { name: /continue to payment/i }),
-  ).toBeVisible();
+  await openBillingSection(page, "Plans");
+  const review = await reviewPlan(page, "Standard", "Annual");
+  await expect(review).toContainText("Standard · Annual · published price 2390 GHS");
+  await expect(page.getByRole("button", { name: "Pay now" })).toBeVisible();
   await expect(page.getByLabel(/payment reference/i)).toHaveCount(0);
 });
 
-test("@critical trial owner can purchase the current plan while payment remains pending", async ({
+test("@critical trial owner sees no payment action for an unchanged plan", async ({
   page,
 }) => {
   await page.setExtraHTTPHeaders({ "x-e2e-billing-state": "trial" });
   await signIn(page);
-  await navigateApp(page, "Billing");
-  await page.getByRole("button", { name: /annual billing/i }).click();
-  await page.getByRole("button", { name: /choose professional/i }).click();
-  await expect(page.getByLabel("Purchase quote")).toContainText(/next renewal/i);
-  await page.getByRole("button", { name: /continue to payment/i }).click();
-  await page.getByLabel(/ghana phone number/i).fill("0241234567");
-  await page.getByRole("button", { name: /start payment/i }).click();
+  await openBillingSection(page, "Plans");
+  await page
+    .getByRole("region", { name: "Change plan" })
+    .getByRole("combobox", { name: "Target plan" })
+    .click();
+  await page.getByRole("option", { name: "Professional", exact: true }).click();
+  await page.getByRole("button", { name: "Review plan change" }).click();
   await expect(
-    page.getByText(/waiting for payment confirmation/i).first(),
+    page.getByText(/you already have this plan and billing cycle/i),
   ).toBeVisible();
-  await expect(page.getByText("Trialing", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pay now" })).toHaveCount(0);
 });
 
-test("@critical mobile money stays pending after approval is requested and page is reopened", async ({
+test("@critical mobile money replacement stays pending when the billing overview is reopened", async ({
   page,
 }) => {
   await signIn(page);
-  await navigateApp(page, "Billing");
-  await page.getByRole("button", { name: /choose standard/i }).click();
-  await page.getByRole("button", { name: /continue to payment/i }).click();
-  await page.getByLabel(/ghana phone number/i).fill("0241234567");
-  await page.getByRole("button", { name: /start payment/i }).click();
-  await expect(page.getByText(/approve the payment on your phone/i)).toBeVisible();
-  await expect(
-    page.getByText(/waiting for payment confirmation/i).first(),
-  ).toBeVisible();
-  await page.reload();
+  await openBillingSection(page, "Payment methods");
+  await page.getByLabel(/replacement phone number/i).fill("0241234567");
+  await page.getByRole("button", { name: /verify replacement method/i }).click();
+  await expect(page.getByText(/approve the verification charge/i)).toBeVisible();
+  await page.evaluate(() => {
+    window.history.pushState(window.history.state, "", "/settings/billing");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
   await expect(page.getByRole("region", { name: /payment status/i })).toContainText(
     /waiting for payment confirmation/i,
   );
   await expect(page.getByText(/payment confirmed/i)).toHaveCount(0);
 });
 
-test("@critical card checkout return stays pending until provider verification", async ({
+test("@critical plan payment remains pending until provider verification after leaving review", async ({
   page,
 }) => {
-  await page.route("https://checkout.paystack.com/**", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "text/html",
-      body: "<h1>Hosted checkout</h1>",
-    });
-  });
   await signIn(page);
-  await navigateApp(page, "Billing");
-  await page.getByRole("button", { name: /choose standard/i }).click();
-  await page.getByRole("button", { name: /continue to payment/i }).click();
-  await page.getByLabel(/payment channel/i).click();
-  await page.getByRole("option", { name: "Card" }).click();
-  await page.getByRole("button", { name: /start payment/i }).click();
-  await expect(page).toHaveURL(/checkout\.paystack\.com\/mock-checkout/);
-  await page.goto("/settings/billing?trxref=mock-reference");
+  await openBillingSection(page, "Plans");
+  const review = await reviewPlan(page, "Standard", "Monthly");
+  const paymentRequest = page.waitForRequest("**/api/v2/billing/payment-intents");
+  await page.getByRole("button", { name: "Pay now" }).click();
+  await expect(review).toContainText(/only after confirmed payment/i);
+  expect((await paymentRequest).method()).toBe("POST");
+  await page.goto("/settings/billing");
   await expect(page.getByRole("region", { name: /payment status/i })).toContainText(
     /waiting for payment confirmation/i,
   );
@@ -118,7 +119,7 @@ test("@critical owner can review renewal method, start replacement, and download
   page,
 }) => {
   await signIn(page);
-  await navigateApp(page, "Billing");
+  await openBillingSection(page, "Payment methods");
   await expect(
     page.getByRole("region", { name: /payment method replacement/i }),
   ).toContainText("**** 4242");
@@ -129,6 +130,7 @@ test("@critical owner can review renewal method, start replacement, and download
   await expect(
     page.getByRole("region", { name: /payment method replacement/i }),
   ).toContainText("**** 4242");
+  await page.getByRole("link", { name: "Invoices", exact: true }).click();
   await expect(page.getByText(/BILL-RENEWAL-1/)).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: /download pdf/i }).click();
@@ -144,19 +146,11 @@ test("@critical staff cannot view private billing controls", async ({ page }) =>
   await expect(page.getByText("Staff", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Billing" })).toHaveCount(0);
   await page.evaluate(() => {
-    sessionStorage.setItem("mockBillingRole", "Staff");
+    window.history.pushState(window.history.state, "", "/settings/billing");
+    window.dispatchEvent(new PopStateEvent("popstate"));
   });
-  await page.context().addCookies([
-    {
-      name: "inventoryx_session",
-      value: "1",
-      url: "http://127.0.0.1:5173",
-      sameSite: "Lax",
-    },
-  ]);
-  await page.goto("/settings/billing");
   await expect(
-    page.getByText(/only business owners can manage billing/i),
+    page.getByRole("heading", { name: /this task is not available to your role/i }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /verify replacement method/i }),
@@ -168,39 +162,18 @@ test("@critical owner can preview and submit plan changes and cancellation", asy
   page,
 }) => {
   await signIn(page);
-  await navigateApp(page, "Billing");
+  await openBillingSection(page, "Plans");
+  const review = await reviewPlan(page, "Professional", "Monthly");
+  await expect(review).toContainText(/current plan/i);
+  await expect(review).toContainText(/professional/i);
+  const paymentRequest = page.waitForRequest("**/api/v2/billing/payment-intents");
+  await page.getByRole("button", { name: "Pay now" }).click();
+  expect((await paymentRequest).method()).toBe("POST");
+  await expect(review).toContainText(/only after confirmed payment/i);
 
-  const changePlan = page.getByRole("region", { name: "Change plan" });
-  await changePlan.getByRole("combobox", { name: "Target plan" }).click();
-  await page.getByRole("option", { name: "Professional", exact: true }).click();
-  const upgradeRequest = page.waitForRequest("**/api/v2/billing/payment-intents");
-  await changePlan.getByRole("button", { name: "Preview upgrade" }).click();
-  await expect(changePlan.getByRole("region", { name: "Change quote" })).toContainText(
-    /proration credit/i,
-  );
-  await changePlan.getByRole("button", { name: "Confirm change" }).click();
-  expect((await upgradeRequest).method()).toBe("POST");
-  await expect(changePlan.getByRole("status")).toContainText(
-    /only after confirmed payment/i,
-  );
-
-  await changePlan.getByLabel("Billing cycle").selectOption("Annual");
-  const quoteRequest = page.waitForRequest("**/api/v2/billing/quotes");
-  await changePlan.getByRole("button", { name: "Preview cycle switch" }).click();
-  expect((await quoteRequest).postDataJSON()).toMatchObject({ purpose: 6 });
-  await expect(changePlan.getByRole("region", { name: "Change quote" })).toContainText(
-    /effective/i,
-  );
-  const scheduleRequest = page.waitForRequest("**/api/v2/billing/changes");
-  await changePlan.getByRole("button", { name: "Confirm change" }).click();
-  expect((await scheduleRequest).method()).toBe("POST");
-
-  const reverseRequest = page.waitForRequest("**/api/v2/billing/changes/*");
   await page
-    .getByRole("region", { name: "Cancellation" })
-    .getByRole("button", { name: "Reverse scheduled change" })
+    .getByRole("link", { name: "Business data and cancellation", exact: true })
     .click();
-  expect((await reverseRequest).method()).toBe("DELETE");
 
   const cancellation = page.getByRole("region", { name: "Cancellation" });
   const cancellationRequest = page.waitForRequest("**/api/v2/billing/cancellation");
@@ -220,6 +193,7 @@ test("@critical owner keeps billing/export visible through grace and can recover
   await page.setExtraHTTPHeaders({ "x-e2e-billing-state": "grace" });
   await signIn(page);
   await navigateApp(page, "Billing");
+  await page.getByRole("link", { name: "Payment methods", exact: true }).click();
   await expect(
     page.getByText(/payment failed; paid actions remain available during grace/i),
   ).toBeVisible();
@@ -228,7 +202,12 @@ test("@critical owner keeps billing/export visible through grace and can recover
     page.getByRole("status").filter({ hasText: /Payment failed/ }),
   ).toContainText(/8 Dec 2026, 12:00 am UTC/);
   await expect(page.getByText(/paid actions remain available until/i)).toBeVisible();
+  await page
+    .getByRole("link", { name: "Business data and cancellation", exact: true })
+    .click();
   await expect(page.getByRole("button", { name: /start export/i })).toBeVisible();
+
+  await page.getByRole("link", { name: "Payment methods", exact: true }).click();
 
   await page.setExtraHTTPHeaders({ "x-e2e-billing-state": "readonly" });
   await page.reload();

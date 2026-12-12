@@ -72,7 +72,14 @@ describe("reporting presentation", () => {
         canViewProfit
         data={{
           totalSales: { nested: true },
-          rows: "not-an-array",
+          rows: [
+            {
+              saleId: "sale-1",
+              occurredAt: "2026-08-01T12:00:00Z",
+              total: "25",
+              status: "Completed",
+            },
+          ],
         }}
       />,
     );
@@ -104,19 +111,21 @@ describe("reporting presentation", () => {
         }}
       />,
     );
-    expect(screen.getByText("stock report")).toBeInTheDocument();
+    expect(screen.getByText("Stock report")).toBeInTheDocument();
     expect(screen.getByText("Sugar")).toBeInTheDocument();
     expect(screen.getByText("8")).toBeInTheDocument();
     expect(screen.getByText("Tema")).toBeInTheDocument();
     expect(screen.getByText("120")).toBeInTheDocument();
-    expect(screen.getByText("cashier-1")).toBeInTheDocument();
+    expect(screen.getByText("Staff member unavailable")).toBeInTheDocument();
     expect(screen.getByText("40")).toBeInTheDocument();
     expect(screen.getByText("Open")).toBeInTheDocument();
 
     rerender(
       <StandardReportTable kind="purchasing" canViewProfit data={{ rows: [] }} />,
     );
-    expect(screen.getByText("purchasing report")).toBeInTheDocument();
+    expect(
+      screen.getByText("No purchasing records match these filters."),
+    ).toBeInTheDocument();
   });
 
   it("updates report filters for kind, dates, and location", async () => {

@@ -15,8 +15,11 @@ import {
 } from "../../../features/purchasing/api/purchasing-api";
 import { fetchLocations } from "../../../features/inventory/locations/api/locations-api";
 import { inventoryxClient } from "../../../shared/api/client/inventoryx-client";
+import { purchasingSearchSchema } from "../../../features/purchasing/purchasing-search";
+import type { PurchasingSearch } from "../../../features/purchasing/purchasing-search";
 
 export const Route = createFileRoute("/_authenticated/purchasing/")({
+  validateSearch: purchasingSearchSchema,
   beforeLoad: ({ context }) => {
     const permissions = context.session?.permissions ?? [];
     if (
@@ -28,10 +31,40 @@ export const Route = createFileRoute("/_authenticated/purchasing/")({
       }
     }
   },
-  component: PurchasingPage,
+  component: PurchasingRouteComponent,
 });
 
-export function PurchasingPage() {
+function PurchasingRouteComponent() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  return (
+    <PurchasingPage
+      routeSearch={search}
+      onRouteSearchChange={(next) => {
+        void navigate({
+          search: (previous) => {
+            const { status: _oldStatus, supplierId: _oldSupplier, ...rest } = previous;
+            return { ...rest, ...next };
+          },
+        });
+      }}
+    />
+  );
+}
+
+export function PurchasingPage({
+  routeSearch = {},
+  onRouteSearchChange,
+}: {
+  routeSearch?: PurchasingSearch;
+  onRouteSearchChange?: (search: PurchasingSearch) => void;
+} = {}) {
+  const [localSearch, setLocalSearch] = useState<PurchasingSearch>(routeSearch);
+  const search = onRouteSearchChange ? routeSearch : localSearch;
+  const updateSearch = (next: PurchasingSearch) => {
+    if (onRouteSearchChange) onRouteSearchChange(next);
+    else setLocalSearch(next);
+  };
   const suppliers = useQuery({
     queryKey: ["purchasing", "suppliers"],
     queryFn: fetchSuppliers,
@@ -53,7 +86,13 @@ export function PurchasingPage() {
     },
   });
   const [order, setOrder] = useState<PurchaseOrderRecord | null>(null);
-  const [receiptId, setReceiptId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{ orderId: string; receiptId: string } | null>(
+    null,
+  );
+  const receiptId =
+    receipt !== null && order !== null && receipt.orderId === order.id
+      ? receipt.receiptId
+      : null;
 
   const locationOptions = (locations.data ?? []).map((location) => ({
     id: location.id,
@@ -68,7 +107,12 @@ export function PurchasingPage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4">
       <h1 className="text-2xl font-semibold">Purchasing</h1>
-      <Tabs defaultValue="suppliers">
+      <Tabs
+        value={search.tab ?? "suppliers"}
+        onValueChange={(tab) => {
+          updateSearch({ ...search, tab: tab as PurchasingSearch["tab"] });
+        }}
+      >
         <TabsList>
           <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
           <TabsTrigger value="orders">Orders</TabsTrigger>
@@ -87,6 +131,16 @@ export function PurchasingPage() {
             locations={locationOptions}
             products={products.data ?? []}
             onSelectOrder={setOrder}
+            {...(search.status ? { initialStatus: search.status } : {})}
+            {...(search.supplierId ? { initialSupplierFilter: search.supplierId } : {})}
+            onStatusChange={(status) => {
+              const { status: _previousStatus, ...rest } = search;
+              updateSearch(status ? { ...rest, status } : rest);
+            }}
+            onSupplierFilterChange={(supplierId) => {
+              const { supplierId: _previousSupplier, ...rest } = search;
+              updateSearch(supplierId ? { ...rest, supplierId } : rest);
+            }}
           />
         </TabsContent>
 
@@ -94,11 +148,32 @@ export function PurchasingPage() {
           {order ? (
             <>
               <GoodsReceiptForm
+                key={`${order.id}:${order.etag ?? ""}`}
                 order={order}
                 locationId={order.deliverToLocationId}
-                onReceived={(receiptId) => {
-                  setReceiptId(receiptId);
-                  setOrder({ ...order, status: "PartiallyReceived" });
+                onReceived={(receiptId, status, version, receivedLines) => {
+                  setReceipt({ orderId: order.id, receiptId });
+                  setOrder({
+                    ...order,
+                    status,
+                    etag: `"${version}"`,
+                    lines: order.lines.map((line) => {
+                      const received = receivedLines.find(
+                        (item) => item.purchaseOrderLineId === line.id,
+                      );
+                      return received
+                        ? {
+                            ...line,
+                            receivedQty: String(
+                              Number(line.receivedQty) + received.qtyReceived,
+                            ),
+                            damagedQty: String(
+                              Number(line.damagedQty) + received.qtyDamaged,
+                            ),
+                          }
+                        : line;
+                    }),
+                  });
                 }}
               />
               <CloseShortForm
@@ -116,13 +191,30 @@ export function PurchasingPage() {
         <TabsContent value="costs" className="flex flex-col gap-6">
           {order ? (
             <SupplierInvoiceForm
+              key={`${order.id}:${order.etag ?? ""}`}
               supplierId={order.supplierId}
               purchaseOrderId={order.id}
               productId={order.lines[0]?.productId ?? ""}
               orderedUnitCost={order.lines[0]?.unitCost ?? "0"}
+              locationId={order.deliverToLocationId}
+              {...(order.etag ? { baseVersion: order.etag } : {})}
+              orderLines={order.lines.map((line) => ({
+                productId: line.productId,
+                description: line.description,
+                orderedQty: line.orderedQty,
+                unitCost: line.unitCost,
+              }))}
             />
           ) : null}
-          {receiptId ? <LandedCostForm goodsReceiptId={receiptId} /> : null}
+          {receiptId ? (
+            <LandedCostForm
+              key={receiptId}
+              goodsReceiptId={receiptId}
+              {...(order?.deliverToLocationId
+                ? { locationId: order.deliverToLocationId }
+                : {})}
+            />
+          ) : null}
           {!order && !receiptId ? (
             <p>Receive goods first, then record supplier invoices and landed costs.</p>
           ) : null}

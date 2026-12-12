@@ -27,8 +27,8 @@ export function ReorderSuggestions({ locationId }: { locationId?: string }) {
   return (
     <section className="flex flex-col gap-4" aria-label="Reorder suggestions">
       <p className="text-sm text-muted-foreground">
-        Review only. Creating purchase orders from these suggestions is part of
-        purchasing (US7).
+        Review only: suggestions use current stock and reorder rules. Confirm the
+        figures before placing an order.
       </p>
       {[...bySupplier.entries()].map(([supplier, items]) => (
         <div key={supplier}>

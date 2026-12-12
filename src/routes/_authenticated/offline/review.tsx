@@ -1,9 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { RejectedSaleReview } from "../../../features/offline-sync/rejected-sale-review/rejected-sale-review";
 import { StockConflictReview } from "../../../features/offline-sync/stock-conflict-review/stock-conflict-review";
 import { OfflineStatusPanel } from "../../../features/offline-sync/offline-status";
-import { listPendingSales } from "../../../features/offline-sync/offline-sale-repository";
+import { loadOfflineStatus } from "../../../features/offline-sync/offline-status";
 import { setPendingSaleCount } from "../../../features/offline-sync/pending-sale-count-store";
 import { useOnlineStatus } from "../../../shared/hooks/use-online-status";
 import { usePwa } from "../../../app/providers/pwa-provider";
@@ -37,26 +38,41 @@ function OfflineReviewPage() {
     session.session?.role === "Administrator" ||
     session.session?.role === "Manager";
 
-  const pending = useQuery({
-    queryKey: ["offline", "pending-count", session.session?.tenantId, registerId],
-    queryFn: async () => {
-      if (!session.session?.tenantId || !registerId) return 0;
-      const sales = await listPendingSales(session.session.tenantId, registerId);
-      setPendingSaleCount(sales.length);
-      return sales.length;
-    },
-    enabled: Boolean(session.session?.tenantId && registerId),
+  const tenantId = session.session?.tenantId;
+  const offlineStatus = useQuery({
+    queryKey: ["offline", "status", session.session?.tenantId, registerId],
+    queryFn:
+      tenantId && registerId
+        ? () =>
+            loadOfflineStatus({
+              tenantId,
+              registerId,
+              hasActiveShift: auth.unlocked && auth.registerId === registerId,
+              deadline: auth.registerId === registerId ? auth.deadline : null,
+              liveOnlyDisabled: !isOnline,
+            })
+        : skipToken,
   });
+  useEffect(() => {
+    if (offlineStatus.data) setPendingSaleCount(offlineStatus.data.pendingCount);
+  }, [offlineStatus.data]);
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-4">
       <h1>Offline review</h1>
+      {session.recoveryNotice ? <p role="status">{session.recoveryNotice}</p> : null}
       <OfflineStatusPanel
-        pendingCount={pending.data ?? 0}
-        deadline={null}
+        pendingCount={offlineStatus.data?.pendingCount ?? 0}
+        deadline={offlineStatus.data?.authorizationExpiresAt ?? null}
         liveOnlyDisabled={!isOnline}
         updateWaiting={pwa.waiting}
         onApplyUpdate={pwa.applyUpdate}
+        preparedAt={offlineStatus.data?.preparedAt ?? null}
+        authorizationExpiresAt={offlineStatus.data?.authorizationExpiresAt ?? null}
+        deadlinePassed={offlineStatus.data?.deadlinePassed ?? false}
+        partitionLocked={offlineStatus.data?.partitionLocked ?? false}
+        connectivity={isOnline ? "online" : "offline"}
+        syncStates={offlineStatus.data?.syncStates ?? []}
       />
       <StockConflictReview />
       <RejectedSaleReview canManage={canManage} />

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { server } from "../../../shared/test/msw/server";
@@ -17,6 +17,37 @@ function templateHandlers() {
 }
 
 describe("receipt template settings", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+  it.each([{ businessName: 42 }, { businessName: "Draft", footer: {} }])(
+    "ignores malformed receipt draft %j",
+    async (draft) => {
+      server.use(...templateHandlers());
+      sessionStorage.setItem(
+        `receiptTemplate:${ownerSessionRecord.tenantId}:${ownerSessionRecord.userId}`,
+        JSON.stringify(draft),
+      );
+      renderWithRouter(<ReceiptTemplateSettings />);
+      expect(await screen.findByLabelText(/business name/i)).toHaveValue(
+        "Kwame Provisions",
+      );
+      expect(
+        screen.queryByText(/recovered your unsaved receipt/i),
+      ).not.toBeInTheDocument();
+    },
+  );
+  it("restores unfinished empty receipt text for correction", async () => {
+    server.use(...templateHandlers());
+    sessionStorage.setItem(
+      `receiptTemplate:${ownerSessionRecord.tenantId}:${ownerSessionRecord.userId}`,
+      JSON.stringify({ businessName: "", footer: "Unsent edit" }),
+    );
+    renderWithRouter(<ReceiptTemplateSettings />);
+    expect(await screen.findByLabelText(/business name/i)).toHaveValue("");
+    expect(screen.getByLabelText(/footer/i)).toHaveValue("Unsent edit");
+    expect(screen.getByText(/recovered your unsaved receipt/i)).toBeInTheDocument();
+  });
   it("loads the saved logo, business, tax, footer, and return policy values", async () => {
     server.use(...templateHandlers());
 
@@ -54,12 +85,17 @@ describe("receipt template settings", () => {
 
   it("saves with the If-Match header from the loaded template", async () => {
     const user = userEvent.setup();
-    let ifMatch: string | null = null;
+    const ifMatches: Array<string | null> = [];
+    let saveCount = 0;
     server.use(
       ...templateHandlers(),
-      http.put("*/api/v1/tenant/receipt-template", ({ request }) => {
-        ifMatch = request.headers.get("If-Match");
-        return HttpResponse.json(receiptTemplate);
+      http.put("*/api/v1/tenant/receipt-template", async ({ request }) => {
+        ifMatches.push(request.headers.get("If-Match"));
+        saveCount += 1;
+        const body = (await request.json()) as { templateJson: string };
+        return HttpResponse.json(body, {
+          headers: { ETag: saveCount === 1 ? 'W/"template-2"' : 'W/"template-3"' },
+        });
       }),
     );
 
@@ -69,11 +105,18 @@ describe("receipt template settings", () => {
     await user.click(screen.getByRole("button", { name: /save receipt template/i }));
 
     await waitFor(() => {
-      expect(ifMatch).toBe('W/"template-1"');
+      expect(ifMatches[0]).toBe('W/"template-1"');
     });
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    expect(await screen.findByText(/receipt template saved/i)).toHaveTextContent(
       /receipt template saved/i,
     );
+    const footer = screen.getByLabelText(/footer/i);
+    await user.clear(footer);
+    await user.type(footer, "Updated footer");
+    await user.click(screen.getByRole("button", { name: /save receipt template/i }));
+    await waitFor(() => {
+      expect(ifMatches[1]).toBe('W/"template-2"');
+    });
   });
 
   it("blocks a save without a business name", async () => {

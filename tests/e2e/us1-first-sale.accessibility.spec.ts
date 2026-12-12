@@ -65,7 +65,12 @@ for (const viewport of VIEWPORTS) {
     expect(await seriousViolations(page), `/dashboard at ${viewport.name}`).toEqual([]);
 
     for (const destination of NAV_DESTINATIONS) {
-      await navigateApp(page, destination);
+      if (destination === "Opening stock") {
+        await navigateApp(page, "Inventory");
+        await page.getByRole("link", { name: /Opening stock/ }).click();
+      } else {
+        await navigateApp(page, destination);
+      }
       expect(
         await seriousViolations(page),
         `${destination} at ${viewport.name}`,

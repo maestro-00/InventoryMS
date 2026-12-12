@@ -80,6 +80,39 @@ describe("notifications", () => {
     });
   });
 
+  it("shows severity, readable time, and only a safe permitted target action", async () => {
+    server.use(
+      http.get("*/api/v1/notifications", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "b3333333-3333-4333-8333-333333333333",
+              type: 0,
+              channel: 0,
+              title: "Offline sale needs review",
+              occurrences: 1,
+              isRead: false,
+              lastRaisedAt: "2026-12-05T10:00:00Z",
+              severity: "Critical",
+              targetKind: "Sale",
+              targetId: "b4444444-4444-4444-8444-444444444444",
+              targetPath: "/sales/b4444444-4444-4444-8444-444444444444",
+              fallbackMessage: null,
+            },
+          ],
+          totalCount: 1,
+        }),
+      ),
+    );
+    renderWithProviders(<NotificationFeed />);
+    expect(await screen.findByText(/Critical/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /open related sale/i })).toHaveAttribute(
+      "href",
+      "/sales/b4444444-4444-4444-8444-444444444444",
+    );
+    expect(screen.getByText(/Dec 5, 2026/i)).toBeInTheDocument();
+  });
+
   it("saves channel matrix including push preference flag", async () => {
     const user = userEvent.setup();
     server.use(

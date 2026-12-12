@@ -22,13 +22,18 @@ async function navigate(page: Page, label: string) {
   await navigateApp(page, label);
 }
 
+async function navigateToBatches(page: Page) {
+  await navigate(page, "Inventory");
+  await page.getByRole("link", { name: /Batches and expiry/ }).click();
+}
+
 for (const viewport of VIEWPORTS) {
   test(`@axe-advisory batches page has no critical axe violations at ${viewport.name}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await signIn(page);
-    await navigate(page, "Batches");
+    await navigateToBatches(page);
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .analyze();
@@ -41,7 +46,7 @@ for (const viewport of VIEWPORTS) {
 
 test("batch trace controls are keyboard reachable", async ({ page }) => {
   await signIn(page);
-  await navigate(page, "Batches");
+  await navigateToBatches(page);
   await page.getByLabel(/expiry horizon days/i).focus();
   await expect(page.getByLabel(/expiry horizon days/i)).toBeFocused();
   await page.getByLabel(/trace batch/i).focus();

@@ -1,3 +1,4 @@
+import { inventoryxOrigin } from "../../../shared/api/client/inventoryx-origin";
 import { z } from "zod";
 import { inventoryxClient } from "../../../shared/api/client/inventoryx-client";
 import { expectSuccess, parseValue } from "../../../shared/api/client/api-result";
@@ -9,7 +10,7 @@ import { isProblemError } from "../../../shared/api/errors/problem-error";
 import type { SessionRecord } from "../../../shared/auth/session-manager";
 import { internalRedirectTarget } from "../../../shared/auth/redirect-target";
 
-const origin = import.meta.env.VITE_INVENTORYX_ORIGIN || "http://localhost:5088";
+const origin = inventoryxOrigin;
 
 export const registerTenantInputSchema = z.object({
   email: z.email("Enter a valid email address"),

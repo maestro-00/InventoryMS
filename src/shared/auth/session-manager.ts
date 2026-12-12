@@ -1,3 +1,4 @@
+import { inventoryxOrigin } from "../api/client/inventoryx-origin";
 import type { SessionSnapshot } from "./access-policy";
 import { sessionSnapshotSchema } from "./access-policy";
 import { sessionFromTokens } from "./session-claims";
@@ -31,6 +32,7 @@ export type SessionStatus = "restoring" | "authenticated" | "anonymous";
  * request, so anonymous visitors never pay for a doomed refresh round trip.
  */
 export const SESSION_MARKER_COOKIE = "inventoryx_session";
+export const SESSION_INVALIDATION_STORAGE_KEY = "inventoryx.session-invalidation.v1";
 
 /** Statuses that mean the refresh token itself is finished, not that the call failed. */
 const REJECTED_REFRESH_STATUSES = new Set([400, 401, 403]);
@@ -65,6 +67,7 @@ export class SessionManager {
   private restoreInFlight: Promise<void> | null = null;
   private restored = false;
   private readonly listeners = new Set<SessionListener>();
+  private stopCrossTabListener: (() => void) | null = null;
 
   constructor(options: SessionManagerOptions) {
     this.origin = options.origin.replace(/\/$/, "");
@@ -72,9 +75,15 @@ export class SessionManager {
   }
 
   subscribe(listener: SessionListener): () => void {
+    const shouldAttach = this.listeners.size === 0;
     this.listeners.add(listener);
+    if (shouldAttach) this.attachCrossTabListener();
     return () => {
       this.listeners.delete(listener);
+      if (this.listeners.size === 0) {
+        this.stopCrossTabListener?.();
+        this.stopCrossTabListener = null;
+      }
     };
   }
 
@@ -141,6 +150,12 @@ export class SessionManager {
       clearCache: identityChanged,
       lockRegister: identityChanged,
     });
+    if (identityChanged)
+      this.broadcastInvalidation({
+        type: "identity-scope-change",
+        userId: record.userId,
+        tenantId: record.tenantId,
+      });
   }
 
   transitionScope(
@@ -148,6 +163,7 @@ export class SessionManager {
   ): void {
     if (!this.session) return;
     const previousRegisterId = this.session.registerId;
+    const previousTenantId = this.session.tenantId;
     this.session = {
       ...this.session,
       ...next,
@@ -161,6 +177,13 @@ export class SessionManager {
       // Lock only when the active till actually changes, not on first bind after PIN unlock.
       lockRegister: registerChanged,
     });
+    if (previousTenantId !== this.session.tenantId) {
+      this.broadcastInvalidation({
+        type: "identity-scope-change",
+        userId: this.session.userId,
+        tenantId: this.session.tenantId,
+      });
+    }
   }
 
   /**
@@ -189,14 +212,69 @@ export class SessionManager {
   }
 
   signOut(): void {
+    this.clearLocalSession(true, true);
+  }
+
+  private clearLocalSession(broadcast: boolean, clearProviderCookies: boolean): void {
     this.session = null;
     this.snapshotCache = null;
     this.refreshInFlight = null;
     this.settleRestore();
     clearSessionMarker();
     this.emit({ type: "sign-out", clearCache: true, lockRegister: true });
-    // The httpOnly refresh cookie can only be cleared by the provider.
-    void this.clearProviderCookies();
+    if (broadcast) this.broadcastInvalidation({ type: "sign-out" });
+    if (clearProviderCookies) {
+      // The httpOnly refresh cookie can only be cleared by the provider.
+      void this.clearProviderCookies();
+    }
+  }
+
+  private attachCrossTabListener(): void {
+    if (typeof window === "undefined" || this.stopCrossTabListener) return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== SESSION_INVALIDATION_STORAGE_KEY || !event.newValue) return;
+      let message: unknown;
+      try {
+        message = JSON.parse(event.newValue);
+      } catch {
+        return;
+      }
+      if (typeof message !== "object" || message === null || !("type" in message))
+        return;
+      const value = message as { type?: unknown; userId?: unknown; tenantId?: unknown };
+      if (value.type === "sign-out") {
+        this.clearLocalSession(false, false);
+        return;
+      }
+      const current = this.snapshotCache;
+      if (
+        value.type === "identity-scope-change" &&
+        current &&
+        (current.userId !== value.userId || current.tenantId !== value.tenantId)
+      ) {
+        this.clearLocalSession(false, false);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    this.stopCrossTabListener = () => {
+      window.removeEventListener("storage", onStorage);
+    };
+  }
+
+  private broadcastInvalidation(
+    message:
+      | { type: "sign-out" }
+      | { type: "identity-scope-change"; userId: string; tenantId: string },
+  ): void {
+    try {
+      globalThis.localStorage.setItem(
+        SESSION_INVALIDATION_STORAGE_KEY,
+        JSON.stringify({ ...message, at: Date.now() }),
+      );
+      globalThis.localStorage.removeItem(SESSION_INVALIDATION_STORAGE_KEY);
+    } catch {
+      // Cross-tab cleanup is best-effort when storage is unavailable.
+    }
   }
 
   private async clearProviderCookies(): Promise<void> {
@@ -319,5 +397,5 @@ export class SessionManager {
 }
 
 export const sessionManager = new SessionManager({
-  origin: import.meta.env.VITE_INVENTORYX_ORIGIN || "http://localhost:5088",
+  origin: inventoryxOrigin,
 });

@@ -1,10 +1,11 @@
 # OpenAPI snapshot source
 
-This tree keeps a **committed patch-based snapshot** of the InventoryX OpenAPI
-document at `openapi/inventoryx-v1.json`. It is the contract source for
-`pnpm api:generate` / `pnpm api:check`. Prefer refreshing from a **live export**
-when InventoryX.Presentation is available; until then, keep the patched snapshot
-and re-apply only the gaps documented below.
+This tree keeps committed v1 and v2 snapshots of the InventoryX OpenAPI
+documents at `openapi/inventoryx-v1.json` and `openapi/inventoryx-v2.json`.
+They are the contract source for `pnpm api:generate` / `pnpm api:check`.
+Prefer refreshing both from a **live export** when InventoryX.Presentation is
+available; otherwise update the patch-based snapshots and document any known
+provider differences.
 
 ## Live export (preferred)
 
@@ -12,14 +13,15 @@ Primary source when the provider is running locally:
 
 ```bash
 curl -sk https://localhost:7000/swagger/v1/swagger.json -o openapi/inventoryx-v1.json
+curl -sk https://localhost:7000/swagger/v2/swagger.json -o openapi/inventoryx-v2.json
 ```
 
-Captured base live export: 2026-08-14. After a fresh export, regenerate with
-`pnpm api:generate` and confirm `pnpm api:check`.
+After a fresh export, regenerate with `pnpm api:generate` and confirm
+`pnpm api:check`.
 
 ## Patch-based snapshot (when live refresh is unavailable)
 
-When a fresh localhost:7000 export is unavailable, the committed snapshot may
+When a fresh localhost:7000 export is unavailable, the committed snapshots may
 lag the provider. Run:
 
 ```bash
